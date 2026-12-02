@@ -130,7 +130,11 @@ export class StudentActivitiesComponent implements OnInit {
               }
               remaining--;
               if (remaining === 0) {
-                pending.sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+                pending.sort(
+                  (a, b) =>
+                    Number(this.isActivityExpired(a)) - Number(this.isActivityExpired(b)) ||
+                    new Date(a.deadline).getTime() - new Date(b.deadline).getTime()
+                );
                 this.pendingActivities.set(pending);
               }
             },
@@ -150,6 +154,37 @@ export class StudentActivitiesComponent implements OnInit {
   }
 
   /**
+   * Verifica se uma atividade pendente já ultrapassou o prazo limite.
+   */
+  isActivityExpired(act: Pick<PendingActivityItem, 'isExpired' | 'deadline'>): boolean {
+    return Boolean(act.isExpired) || (Boolean(act.deadline) && new Date(act.deadline).getTime() < Date.now());
+  }
+
+  /**
+   * Verifica se o prazo da atividade vinculada à submissão já expirou.
+   */
+  isSubmissionExpired(sub: SubmissionResponseDTO): boolean {
+    return (
+      Boolean(sub.isActivityExpired) ||
+      (Boolean(sub.activityDeadline) && new Date(sub.activityDeadline!).getTime() < Date.now())
+    );
+  }
+
+  /**
+   * Indica se a submissão permaneceu como rascunho não enviado após o encerramento do prazo.
+   */
+  isDraftExpired(sub: SubmissionResponseDTO): boolean {
+    return Boolean(sub.isDraft) && this.isSubmissionExpired(sub);
+  }
+
+  /**
+   * Quantidade de atividades pendentes ainda com prazo aberto para resolução.
+   */
+  openPendingCount(): number {
+    return this.pendingActivities().filter((act) => !this.isActivityExpired(act)).length;
+  }
+
+  /**
    * Aplica o filtro de status selecionado às submissões.
    */
   setFilter(filter: 'ALL' | 'GRADED' | 'PENDING'): void {
@@ -165,7 +200,7 @@ export class StudentActivitiesComponent implements OnInit {
     if (f === 'GRADED') {
       return all.filter((s) => s.isGraded);
     } else if (f === 'PENDING') {
-      return all.filter((s) => !s.isGraded);
+      return all.filter((s) => !s.isGraded && !this.isDraftExpired(s));
     }
     return all;
   }

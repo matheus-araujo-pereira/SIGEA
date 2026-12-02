@@ -207,9 +207,7 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
    * Limpeza de timers e assinaturas ao destruir o componente.
    */
   ngOnDestroy(): void {
-    if (this.timerInterval) {
-      clearInterval(this.timerInterval);
-    }
+    this.stopTimer();
     this.cancelPendingAutoSave();
   }
 
@@ -256,14 +254,19 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
   loadActivity(id: string): void {
     this.activityService.getActivityById(id).subscribe({
       next: (res) => {
-        this.activity.set(res.data);
         const sub = res.data.studentSubmission;
+        const hasFinalSubmission = Boolean(sub && (sub.isDraft === false || sub.isGraded));
+        if (this.isActivityExpired(res.data) && !hasFinalSubmission) {
+          this.blockExpiredAccess();
+          return;
+        }
+        this.activity.set(res.data);
         if (sub) {
           this.identifiedTriggers.set(sub.identifiedTriggers || []);
           if (sub.qualityToolsData) {
             this.qualityTools = this.mergeQualityTools(sub.qualityToolsData);
           }
-          if (sub.isDraft === false || sub.isGraded) {
+          if (hasFinalSubmission) {
             this.isReadOnly.set(true);
             this.clearLocalDraft(id);
             return;
@@ -274,7 +277,12 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
         }
         this.restoreLocalDraft(id);
       },
-      error: () => this.toast.error('Erro ao carregar detalhes da atividade.'),
+      error: (err) => {
+        this.stopTimer();
+        this.cancelPendingAutoSave();
+        this.toast.error(err?.error?.message || 'Erro ao carregar detalhes da atividade.');
+        this.router.navigate(['/academic/student/activities']);
+      },
     });
   }
 
@@ -495,6 +503,10 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
     if (this.isReadOnly() || !this.activityId) {
       return;
     }
+    if (this.isActivityExpired(this.activity())) {
+      this.blockExpiredAccess();
+      return;
+    }
     this.saveLocalDraft();
     this.autoSaveStatus.set('SAVING');
     this.cancelPendingAutoSave();
@@ -578,6 +590,27 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
       clearTimeout(this.autoSaveTimeout);
       this.autoSaveTimeout = null;
     }
+  }
+
+  private stopTimer(): void {
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+  }
+
+  private isActivityExpired(act: ActivityDetailDTO | null): boolean {
+    if (!act) {
+      return false;
+    }
+    return Boolean(act.isExpired) || (Boolean(act.deadline) && new Date(act.deadline).getTime() < Date.now());
+  }
+
+  private blockExpiredAccess(): void {
+    this.stopTimer();
+    this.cancelPendingAutoSave();
+    this.toast.error('O prazo limite para entrega desta atividade já expirou. O acesso foi bloqueado.');
+    this.router.navigate(['/academic/student/activities']);
   }
 
   private getDraftKey(activityId: string): string {

@@ -251,6 +251,10 @@ export interface SubmissionResponseDTO {
   activityId: string;
   /** Título da atividade vinculada */
   activityTitle: string;
+  /** Prazo limite ISO da atividade vinculada */
+  activityDeadline?: string;
+  /** Indica se o prazo limite da atividade vinculada já expirou */
+  isActivityExpired?: boolean;
   /** UUID do estudante */
   studentId: string;
   /** Nome completo do estudante */

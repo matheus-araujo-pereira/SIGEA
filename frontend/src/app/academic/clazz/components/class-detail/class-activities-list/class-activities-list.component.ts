@@ -30,4 +30,11 @@ export class ClassActivitiesListComponent {
   readonly editActivity = output<string>();
   /** Emite a atividade selecionada para exclusão */
   readonly deleteActivity = output<ActivityResponseDTO>();
+
+  /**
+   * Verifica se o prazo da atividade já expirou.
+   */
+  isActivityExpired(act: ActivityResponseDTO): boolean {
+    return Boolean(act.isExpired) || (Boolean(act.deadline) && new Date(act.deadline).getTime() < Date.now());
+  }
 }

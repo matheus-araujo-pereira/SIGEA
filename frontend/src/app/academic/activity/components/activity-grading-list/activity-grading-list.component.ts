@@ -88,6 +88,17 @@ export class ActivityGradingListComponent implements OnInit {
   }
 
   /**
+   * Indica se uma submissão permaneceu em rascunho após o encerramento do prazo da atividade.
+   */
+  isDraftExpired(sub: SubmissionResponseDTO): boolean {
+    const deadline = sub.activityDeadline || this.activity()?.deadline;
+    return (
+      Boolean(sub.isDraft) &&
+      (Boolean(sub.isActivityExpired) || (Boolean(deadline) && new Date(deadline!).getTime() < Date.now()))
+    );
+  }
+
+  /**
    * Altera a página de submissões exibida.
    */
   changePage(newPage: number): void {

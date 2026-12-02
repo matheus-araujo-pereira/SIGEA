@@ -71,7 +71,7 @@ describe('StudentActivitiesComponent', () => {
               id: 'act-pending-1',
               title: 'Caso Clínico Pendente',
               description: 'Descrição do caso',
-              deadline: '2026-12-31T23:59:59Z',
+              deadline: '2099-12-31T23:59:59Z',
               isExpired: false,
               submissionCount: 0,
             },
@@ -79,7 +79,7 @@ describe('StudentActivitiesComponent', () => {
               id: 'act-pending-2',
               title: 'Caso Clínico Pendente 2',
               description: 'Descrição do caso 2',
-              deadline: '2026-11-30T23:59:59Z',
+              deadline: '2099-11-30T23:59:59Z',
               isExpired: false,
               submissionCount: 0,
             },
@@ -254,6 +254,8 @@ describe('StudentActivitiesComponent', () => {
           {
             ...mockSubmissions[1],
             activityId: 'act-pending-1',
+            activityDeadline: '2099-12-31T23:59:59Z',
+            isActivityExpired: false,
             isDraft: true,
           }
         ],
@@ -271,6 +273,93 @@ describe('StudentActivitiesComponent', () => {
     fixture.detectChanges();
 
     expect(component.pendingActivities().some((a) => a.id === 'act-pending-1')).toBe(true);
+    expect(component.openPendingCount()).toBe(2);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Rascunho (Em Andamento)');
+  });
+
+  it('deve exibir Prazo Expirado e bloquear acesso para atividades e rascunhos expirados', () => {
+    activityServiceSpy.getMySubmissions.mockReturnValue(of({
+      success: true,
+      message: 'OK',
+      data: {
+        content: [
+          {
+            ...mockSubmissions[1],
+            id: 'sub-exp-draft',
+            activityId: 'act-exp',
+            activityTitle: 'Atividade Expirada',
+            activityDeadline: '2020-01-01T00:00:00Z',
+            isActivityExpired: true,
+            isDraft: true,
+          },
+          {
+            ...mockSubmissions[1],
+            id: 'sub-exp-by-date',
+            activityId: 'act-exp-date',
+            activityTitle: 'Atividade Expirada Por Data',
+            activityDeadline: '2020-01-01T00:00:00Z',
+            isActivityExpired: false,
+            isDraft: true,
+          },
+        ],
+        totalElements: 2,
+        totalPages: 1,
+        size: 10,
+        page: 0,
+        first: true,
+        last: true,
+      },
+      timestamp: '2026-09-14T00:00:00Z',
+    } as any));
+
+    activityServiceSpy.listActivities.mockReturnValue(of({
+      success: true,
+      message: 'OK',
+      data: {
+        content: [
+          {
+            id: 'act-exp',
+            title: 'Atividade Expirada',
+            description: 'Desc exp',
+            deadline: '2020-01-01T00:00:00Z',
+            isExpired: true,
+            submissionCount: 0,
+          },
+          {
+            id: 'act-open',
+            title: 'Atividade Aberta',
+            description: 'Desc aberta',
+            deadline: '2099-12-31T23:59:59Z',
+            isExpired: false,
+            submissionCount: 0,
+          },
+        ],
+        totalElements: 2,
+        totalPages: 1,
+        size: 20,
+        page: 0,
+        first: true,
+        last: true,
+      },
+      timestamp: '2026-09-14T00:00:00Z',
+    } as any));
+
+    component.ngOnInit();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(component.pendingActivities()[0].id).toBe('act-open');
+    expect(component.pendingActivities()[1].id).toBe('act-exp');
+    expect(component.openPendingCount()).toBe(1);
+    expect(text).toContain('Prazo Expirado');
+    expect(text).toContain('Prazo Encerrado — Acesso Bloqueado');
+    expect(text).toContain('Expirado');
+    expect(text).toContain('Prazo Encerrado');
+
+    expect(component.isActivityExpired({ isExpired: false, deadline: '' })).toBe(false);
+    expect(component.isSubmissionExpired({ ...mockSubmissions[1], isActivityExpired: false, activityDeadline: undefined })).toBe(false);
+
+    component.setFilter('PENDING');
+    expect(component.filteredSubmissions().length).toBe(0);
   });
 });

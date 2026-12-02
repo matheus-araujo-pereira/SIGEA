@@ -24,6 +24,8 @@ public class SubmissionResponseDTO {
     private UUID id;
     private UUID activityId;
     private String activityTitle;
+    private Instant activityDeadline;
+    private Boolean isActivityExpired;
     private UUID studentId;
     private String studentName;
     private String studentEmail;

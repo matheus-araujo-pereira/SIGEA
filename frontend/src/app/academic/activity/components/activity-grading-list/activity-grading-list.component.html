@@ -110,6 +110,16 @@
                       <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                       Avaliado
                     </span>
+                  } @else if (isDraftExpired(sub)) {
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                      Expirado
+                    </span>
+                  } @else if (sub.isDraft) {
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-clinical-50 text-clinical-700 border border-clinical-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-clinical-500"></span>
+                      Rascunho (Em Andamento)
+                    </span>
                   } @else {
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                       <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>

@@ -23,7 +23,7 @@ describe('ActivityGradingListComponent', () => {
     academicClassName: 'Física 3 - T06 - 2026.2',
     clinicalCaseData: { patientName: 'Paciente Teste' },
     createdAt: '2026-09-01T00:00:00Z',
-    deadline: '2026-12-31T23:59:00Z',
+    deadline: '2099-12-31T23:59:00Z',
     isExpired: false,
     submissionCount: 1,
   };
@@ -163,5 +163,37 @@ describe('ActivityGradingListComponent', () => {
     component.activity.set(null);
     component.goBack();
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/academic/classes']);
+  });
+
+  it('deve identificar corretamente rascunhos expirados na listagem docente', () => {
+    component.activity.set(mockActivity);
+    expect(component.isDraftExpired({ ...mockSubmissions[0], isDraft: false })).toBe(false);
+    expect(component.isDraftExpired({ ...mockSubmissions[0], isDraft: true, isActivityExpired: true })).toBe(true);
+    expect(
+      component.isDraftExpired({
+        ...mockSubmissions[0],
+        isDraft: true,
+        isActivityExpired: false,
+        activityDeadline: '2020-01-01T00:00:00Z',
+      })
+    ).toBe(true);
+    expect(
+      component.isDraftExpired({
+        ...mockSubmissions[0],
+        isDraft: true,
+        isActivityExpired: false,
+        activityDeadline: undefined,
+      })
+    ).toBe(false);
+
+    component.activity.set(null);
+    expect(
+      component.isDraftExpired({
+        ...mockSubmissions[0],
+        isDraft: true,
+        isActivityExpired: false,
+        activityDeadline: undefined,
+      })
+    ).toBe(false);
   });
 });

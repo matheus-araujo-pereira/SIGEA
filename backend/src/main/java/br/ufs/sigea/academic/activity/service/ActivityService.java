@@ -106,6 +106,13 @@ public class ActivityService {
         if (currentUser != null && currentUser.getRole() == UserRole.STUDENT) {
             Optional<ActivitySubmission> sub = submissionRepository.findByActivityIdAndStudentId(id,
                     currentUser.getId());
+            boolean isExpired = Instant.now().isAfter(activity.getDeadline());
+            boolean hasFinalSubmission = sub.isPresent()
+                    && (!Boolean.TRUE.equals(sub.get().getIsDraft()) || sub.get().isGraded());
+            if (isExpired && !hasFinalSubmission) {
+                throw new BusinessException(
+                        "O prazo limite para entrega desta atividade já expirou. O acesso foi bloqueado.");
+            }
             studentSubmissionDTO = sub.map(this::toSubmissionResponseDTO).orElse(null);
         }
 
@@ -185,10 +192,13 @@ public class ActivityService {
     }
 
     private SubmissionResponseDTO toSubmissionResponseDTO(ActivitySubmission s) {
+        Instant deadline = s.getActivity().getDeadline();
         return SubmissionResponseDTO.builder()
                 .id(s.getId())
                 .activityId(s.getActivity().getId())
                 .activityTitle(s.getActivity().getTitle())
+                .activityDeadline(deadline)
+                .isActivityExpired(Instant.now().isAfter(deadline))
                 .studentId(s.getStudent().getId())
                 .studentName(s.getStudent().getFullName())
                 .studentEmail(s.getStudent().getEmail())

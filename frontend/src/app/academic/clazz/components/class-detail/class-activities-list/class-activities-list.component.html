@@ -11,9 +11,9 @@
               <div class="space-y-1">
                 <div class="flex items-center gap-2">
                   <h4 class="text-sm font-bold text-slate-900">{{ act.title }}</h4>
-                  @if (act.isExpired) {
+                  @if (isActivityExpired(act)) {
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                      Expirada
+                      Prazo Expirado
                     </span>
                   } @else {
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -32,16 +32,29 @@
               <!-- Botões de Ação da Atividade -->
               <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
                 @if (isStudent()) {
-                  <button
-                    type="button"
-                    (click)="resolveActivity.emit(act.id)"
-                    class="inline-flex items-center justify-center px-3 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-xs rounded-lg transition-colors gap-1.5 shadow-sm"
-                  >
-                    <span>Acessar Prontuário</span>
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  </button>
+                  @if (isActivityExpired(act)) {
+                    <button
+                      type="button"
+                      disabled
+                      class="inline-flex items-center justify-center px-3 py-2 bg-slate-100 text-slate-400 border border-slate-200 font-medium text-xs rounded-lg cursor-not-allowed gap-1.5"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                      </svg>
+                      <span>Prazo Encerrado</span>
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="resolveActivity.emit(act.id)"
+                      class="inline-flex items-center justify-center px-3 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-xs rounded-lg transition-colors gap-1.5 shadow-sm"
+                    >
+                      <span>Acessar Prontuário</span>
+                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                      </svg>
+                    </button>
+                  }
                 }
 
                 @if (isAdmin() || isProfessor()) {

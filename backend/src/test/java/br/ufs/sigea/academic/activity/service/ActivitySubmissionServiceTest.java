@@ -598,4 +598,18 @@ class ActivitySubmissionServiceTest {
                                 .isInstanceOf(AccessDeniedException.class)
                                 .hasMessageContaining("Usuário não autenticado");
         }
+
+        @Test
+        @DisplayName("Deve sinalizar isActivityExpired no DTO conforme prazo da atividade")
+        void shouldPopulateActivityDeadlineAndExpirationInDTO() {
+                sampleActivity.setDeadline(Instant.now().minus(1, ChronoUnit.HOURS));
+                SubmissionResponseDTO expiredDto = submissionService.toDTO(sampleSubmission);
+                assertThat(expiredDto.getIsActivityExpired()).isTrue();
+                assertThat(expiredDto.getActivityDeadline()).isEqualTo(sampleActivity.getDeadline());
+
+                sampleActivity.setDeadline(null);
+                SubmissionResponseDTO nullDeadlineDto = submissionService.toDTO(sampleSubmission);
+                assertThat(nullDeadlineDto.getIsActivityExpired()).isFalse();
+                assertThat(nullDeadlineDto.getActivityDeadline()).isNull();
+        }
 }

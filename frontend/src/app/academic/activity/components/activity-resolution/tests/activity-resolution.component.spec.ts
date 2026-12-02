@@ -26,7 +26,7 @@ describe('ActivityResolutionComponent', () => {
     academicClassId: 'c1',
     academicClassName: 'Enfermagem - T01 - 2026.1',
     createdAt: '2026-09-01T00:00:00Z',
-    deadline: '2026-12-31T23:59:00Z',
+    deadline: '2099-12-31T23:59:00Z',
     isExpired: false,
     submissionCount: 1,
     clinicalCaseData: {
@@ -145,6 +145,13 @@ describe('ActivityResolutionComponent', () => {
     activityServiceSpy.getActivityById.mockReturnValue(throwError(() => new Error('Error')));
     component.loadActivity('a1');
     expect(toastSpy.error).toHaveBeenCalledWith('Erro ao carregar detalhes da atividade.');
+    expect(routerSpy.navigate).toHaveBeenCalledWith(['/academic/student/activities']);
+
+    activityServiceSpy.getActivityById.mockReturnValue(
+      throwError(() => ({ error: { message: 'Prazo expirado pelo servidor.' } }))
+    );
+    component.loadActivity('a1');
+    expect(toastSpy.error).toHaveBeenCalledWith('Prazo expirado pelo servidor.');
   });
 
   it('deve gerenciar o cronômetro regressivo de 20 minutos', fakeAsync(() => {
@@ -492,5 +499,51 @@ describe('ActivityResolutionComponent', () => {
     expect(component.qualityTools.brainstormingNotes.length).toBe(1);
     expect(component.isConfirmSubmitOpen()).toBe(false);
     expect(activityServiceSpy.submitActivity).not.toHaveBeenCalled();
+  });
+
+  it('deve bloquear acesso e redirecionar quando atividade expirada não tiver submissão definitiva', () => {
+    activityServiceSpy.getActivityById.mockReturnValue(of({
+      success: true,
+      message: 'OK',
+      data: {
+        ...mockActivity,
+        deadline: '2020-01-01T00:00:00Z',
+        isExpired: true,
+        studentSubmission: { ...mockActivity.studentSubmission!, isDraft: true, isGraded: false },
+      },
+    } as any));
+
+    component.loadActivity('a1');
+    expect(toastSpy.error).toHaveBeenCalledWith(
+      'O prazo limite para entrega desta atividade já expirou. O acesso foi bloqueado.'
+    );
+    expect(routerSpy.navigate).toHaveBeenCalledWith(['/academic/student/activities']);
+
+    // Deve permitir modo somente leitura quando já submetida definitivamente mesmo após expiração
+    routerSpy.navigate.mockClear();
+    activityServiceSpy.getActivityById.mockReturnValue(of({
+      success: true,
+      message: 'OK',
+      data: {
+        ...mockActivity,
+        deadline: '2020-01-01T00:00:00Z',
+        isExpired: false,
+        studentSubmission: { ...mockActivity.studentSubmission!, isDraft: false, isGraded: false },
+      },
+    } as any));
+    component.loadActivity('a1');
+    expect(component.isReadOnly()).toBe(true);
+    expect(routerSpy.navigate).not.toHaveBeenCalled();
+
+    // Deve bloquear auto-save caso o prazo expire com a página aberta
+    component.activityId = 'a1';
+    component.isReadOnly.set(false);
+    component.activity.set({ ...mockActivity, isExpired: false, deadline: '' });
+    component.scheduleAutoSave();
+    expect(routerSpy.navigate).not.toHaveBeenCalled();
+
+    component.activity.set({ ...mockActivity, isExpired: true, deadline: '2020-01-01T00:00:00Z' });
+    component.scheduleAutoSave();
+    expect(routerSpy.navigate).toHaveBeenCalledWith(['/academic/student/activities']);
   });
 });

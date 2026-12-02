@@ -210,10 +210,14 @@ public class ActivitySubmissionService {
     }
 
     public SubmissionResponseDTO toDTO(ActivitySubmission s) {
+        Instant deadline = s.getActivity().getDeadline();
+        boolean isActivityExpired = deadline != null && Instant.now().isAfter(deadline);
         return SubmissionResponseDTO.builder()
                 .id(s.getId())
                 .activityId(s.getActivity().getId())
                 .activityTitle(s.getActivity().getTitle())
+                .activityDeadline(deadline)
+                .isActivityExpired(isActivityExpired)
                 .studentId(s.getStudent().getId())
                 .studentName(s.getStudent().getFullName())
                 .studentEmail(s.getStudent().getEmail())

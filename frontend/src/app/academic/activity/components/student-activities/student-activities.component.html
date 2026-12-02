@@ -26,9 +26,9 @@
       <div>
         <h3 class="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
           <span>Atividades Pendentes para Resolução</span>
-          @if (pendingActivities().length > 0) {
+          @if (openPendingCount() > 0) {
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
-              {{ pendingActivities().length }} pendente(s)
+              {{ openPendingCount() }} pendente(s)
             </span>
           }
         </h3>
@@ -41,14 +41,27 @@
     @if (pendingActivities().length > 0) {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         @for (act of pendingActivities(); track act.id) {
-          <div class="bg-white rounded-2xl border-2 border-amber-300/80 p-5 shadow-xs hover:border-clinical-500 transition-all flex flex-col justify-between gap-4">
+          <div
+            class="rounded-2xl border-2 p-5 shadow-xs transition-all flex flex-col justify-between gap-4"
+            [ngClass]="
+              isActivityExpired(act)
+                ? 'bg-slate-50/70 border-rose-200/80'
+                : 'bg-white border-amber-300/80 hover:border-clinical-500'
+            "
+          >
             <div class="space-y-2">
               <div class="flex items-start justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
-                  Prazo Aberto
-                </span>
+                @if (isActivityExpired(act)) {
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wider">
+                    Prazo Expirado
+                  </span>
+                } @else {
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
+                    Prazo Aberto
+                  </span>
+                }
                 <span class="text-[11px] font-semibold text-slate-400">
-                  Limite: <strong class="text-slate-700">{{ act.deadline | date:'dd/MM/yyyy HH:mm' }}</strong>
+                  Limite: <strong [class.text-rose-700]="isActivityExpired(act)" [class.text-slate-700]="!isActivityExpired(act)">{{ act.deadline | date:'dd/MM/yyyy HH:mm' }}</strong>
                 </span>
               </div>
 
@@ -61,16 +74,29 @@
               </div>
             </div>
 
-            <button
-              type="button"
-              (click)="continueResolution(act.id)"
-              class="w-full inline-flex items-center justify-center px-4 py-2 bg-clinical-700 hover:bg-clinical-800 active:bg-clinical-900 text-white font-medium text-xs rounded-lg transition-colors shadow-xs gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-              <span>Acessar Prontuário e Resolver</span>
-            </button>
+            @if (isActivityExpired(act)) {
+              <button
+                type="button"
+                disabled
+                class="w-full inline-flex items-center justify-center px-4 py-2 bg-slate-100 text-slate-400 border border-slate-200 font-medium text-xs rounded-lg cursor-not-allowed gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span>Prazo Encerrado — Acesso Bloqueado</span>
+              </button>
+            } @else {
+              <button
+                type="button"
+                (click)="continueResolution(act.id)"
+                class="w-full inline-flex items-center justify-center px-4 py-2 bg-clinical-700 hover:bg-clinical-800 active:bg-clinical-900 text-white font-medium text-xs rounded-lg transition-colors shadow-xs gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                <span>Acessar Prontuário e Resolver</span>
+              </button>
+            }
           </div>
         }
       </div>
@@ -163,6 +189,10 @@
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                       Corrigida
                     </span>
+                  } @else if (isDraftExpired(sub)) {
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                      Expirado
+                    </span>
                   } @else if (sub.isDraft) {
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-clinical-50 text-clinical-700 border border-clinical-200">
                       Rascunho (Em Andamento)
@@ -190,6 +220,17 @@
                       class="inline-flex items-center justify-center px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-xs rounded-lg transition-colors shadow-sm"
                     >
                       <span>Ver Parecer do Professor</span>
+                    </button>
+                  } @else if (isDraftExpired(sub)) {
+                    <button
+                      type="button"
+                      disabled
+                      class="inline-flex items-center justify-center px-3 py-1.5 bg-slate-100 text-slate-400 border border-slate-200 font-medium text-xs rounded-lg cursor-not-allowed gap-1.5"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                      </svg>
+                      <span>Prazo Encerrado</span>
                     </button>
                   } @else {
                     <button

@@ -13,7 +13,7 @@ describe('ClassActivitiesListComponent', () => {
       className: 'Turma A',
       title: 'Auditoria Clínica 1',
       description: 'Caso do paciente Roberto',
-      deadline: '2026-10-01T23:59:59Z',
+      deadline: '2099-10-01T23:59:59Z',
       isExpired: false,
       submissionCount: 5,
       createdAt: '2026-09-01T00:00:00Z',
@@ -24,7 +24,7 @@ describe('ClassActivitiesListComponent', () => {
       className: 'Turma A',
       title: 'Auditoria Clínica 2',
       description: 'Caso encerrado',
-      deadline: '2026-09-10T23:59:59Z',
+      deadline: '2020-09-10T23:59:59Z',
       isExpired: true,
       submissionCount: 12,
       createdAt: '2026-09-01T00:00:00Z',
@@ -51,7 +51,7 @@ describe('ClassActivitiesListComponent', () => {
     expect(compiled.textContent).toContain('Auditoria Clínica 1');
     expect(compiled.textContent).toContain('Prazo Aberto');
     expect(compiled.textContent).toContain('Auditoria Clínica 2');
-    expect(compiled.textContent).toContain('Expirada');
+    expect(compiled.textContent).toContain('Prazo Expirado');
   });
 
   it('deve emitir eventos de docente/admin (correções, editar, excluir)', () => {
@@ -75,16 +75,24 @@ describe('ClassActivitiesListComponent', () => {
     expect(deleteSpy).toHaveBeenCalledWith(mockActivities[0]);
   });
 
-  it('deve exibir botão de resolver atividade para estudantes', () => {
+  it('deve exibir botão de resolver atividade para estudantes apenas quando prazo estiver aberto', () => {
     fixture.componentRef.setInput('isAdmin', false);
     fixture.componentRef.setInput('isProfessor', false);
     fixture.componentRef.setInput('isStudent', true);
     fixture.detectChanges();
 
     const resolveSpy = jest.spyOn(component.resolveActivity, 'emit');
-    const studentBtn = fixture.nativeElement.querySelector('button');
-    studentBtn.click();
+    const buttons = fixture.nativeElement.querySelectorAll('button');
+    buttons[0].click();
     expect(resolveSpy).toHaveBeenCalledWith('act-1');
+
+    expect(buttons[1].disabled).toBe(true);
+    expect(buttons[1].textContent).toContain('Prazo Encerrado');
+    buttons[1].click();
+    expect(resolveSpy).toHaveBeenCalledTimes(1);
+
+    expect(component.isActivityExpired({ ...mockActivities[0], isExpired: false, deadline: '2020-01-01T00:00:00Z' })).toBe(true);
+    expect(component.isActivityExpired({ ...mockActivities[0], isExpired: false, deadline: '' })).toBe(false);
   });
 
   it('deve exibir mensagem de vazio quando não houver atividades', () => {

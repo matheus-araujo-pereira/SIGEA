@@ -381,4 +381,95 @@ class ActivityServiceTest {
         ActivityDetailDTO detail = activityService.toDetailDTO(sampleActivity, null);
         assertThat(detail.getIsExpired()).isTrue();
     }
+
+    @Test
+    @DisplayName("Deve bloquear acesso de estudante a atividade expirada sem submissão definitiva")
+    void shouldBlockStudentAccessWhenActivityExpiredWithoutSubmission() {
+        sampleActivity.setDeadline(Instant.now().minus(1, ChronoUnit.HOURS));
+        when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
+        when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> activityService.getActivityById(activityId, student))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("prazo limite para entrega desta atividade já expirou");
+    }
+
+    @Test
+    @DisplayName("Deve bloquear acesso de estudante a atividade expirada com apenas rascunho não enviado")
+    void shouldBlockStudentAccessWhenActivityExpiredWithDraftOnly() {
+        sampleActivity.setDeadline(Instant.now().minus(1, ChronoUnit.HOURS));
+        ActivitySubmission draftSubmission = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(sampleActivity)
+                .student(student)
+                .isDraft(true)
+                .submissionDate(Instant.now().minus(2, ChronoUnit.HOURS))
+                .build();
+
+        when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
+        when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
+                .thenReturn(Optional.of(draftSubmission));
+
+        assertThatThrownBy(() -> activityService.getActivityById(activityId, student))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("prazo limite para entrega desta atividade já expirou");
+    }
+
+    @Test
+    @DisplayName("Deve permitir acesso de estudante a atividade expirada quando já submetida definitivamente ou avaliada")
+    void shouldAllowStudentAccessWhenActivityExpiredWithFinalOrGradedSubmission() {
+        sampleActivity.setDeadline(Instant.now().minus(1, ChronoUnit.HOURS));
+        ActivitySubmission finalSubmission = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(sampleActivity)
+                .student(student)
+                .isDraft(false)
+                .submissionDate(Instant.now().minus(2, ChronoUnit.HOURS))
+                .build();
+
+        when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
+        when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
+                .thenReturn(Optional.of(finalSubmission));
+
+        ActivityDetailDTO finalResult = activityService.getActivityById(activityId, student);
+        assertThat(finalResult.getIsExpired()).isTrue();
+        assertThat(finalResult.getStudentSubmission().getIsActivityExpired()).isTrue();
+        assertThat(finalResult.getStudentSubmission().getActivityDeadline()).isEqualTo(sampleActivity.getDeadline());
+
+        ActivitySubmission gradedDraft = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(sampleActivity)
+                .student(student)
+                .isDraft(true)
+                .grade(new BigDecimal("8.00"))
+                .gradedAt(Instant.now())
+                .submissionDate(Instant.now().minus(2, ChronoUnit.HOURS))
+                .build();
+        when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
+                .thenReturn(Optional.of(gradedDraft));
+
+        ActivityDetailDTO gradedResult = activityService.getActivityById(activityId, student);
+        assertThat(gradedResult.getStudentSubmission().getIsGraded()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Deve permitir acesso de estudante a atividade dentro do prazo mesmo com rascunho")
+    void shouldAllowStudentAccessWhenActivityOpenWithDraft() {
+        ActivitySubmission draftSubmission = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(sampleActivity)
+                .student(student)
+                .isDraft(true)
+                .submissionDate(Instant.now())
+                .build();
+
+        when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
+        when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
+                .thenReturn(Optional.of(draftSubmission));
+
+        ActivityDetailDTO result = activityService.getActivityById(activityId, student);
+        assertThat(result.getStudentSubmission().getIsDraft()).isTrue();
+        assertThat(result.getStudentSubmission().getIsActivityExpired()).isFalse();
+    }
 }
