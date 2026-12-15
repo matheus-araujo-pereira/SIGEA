@@ -1,0 +1,120 @@
+\chapter{METODOLOGIA, ARQUITETURA E FERRAMENTAS IMPLEMENTADAS}
+\label{cap:metodologia-arquitetura}
+
+\section{Metodologia \textit{Global Trigger Tool} (IHI-GTT): 6 Módulos e 53 Gatilhos}
+\label{sec:metodologia-gtt}
+
+A estrutura clínica central do SIGEA implementa integralmente a metodologia \textit{Global Trigger Tool} (IHI-GTT) \cite{griffin2019ihi, pierdevara2020}, reproduzindo o fluxo de auditoria em duas etapas: revisão primária individual conduzida pelo discente auditor (com cronômetro metodológico orientativo de 20 minutos) e revisão de consenso/avaliação conduzida pelo docente responsável.
+
+Foram parametrizados na base relacional e disponibilizados nos guias de referência e no painel interativo de detecção (com filtro por módulo) os \textbf{6 módulos especializados} e os \textbf{53 gatilhos clínicos padronizados}, mantendo fidelidade textual às definições oficiais do manual do IHI (Tabela \ref{tab:modulos-gtt}).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Módulos especializados e distribuição dos 53 gatilhos clínicos IHI-GTT implementados}
+\label{tab:modulos-gtt}
+\begin{tabularx}{\textwidth}{l p{3.9cm} c c X}
+\toprule
+\textbf{Código} & \textbf{Módulo Assistencial} & \textbf{Faixa} & \textbf{Qtd.} & \textbf{Foco Assistencial} \\
+\midrule
+\texttt{CUIDADOS}  & Cuidados Gerais & C1--C15 & 15 & Quedas, LPP, procedimentos invasivos, readmissões em 30 dias e IRAS \\
+\texttt{MEDICACAO} & Medicação & M1--M13 & 13 & Fármacos de alta vigilância, hipoglicemia, RNI crítico, IRA e antídotos \\
+\texttt{CIRURGICO} & Cirúrgico & S1--S11 & 11 & Retorno ao bloco cirúrgico, lesão de órgão, complicações e UTI pós-operatória \\
+\texttt{UTI}       & Terapia Intensiva (UTI) & I1--I4 & 4 & Pneumonia/PAV, readmissão em UTI, procedimentos invasivos e reintubação \\
+\texttt{PERINATAL} & Perinatal e Obstétrico & P1--P8 & 8 & Tocolíticos, lacerações de 3º e 4º graus, plaquetopenia e hemorragia pós-parto \\
+\texttt{URGENCIA}  & Urgência e Emergência & E1--E2 & 2 & Readmissão em até 48h pós-alta e permanência superior a 6 horas \\
+\midrule
+\textbf{Total} & \textbf{6 Módulos Oficiais} & \textbf{53} & \textbf{53} & \textbf{Cobertura integral do protocolo oficial IHI-GTT} \\
+\bottomrule
+\end{tabularx}
+\fonte{Adaptado de \citeonline{griffin2019ihi} e \citeonline{pierdevara2020}.}
+\end{table}
+
+\section{Classificação de Gravidade NCC MERP (A--I) e Métricas Epidemiológicas}
+\label{sec:ncc-merp-metricas}
+
+Para cada gatilho identificado, o auditor discente informa obrigatoriamente a evidência/justificativa clínica localizada no prontuário e atribui a categoria de gravidade conforme as \textbf{9 categorias da taxonomia NCC MERP} \cite{nccmerp2001} (Tabela \ref{tab:ncc-merp}). O algoritmo do sistema distingue estritamente circunstâncias de risco e incidentes sem dano físico (Categorias \textbf{A} a \textbf{D}) de Eventos Adversos com dano real comprovado (Categorias \textbf{E} a \textbf{I}).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Classificação de gravidade de dano segundo a taxonomia oficial NCC MERP parametrizada}
+\label{tab:ncc-merp}
+\begin{tabularx}{\textwidth}{c c X}
+\toprule
+\textbf{Categoria} & \textbf{Dano Real (EA)?} & \textbf{Definição Operacional Implementada} \\
+\midrule
+\textbf{A} & Não & Circunstâncias ou eventos com capacidade potencial para causar erro. \\
+\textbf{B} & Não & O erro ocorreu, mas não atingiu o paciente (quase-falha ou \textit{near miss}). \\
+\textbf{C} & Não & O erro atingiu o paciente, mas não provocou nenhum dano físico. \\
+\textbf{D} & Não & O erro atingiu o paciente e exigiu monitoramento para confirmar ausência de dano. \\
+\textbf{E} & \textbf{Sim} & Dano temporário ao paciente com necessidade de intervenção terapêutica ativa. \\
+\textbf{F} & \textbf{Sim} & Dano temporário com necessidade de iniciar ou prolongar a hospitalização. \\
+\textbf{G} & \textbf{Sim} & Dano permanente ao paciente com sequela funcional irreversível. \\
+\textbf{H} & \textbf{Sim} & Necessidade de intervenção de emergência para manutenção da vida (suporte vital). \\
+\textbf{I} & \textbf{Sim} & Óbito do paciente atribuível direta ou indiretamente ao evento adverso. \\
+\bottomrule
+\end{tabularx}
+\fonte{Adaptado de \citeonline{nccmerp2001}.}
+\end{table}
+
+O serviço analítico (\texttt{ClassDashboardService}) automatiza deterministicamente o cálculo dos três indicadores epidemiológicos preconizados pelo IHI \cite{griffin2019ihi}, exibidos nos dashboards docentes e exportáveis em boletim PDF e arquivo CSV:
+\begin{equation}
+    \text{Taxa de EAs / 1.000 pacientes-dia} = \left( \frac{\sum \text{EAs Detectados (Cat. E--I)}}{\text{Total de Pacientes-Dia Auditados}} \right) \times 1.000
+\end{equation}
+\begin{equation}
+    \text{\% de Admissões com EAs} = \left( \frac{\text{Prontuários com } \ge 1 \text{ EA}}{\text{Total de Prontuários Auditados}} \right) \times 100
+\end{equation}
+\begin{equation}
+    \text{EAs / 100 Admissões} = \left( \frac{\text{Total de Eventos Adversos Detectados}}{\text{Total de Prontuários Auditados}} \right) \times 100
+\end{equation}
+
+\section{Ferramentas de Gestão da Qualidade e Avaliação SUS}
+\label{sec:ferramentas-qualidade}
+
+A tela de resolução de atividades e a visualização de correção docente incorporam de forma nativa seis ferramentas consagradas de engenharia e gestão da qualidade hospitalar \cite{sze2019, rodrigues2020}:
+\begin{enumerate}
+    \item \textbf{Diagrama de Ishikawa (6M)}: mapeamento visual de causa-raiz nas dimensões Método, Mão de Obra, Material, Máquina, Meio Ambiente e Medida;
+    \item \textbf{Ciclo PDCA / PDSA}: estruturação iterativa de ações nos quadrantes \textit{Plan}, \textit{Do}, \textit{Check/Study} e \textit{Act};
+    \item \textbf{Matriz GUT}: priorização quantitativa de riscos atribuindo notas de 1 a 5 para Gravidade ($G$), Urgência ($U$) e Tendência ($T$), com cálculo automático de $\text{Escore} = G \times U \times T$;
+    \item \textbf{Matriz SWOT (FOFA)}: diagnóstico situacional em Forças, Fraquezas, Oportunidades e Ameaças;
+    \item \textbf{Método 5W2H / 5W3H}: plano de ação executivo estruturado em \textit{What}, \textit{Why}, \textit{Where}, \textit{When}, \textit{Who}, \textit{How} e \textit{How Much / How Many};
+    \item \textbf{Brainstorming Estruturado}: espaço livre para geração de hipóteses e medidas preventivas pela equipe.
+\end{enumerate}
+
+Adicionalmente, implementou-se o módulo completo da \textbf{Escala de Usabilidade do Sistema (SUS)} \cite{brooke1996, bangor2008}, com 10 itens em escala Likert (1 a 5), cálculo imediato do escore normalizado (0 a 100), classificação adjetiva, nível de aceitabilidade e exportação agregada por turma.
+
+\section{Arquitetura Computacional, Persistência e Governança}
+\label{sec:arquitetura-lts}
+
+O ecossistema foi construído em monorepo desacoplado sobre pilha tecnológica 100\% livre em versões LTS:
+\begin{itemize}
+    \item \textbf{Backend (Java 21 LTS e Spring Boot 3.3.6)}: API RESTful com Spring Security 6 (\textit{stateless} JWT HMAC-SHA256 e BCrypt), RBAC estrito (\texttt{ADMIN}, \texttt{PROFESSOR}, \texttt{STUDENT}), validação exclusiva do domínio institucional \texttt{@academico.ufs.br}, obrigatoriedade de matrícula apenas para discentes, troca compulsória de senha no primeiro acesso (\texttt{must\_change\_password = true}), obrigatoriedade de evidência clínica para envio definitivo de gatilhos, bloqueio de acesso a atividades após prazo expirado, MapStruct, documentação OpenAPI 3 / Swagger UI e geração de relatórios em PDF (OpenPDF) e CSV;
+    \item \textbf{Frontend (Angular 18+ e TailwindCSS 3.4.x)}: 100\% \textit{Standalone Components}, gerenciamento reativo por \textit{Signals}, sintaxe moderna \texttt{@if}/\texttt{@for}, \textit{Reactive Forms} e primitivas do Angular Material. Projetado sob ergonomia hospitalar desktop para resoluções WUXGA ($1920 \times 1200$), HD+ ($1600 \times 900$), HD ($1280 \times 720$) e Ultrawide 21:9, com tabelas padronizadas em 10 registros por página, busca com \textit{debounce}, cronômetro IHI de 20 minutos e auto-save silencioso de rascunhos;
+    \item \textbf{Banco de Dados (PostgreSQL 16 LTS com JSONB e Flyway)}: esquema relacional com 10 tabelas canônicas, chaves \texttt{UUID}, colunas \texttt{JSONB} indexadas com \texttt{GIN} (\texttt{jsonb\_path\_ops}) para prontuários simulados, gatilhos identificados e ferramentas da qualidade, triggers PL/pgSQL e migrações Flyway aditivas (\texttt{V1} a \texttt{V5}), preservando integralmente checksums e registros históricos de homologação;
+    \item \textbf{Homologação em Nuvem}: banco PostgreSQL 16 com SSL obrigatório (Supabase), backend containerizado em Docker (Render) e frontend SPA com proxy reverso \texttt{/api/*} (Vercel).
+\end{itemize}
+
+\section{Critério de Aceite Estrito (\textit{Quality Gate}) e Testes Automatizados}
+\label{sec:evidencias-quality-gate}
+
+Em conformidade com o \textit{Quality Gate} estabelecido no Projeto Departamental, todo o código integrado à branch principal foi submetido à verificação automatizada com zero testes falhos ou ignorados e \textbf{100\% de cobertura} em backend e frontend (Tabela \ref{tab:quality-gate}).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Evidências verificadas do \textit{Quality Gate} no Marco M2 (6 Meses)}
+\label{tab:quality-gate}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\bfseries}p{2.3cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{2.2cm}}
+\toprule
+Camada & Ferramenta / Comando & Resultado e Cobertura Verificados & Status \\
+\midrule
+Backend & JUnit 5 + Mockito + MockMvc + JaCoCo (\texttt{./mvnw clean test}) & \textbf{352 testes executados} (0 falhas, 0 ignorados); \textbf{100\% de cobertura JaCoCo} aprovada em 47 classes analisadas. & \cellcolor{emerald-100}\textcolor{emerald-700}{\textbf{Aprovado}} \\
+\midrule
+Frontend & Jest + \texttt{jest-preset-angular} (\texttt{npm test -- --coverage}) & \textbf{597 testes em 82 suítes} (0 falhas, 0 ignorados); \textbf{100\% de cobertura} em \textit{Statements}, \textit{Branches}, \textit{Functions} e \textit{Lines}. & \cellcolor{emerald-100}\textcolor{emerald-700}{\textbf{Aprovado}} \\
+\midrule
+Build SPA & Angular CLI (\texttt{npm run build}) & Geração limpa do bundle de produção sem erros de compilação TypeScript ou template. & \cellcolor{emerald-100}\textcolor{emerald-700}{\textbf{Aprovado}} \\
+\bottomrule
+\end{tabularx}
+\fonte{Elaborado pelo autor a partir das execuções automatizadas do \textit{Quality Gate} (2026).}
+\end{table}

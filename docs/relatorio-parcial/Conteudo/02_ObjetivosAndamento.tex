@@ -1,0 +1,131 @@
+\chapter{OBJETIVOS E ANDAMENTO FRENTE AO PLANO DE TRABALHO}
+\label{cap:objetivos-andamento}
+
+\section{Alinhamento ao Objetivo Geral e aos Objetivos Específicos}
+\label{sec:rastreabilidade-objetivos}
+
+O objetivo geral estabelecido no Projeto Departamental permanece inalterado e norteia todas as entregas técnicas e pedagógicas realizadas:
+
+\begin{quote}
+\textbf{Desenvolver um sistema de monitoramento de eventos adversos como ferramenta educacional na segurança dos pacientes hospitalizados.}
+\end{quote}
+
+A Tabela \ref{tab:rastreabilidade-objetivos} sintetiza o grau de atendimento de cada objetivo específico no encerramento do 1º semestre (Marco M2 --- 6 Meses), evidenciando a conclusão antecipada das metas de engenharia e a transição estruturada para a validação clínica em larga escala no segundo semestre.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Rastreabilidade dos objetivos específicos do Projeto Departamental no Marco M2 (6 Meses)}
+\label{tab:rastreabilidade-objetivos}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.9cm}}
+\toprule
+\textbf{Objetivo Específico} & \textbf{Entregas Verificadas até o Marco M2 (6 Meses)} & \textbf{Situação} \\
+\midrule
+\textbf{1. Ambiente de treinamento com acadêmicos de enfermagem} & Domínio de turmas UFS (\textit{Matéria - Turma - Período}), vinculação de docente titular substituível, matrícula discente exclusiva, atividades com prazo e bloqueio automático pós-expiração, prontuários simulados em \texttt{JSONB} 100\% fictícios, auto-save silencioso de rascunhos, fila de correção (0.00 a 10.00) com parecer pedagógico, histórico permanente e encerramento restrito ao \texttt{ADMIN}. & \textbf{Implementado e homologado} \\
+\midrule
+\textbf{2. Relatórios para análise dos eventos adversos} & Parametrização dos 6 módulos e 53 gatilhos oficiais do IHI-GTT, 9 categorias NCC MERP (A a I) com distinção automática de dano real (E a I), evidência clínica obrigatória no prontuário, suíte interativa de ferramentas da qualidade e exportação automatizada de boletins PDF e datasets CSV. & \textbf{Implementado e homologado} \\
+\midrule
+\textbf{3. Criação de dashboards analíticos} & Painéis interativos em tempo real para docentes e administradores com cálculo automático das três taxas epidemiológicas IHI (EAs por 1.000 pacientes-dia, \% de admissões com dano e EAs por 100 admissões), distribuição por gravidade NCC MERP, ranking dos gatilhos mais identificados e indicadores acadêmicos da turma. & \textbf{Implementado e homologado} \\
+\midrule
+\textbf{4. Análise do uso como ferramenta educacional} & Módulo da Escala de Usabilidade do Sistema (SUS) implementado e operacional; homologação piloto concluída com feedback altamente favorável. A aplicação extensiva em turma, análise da curva de aprendizado, depósitos no INPI e publicações científicas compõem o escopo do 2º semestre (Fase 4 / Marco M6). & \textbf{Em andamento} (validação piloto concluída; Fase 4 no 2º semestre) \\
+\bottomrule
+\end{tabularx}
+\fonte{Elaborado pelo autor (2026).}
+\end{table}
+
+\section{Execução frente às Fases e Marcos do Cronograma (12 Meses)}
+\label{sec:execucao-cronograma}
+
+O Plano de Trabalho original distribuiu as atividades ao longo de 12 meses em quatro fases sequenciais e seis marcos críticos (\textit{milestones} M1 a M6). Conforme detalhado na Tabela \ref{tab:cronograma-marcos} e ilustrado no Diagrama de Gantt da Figura \ref{fig:gantt-parcial}, a produtividade alcançada no ambiente de engenharia possibilitou concluir antecipadamente o desenvolvimento completo das Fases 1, 2 e 3 com 100\% de cobertura em testes automatizados já no primeiro semestre, deixando a plataforma em estado operacional de homologação para o encaminhamento formal da validação no \textbf{Marco M2 (6 Meses)}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Situação das fases e marcos críticos do cronograma de 12 meses no Marco M2 (6 Meses)}
+\label{tab:cronograma-marcos}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.2cm} c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.4cm}}
+\toprule
+\textbf{Fase / Marco} & \textbf{Meses} & \textbf{Escopo Previsto no Projeto Departamental} & \textbf{Situação no Mês 6} \\
+\midrule
+\textbf{Fase 1} (M1) & 1 -- 4 & Arquitetura base, ergonomia desktop, segurança JWT/RBAC, login, primeiro acesso, CRUD de usuários, modais, toasts, paginação (10 registros) e \textit{Quality Gate} 100\%. & \cellcolor{emerald-100}\textcolor{emerald-700}{\textbf{Concluída e homologada}} \\
+\midrule
+\textbf{Fase 2} (M2, M3) & 5 -- 7 & CRUD e guias dos 6 módulos, 53 gatilhos IHI-GTT e 9 gravidades NCC MERP (A--I); ferramentas da qualidade; \textbf{Relatório Parcial (6 Meses)} e \textit{Quality Gate} 100\%. & \cellcolor{emerald-100}\textcolor{emerald-700}{\textbf{Concluída antecipadamente (Marco M2 entregue)}} \\
+\midrule
+\textbf{Fase 3} (M4) & 8 -- 10 & Turmas UFS, atividades com prontuários \texttt{JSONB}, resolução discente, fila de correção, dashboards epidemiológicos, relatórios PDF/CSV, avaliação SUS e \textit{Quality Gate} 100\%. & \cellcolor{emerald-100}\textcolor{emerald-700}{\textbf{Concluída antecipadamente em homologação}} \\
+\midrule
+\textbf{Fase 4} (M5, M6) & 11 -- 12 & Treinamento clínico com acadêmicos de Enfermagem, análise pedagógica e SUS consolidada, depósito de registros/patentes no INPI, artigos científicos e \textbf{Relatório Final (12 Meses)}. & \cellcolor{amber-100}\textcolor{amber-700}{\textbf{Piloto iniciado; consolidação no 2º semestre (M6)}} \\
+\bottomrule
+\end{tabularx}
+\fonte{Elaborado pelo autor (2026).}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\caption{Diagrama de Gantt do andamento consolidado no Marco M2 (6 Meses) e projeção do 2º semestre}
+\label{fig:gantt-parcial}
+\begin{adjustbox}{max width=\textwidth}
+\begin{ganttchart}[
+    canvas/.append style={draw=gray!50, line width=0.6pt},
+    hgrid style/.style={draw=gray!20, line width=0.3pt},
+    vgrid={*1{draw=gray!30, dashed, line width=0.3pt}},
+    x unit=0.72cm,
+    y unit title=0.55cm,
+    y unit chart=0.50cm,
+    title height=0.85,
+    group left shift=0,
+    group right shift=0,
+    bar label font=\scriptsize,
+    group label font=\scriptsize\bfseries\color{clinical-900},
+    milestone label font=\scriptsize\itshape\color{red!80!black},
+    bar/.style={draw=emerald-700, fill=emerald-700!80, rounded corners=1.5pt},
+    group/.style={draw=clinical-700, fill=clinical-700, rounded corners=1.5pt},
+    milestone/.style={fill=red!75!black, draw=red!90!black, shape=diamond, inner sep=1.5pt},
+    milestone/.append style={xshift=-0.36cm}
+]{1}{12}
+  \gantttitle[
+    title/.style={draw=clinical-700, fill=clinical-700},
+    title label font=\color{white}\bfseries\scriptsize
+  ]{Cronograma de 12 Meses (Marco Atual: Mês 6 / M2)}{12} \\
+  \gantttitlelist[
+    title/.style={draw=gray!30, fill=clinical-100!60},
+    title label font=\bfseries\scriptsize\color{clinical-900}
+  ]{1,...,12}{1} \\
+
+  % Fase 1 (Concluída)
+  \ganttgroup{Fase 1: Base e Usuários (Concluída)}{1}{4} \\
+  \ganttbar{Arquitetura, Segurança JWT e Telas}{1}{4} \\
+  \ganttmilestone{M1: Quality Gate Fase 1 (100\%)}{4} \\
+
+  % Fase 2 (Concluída)
+  \ganttgroup{Fase 2: GTT e Qualidade (Concluída)}{4}{6} \\
+  \ganttbar{6 Módulos, 53 Gatilhos, NCC MERP e Qualidade}{4}{6} \\
+  \ganttmilestone[milestone/.append style={fill=clinical-700, draw=clinical-900}]{M2: Relatório Parcial (6 Meses) --- Atual}{6} \\
+
+  % Fase 3 (Antecipada e Homologada)
+  \ganttgroup{Fase 3: Educacional (Antecipada)}{5}{6} \\
+  \ganttbar{Turmas, Prontuários JSONB, Dashboards e SUS}{5}{6} \\
+  \ganttmilestone{M3/M4: Quality Gate Fases 2 e 3 (100\%)}{6} \\
+
+  % Fase 4 (2º Semestre — Meses 7 a 12)
+  \ganttgroup[group/.style={draw=amber-700, fill=amber-700, rounded corners=1.5pt}]{Fase 4: Validação e Produção (2º Semestre)}{7}{12} \\
+  \ganttbar[bar/.style={draw=amber-700, fill=amber-100, rounded corners=1.5pt}]{Validação Clínica com Turmas (DEN/UFS)}{7}{10} \\
+  \ganttbar[bar/.style={draw=amber-700, fill=amber-100, rounded corners=1.5pt}]{Análise Pedagógica, Escores SUS e Ajustes}{9}{11} \\
+  \ganttbar[bar/.style={draw=amber-700, fill=amber-100, rounded corners=1.5pt}]{Registro INPI, Artigos e Capítulos}{10}{12} \\
+  \ganttmilestone{M5: Validação Concluída}{11} \\
+  \ganttmilestone{M6: Relatório Final (12 Meses)}{12}
+\end{ganttchart}
+\end{adjustbox}
+\fonte{Elaborado pelo autor (2026). \textbf{Legenda}: Barras em verde = etapas concluídas e homologadas com \textit{Quality Gate} 100\%; barras em âmbar = atividades da Fase 4 previstas para o 2º semestre (Meses 7 a 12).}
+\end{figure}
+
+\section{Próximos Passos rumo ao Relatório Técnico Final (12 Meses)}
+\label{sec:proximos-passos}
+
+Com o encerramento do 1º semestre (Marco M2) e o encaminhamento formal da validação, o plano operacional para os Meses 7 a 12 concentra-se nas entregas da \textbf{Fase 4}, culminando no \textbf{Relatório Técnico Final (Marco M6 --- 12 Meses)}:
+\begin{enumerate}
+    \item \textbf{Execução extensiva do treinamento clínico (DEN/CCBS)}: condução de ciclos estruturados de auditoria simulada com os acadêmicos de Enfermagem sob orientação das docentes Prof.ª Dr.ª Ana Waleska de Menezes Seixas Souza e Prof.ª Dr.ª Queliane Gomes da Silva Carvalho;
+    \item \textbf{Análise pedagógica e concordância diagnóstica}: avaliação quantitativa da curva de aprendizado discente na detecção dos 53 gatilhos IHI-GTT, classificação NCC MERP (A a I) e qualidade dos planos de ação elaborados nas ferramentas da qualidade;
+    \item \textbf{Consolidação estatística da avaliação de usabilidade (SUS)}: apuração dos escores normalizados (0 a 100), classificação adjetiva e grau de aceitabilidade segundo \citeonline{brooke1996} e \citeonline{bangor2008};
+    \item \textbf{Propriedade intelectual e produção científica}: instrução dos pedidos de registro de software e metodologia junto ao INPI (enquadramento IPC \texttt{G16H} e \texttt{G09B}, em consonância com a Lei nº 9.279/1996 \cite{brasil1996lpi}) e redação de artigos científicos para periódicos indexados e capítulos de livros;
+    \item \textbf{Protocolo do Relatório Técnico Final (12 Meses --- Marco M6)}: consolidação integral dos resultados do projeto perante o DCOMP/UFS.
+\end{enumerate}

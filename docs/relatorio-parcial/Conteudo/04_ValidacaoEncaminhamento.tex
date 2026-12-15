@@ -1,0 +1,86 @@
+\chapter{VALIDAÇÃO PRELIMINAR, FEEDBACK COLETADO E ENCAMINHAMENTO}
+\label{cap:validacao-encaminhamento}
+
+\section{Equipe Interdisciplinar de Desenvolvimento e Validação}
+\label{sec:equipe-validacao}
+
+A condução da homologação preliminar e o encaminhamento da validação clínica articulam os departamentos envolvidos na Universidade Federal de Sergipe (\sigeabrand), combinando a governança de Engenharia de Software (DCOMP/CCET) com a supervisão clínica, a extensão universitária e a auditoria discente em Enfermagem (DEN/CCBS), conforme sintetizado na Tabela \ref{tab:equipe-validacao}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Composição interdisciplinar de desenvolvimento e agentes de validação do SIGEA}
+\label{tab:equipe-validacao}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{5.0cm} >{\centering\arraybackslash}p{1.9cm}}
+\toprule
+\textbf{Nome Completo} & \textbf{Unidade (UFS)} & \textbf{Vínculo / Matrícula} & \textbf{Papel no Projeto / Validação} & \textbf{Perfil RBAC} \\
+\midrule
+Matheus Araujo Pereira & DCOMP / CCET & Matrícula: 202100114080 & Desenvolvedor, Engenheiro de Software e Arquiteto do Sistema & \texttt{ADMIN} \\
+\midrule
+Prof. Dr. Gilton José Ferreira da Silva & DCOMP / CCET & Docente Permanente & Orientador Geral, Metodológico e Arquitetural & \texttt{ADMIN} / \texttt{PROFESSOR} \\
+\midrule
+Prof.ª Dr.ª Ana Waleska de Menezes Seixas Souza & DEN / CCBS & Docente Permanente & Coorientadora Clínica e Especialista no Protocolo IHI-GTT & \texttt{PROFESSOR} \\
+\midrule
+Prof.ª Dr.ª Queliane Gomes da Silva Carvalho & DEN / CCBS & Docente Permanente & Professora de Extensão e Orientadora Clínica & \texttt{PROFESSOR} \\
+\midrule
+Lívia Mendes de Araújo Santana & DEN / CCBS & Matrícula: 202400001174 & Usuária Aluna / Auditora Clínica e Validadora & \texttt{STUDENT} \\
+David Ricardo Almeida dos Santos & DEN / CCBS & Matrícula: 202500002719 & Usuário Aluno / Auditor Clínico e Validador & \texttt{STUDENT} \\
+Gabriel Santos Silva & DEN / CCBS & Matrícula: 202600001296 & Usuário Aluno / Auditor Clínico e Validador & \texttt{STUDENT} \\
+Letycia Hellen Moura Costa & DEN / CCBS & Matrícula: 202400083170 & Usuária Aluna / Auditora Clínica e Validadora & \texttt{STUDENT} \\
+Virgilio Augusto Ferreira dos Santos & DEN / CCBS & Matrícula: 202600087183 & Usuário Aluno / Auditor Clínico e Validador & \texttt{STUDENT} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\fonte{Elaborado pelo autor com base na equipe aprovada no Projeto Departamental (2026).}
+\end{table}
+
+\section{Consolidação Objetiva do Feedback Coletado}
+\label{sec:feedback-coletado}
+
+Nas rodadas preliminares de avaliação em ambiente real de homologação, coletou-se feedback direto sobre a condução das atividades clínicas, a resiliência operacional frente a estresse de navegação e a ergonomia da interface. A Tabela \ref{tab:feedback-preliminar} consolida objetivamente os quatro eixos avaliados.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Consolidação objetiva do feedback coletado na validação preliminar em homologação}
+\label{tab:feedback-preliminar}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\bfseries}p{3.4cm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{2.8cm}}
+\toprule
+Dimensão Avaliada & Evidência e Percepção Registrada & Avaliação \\
+\midrule
+Execução da Atividade & Informações claras na área da atividade, interface fácil de utilizar e de compreender, com fluxo concluído integralmente sem ocorrência de falhas, quedas ou bugs. & \cellcolor{emerald-100}\textcolor{emerald-700}{\textbf{Satisfatória}} \\
+\midrule
+Utilização e Estabilidade do Sistema & Funcionalidades testadas de forma abrangente e sem falhas mesmo ao tentar forçar deliberadamente erros de usuário --- como abrir várias abas e acionar diversas funções em sequência ---, mantendo integralmente o funcionamento padrão esperado. & \cellcolor{emerald-100}\textcolor{emerald-700}{\textbf{Satisfatória}} \\
+\midrule
+Design, Ergonomia e Usabilidade & Interface avaliada como intuitiva e direta, facilitando a localização de funções e permitindo consultar explicações de termos clínicos e códigos CID diretamente no próprio sistema, sem necessidade de interromper a atividade. & \cellcolor{emerald-100}\textcolor{emerald-700}{\textbf{Satisfatória}} \\
+\midrule
+Veredito Geral & Relato de ótima experiência utilizando o sistema, sem grandes dificuldades na realização das atividades propostas nem na operação das funcionalidades disponibilizadas. & \cellcolor{emerald-100}\textcolor{emerald-700}{\textbf{Aprovado para validação}} \\
+\bottomrule
+\end{tabularx}
+\fonte{Elaborado pelo autor com base no feedback coletado na homologação preliminar (2026).}
+\end{table}
+
+\section{Refinamentos Incorporados durante a Homologação Preliminar}
+\label{sec:refinamentos-homologacao}
+
+Em paralelo à avaliação positiva reportada na Tabela \ref{tab:feedback-preliminar}, sugestões incrementais levantadas pela coorientadora clínica e pelos discentes durante o uso em homologação foram prontamente incorporadas e validadas antes do encerramento deste Marco M2:
+\begin{itemize}
+    \item \textbf{Salvamento automático silencioso de rascunhos}: persistência local instantânea com sincronização assíncrona em segundo plano (sem disparo intrusivo do \textit{spinner} global), assegurando proteção contra recarregamentos ou oscilações de rede;
+    \item \textbf{Preservação do formulário de gatilhos entre abas}: alternância fluida entre o prontuário simulado, a aba de gatilhos e as ferramentas da qualidade sem perda de dados parcialmente digitados;
+    \item \textbf{Filtro de gatilhos por Módulo GTT}: seleção direcionada dentro de cada um dos 6 módulos oficiais, reduzindo o tempo de busca nos 53 gatilhos;
+    \item \textbf{Obrigatoriedade de evidência clínica no prontuário}: validação no frontend e no backend para envios definitivos, preservando leitura retrocompatível de submissões históricas;
+    \item \textbf{Edição segura restrita ao rascunho}: permissão de ajuste de evidências antes da submissão definitiva, com bloqueio total pós-envio para integridade da trilha de auditoria;
+    \item \textbf{Ampliação ergonômica das Ferramentas da Qualidade}: caixas de texto expansíveis com visualização integral na resolução discente e na correção docente;
+    \item \textbf{Bloqueio de acesso e sinalização clara para prazos expirados}: impedimento de abertura/edição após o término do prazo no backend e no frontend, com badges padronizados (``Prazo Expirado'' nos cartões e ``Expirado'' no histórico de rascunhos não enviados);
+    \item \textbf{Identidade institucional atualizada}: padronização visual e técnica para \sigeabrand.
+\end{itemize}
+
+\section{Encaminhamento Formal da Validação}
+\label{sec:encaminhamento-validacao}
+
+Considerando o atendimento integral das entregas previstas para o primeiro semestre (\textbf{Marco M2 --- 6 Meses}), o cumprimento estrito do \textit{Quality Gate} (100\% de cobertura em testes automatizados no backend e no frontend), a preservação da simulação 100\% fictícia em conformidade com o parecer CEP/UFS (CAAE nº 91836925.8.0000.5546) e os resultados consistentes do feedback preliminar coletado, encaminha-se formalmente este \textbf{Relatório Técnico Parcial (6 Meses)} para:
+\begin{enumerate}
+    \item \textbf{Orientação no DCOMP/CCET} (Prof. Dr. Gilton José Ferreira da Silva): apreciação técnica e registro institucional do cumprimento do Marco M2 (6 Meses);
+    \item \textbf{Coorientação Clínica e Extensão no DEN/CCBS} (Prof.ª Dr.ª Ana Waleska de Menezes Seixas Souza e Prof.ª Dr.ª Queliane Gomes da Silva Carvalho) e \textbf{Equipe Discente Validadora}: prosseguimento formal da etapa de validação clínica, pedagógica e de usabilidade (SUS) ao longo do segundo semestre, cujos resultados consolidados e produtos científicos/tecnológicos (INPI, artigos e capítulos de livros) integrarão o \textbf{Relatório Técnico Final (Marco M6 --- 12 Meses)}.
+\end{enumerate}

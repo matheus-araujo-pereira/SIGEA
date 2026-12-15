@@ -1,0 +1,65 @@
+\chapter{IDENTIFICAÇÃO INSTITUCIONAL E ESCOPO DO MARCO (6 MESES)}
+\label{cap:identificacao-escopo}
+
+\section{Identificação Institucional e Governança do Projeto}
+\label{sec:identificacao-institucional}
+
+O projeto departamental \textbf{SIGEA} (\textit{Sistema Inteligente de Gestão de Eventos Adversos}) constitui uma iniciativa interdisciplinar desenvolvida na Universidade Federal de Sergipe (UFS), articulando o Departamento de Computação (DCOMP/CCET) e o Departamento de Enfermagem (DEN/CCBS) sob a identidade institucional atualizada \sigeabrand. A Tabela \ref{tab:identificacao-institucional} consolida os metadados institucionais, a governança acadêmica e os parâmetros de homologação vigentes no primeiro semestre de execução.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Identificação institucional, governança acadêmica e escopo do Marco M2 (6 Meses)}
+\label{tab:identificacao-institucional}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash\bfseries}p{4.7cm} >{\raggedright\arraybackslash}X}
+\toprule
+Atributo Institucional & Especificação \\
+\midrule
+Título do Projeto & SIGEA --- Sistema Inteligente de Gestão de Eventos Adversos \\
+Marco Formal do Relatório & \textbf{Relatório Técnico Parcial --- 1º Semestre / Marco M2 (6 Meses)} \\
+Instituição & Universidade Federal de Sergipe (UFS) --- Campus São Cristóvão/SE \\
+Unidades Cooperantes & Departamento de Computação (DCOMP/CCET) e Departamento de Enfermagem (DEN/CCBS) \\
+Branding Institucional & \sigeabrand \\
+Discente / Autor Líder & Matheus Araujo Pereira (Matrícula: \texttt{202100114080} --- Engenharia de Computação) \\
+Orientação (DCOMP/CCET) & Prof. Dr. Gilton José Ferreira da Silva (Orientador Geral, Metodológico e Arquitetural) \\
+Coorientação (DEN/CCBS) & Prof.ª Dr.ª Ana Waleska de Menezes Seixas Souza (Coorientadora Clínica e Especialista IHI-GTT) \\
+Extensão (DEN/CCBS) & Prof.ª Dr.ª Queliane Gomes da Silva Carvalho (Professora de Extensão e Orientadora Clínica) \\
+Conformidade Ética & Comitê de Ética em Pesquisa (CEP/UFS) --- CAAE nº 91836925.8.0000.5546 e anuência GEP/HU-UFS/EBSERH \cite{cep_ufs2025} \\
+Regime de Dados Clínicos & \textbf{Simulação 100\% fictícia} (sem vínculo com bases hospitalares ou pacientes reais) \\
+Ambiente de Homologação & Frontend: \url{https://sigea-liard.vercel.app} \newline Backend API: \url{https://sigea-backend-vzq0.onrender.com} \\
+\bottomrule
+\end{tabularx}
+\fonte{Elaborado pelo autor com base no Projeto Departamental aprovado (2026).}
+\end{table}
+
+\section{Contextualização e Escopo do Relatório Parcial (Marco M2)}
+\label{sec:contextualizacao-marco}
+
+Os Eventos Adversos (EAs) são definidos como injúrias não intencionais decorrentes da atenção à saúde, dissociadas da evolução natural da doença de base, capazes de ocasionar danos mensuráveis aos pacientes \cite{silva2022}. Conforme evidenciado por relatórios da Organização Mundial da Saúde (OMS), sistemas hospitalares ancorados exclusivamente na notificação voluntária capturam cerca de 5\% dos incidentes efetivamente ocorridos \cite{oms2020}, enquanto a revisão retrospectiva estruturada de prontuários destaca-se como padrão-ouro para vigilância ativa de segurança do paciente \cite{oms2020, classen2011}.
+
+Em resposta a essa lacuna no ensino superior de saúde, o projeto SIGEA transpõe a metodologia internacional \textit{Global Trigger Tool} do \textit{Institute for Healthcare Improvement} (IHI-GTT) \cite{griffin2019ihi} para uma plataforma computacional educacional, gratuita e institucional. Em conformidade com a estrutura de acompanhamento definida no Projeto Departamental aprovado junto ao DCOMP/UFS, o horizonte total de \textbf{12 meses} é balizado por dois marcos formais distintos:
+\begin{enumerate}
+    \item \textbf{Relatório Técnico Parcial (6 Meses --- Marco M2 --- este documento)}: formaliza a prestação de contas do primeiro semestre de execução, evidencia o cumprimento integral do \textit{Quality Gate} de engenharia de software, documenta a operacionalização da arquitetura de segurança, do catálogo completo IHI-GTT (6 módulos e 53 gatilhos), das ferramentas de gestão da qualidade e dos módulos acadêmicos em homologação, consolida o feedback preliminar coletado e \textbf{encaminha formalmente o sistema para a etapa de validação};
+    \item \textbf{Relatório Técnico Final (12 Meses --- Marco M6 --- etapa subsequente)}: será protocolado exclusivamente ao encerramento do ciclo de 12 meses, reunindo os resultados quantitativos do treinamento em larga escala com os acadêmicos de Enfermagem, a consolidação estatística da escala SUS, a análise da curva de aprendizado, os depósitos de propriedade intelectual junto ao Instituto Nacional da Propriedade Industrial (INPI) e a produção científica (artigos em periódicos e capítulos de livros).
+\end{enumerate}
+
+Fica, portanto, formalmente estabelecido que o presente documento corresponde ao \textbf{Relatório Técnico Parcial do 1º Semestre (6 Meses)} voltado ao encaminhamento institucional da validação, não substituindo nem encerrando o Relatório Técnico Final de 12 meses.
+
+\section{Conformidade Ética, LGPD e Simulação 100\% Fictícia}
+\label{sec:conformidade-etica}
+
+O projeto conta com aprovação formal do Comitê de Ética em Pesquisa da Universidade Federal de Sergipe (CEP/UFS), sob o Certificado de Apresentação de Apreciação Ética (CAAE) nº \textbf{91836925.8.0000.5546}, acompanhada de parecer favorável da Gerência de Ensino e Pesquisa (GEP) do Hospital Universitário da UFS (HU-UFS/EBSERH) \cite{cep_ufs2025}.
+
+Em atendimento rigoroso à Lei Geral de Proteção de Dados Pessoais (LGPD, Lei nº 13.709/2018) \cite{brasil2018lgpd} e às resoluções do Conselho Nacional de Saúde (CNS nº 466/2012), o SIGEA opera de maneira completamente desacoplada dos prontuários eletrônicos assistenciais de produção do HU-UFS. Todos os casos clínicos, identificações de pacientes, evoluções multiprofissionais, prescrições, exames laboratoriais, códigos CID e históricos de eventos adversos monitorados são \textbf{100\% simulados e fictícios} \cite{borzecki2020}, eliminando qualquer risco de exposição de dados reais e proporcionando um ambiente de aprendizagem não punitivo.
+
+\section{Atualização da Identidade Institucional (\sigeabrand)}
+\label{sec:branding-institucional}
+
+Com o propósito de dar visibilidade institucional equânime à cooperação entre a Computação (DCOMP/CCET) e a Enfermagem (DEN/CCBS) na Universidade Federal de Sergipe, o branding institucional da plataforma foi atualizado para \sigeabrand\ em todos os pontos visuais e documentais pertinentes da aplicação:
+\begin{itemize}
+    \item \textbf{Cabeçalho da barra lateral (\texttt{AppShellComponent})}: subtítulo sob a marca SIGEA atualizado de ``UFS \textbullet\ DCOMP'' para ``UFS \textbullet\ DCOMP \textbullet\ DEN'', com ajustes de responsividade (\texttt{min-w-0}, \texttt{tracking-wider} e \texttt{truncate}) para leitura íntegra sem cortes na barra expandida;
+    \item \textbf{Tela de autenticação (\texttt{LoginComponent})}: identificação institucional padronizada para ``Universidade Federal de Sergipe \textbullet\ DCOMP \textbullet\ DEN'';
+    \item \textbf{Metadados da aplicação web (\texttt{frontend/src/index.html})}: descrição institucional atualizada para ``UFS \textbullet\ DCOMP \textbullet\ DEN'';
+    \item \textbf{Cabeçalho dos relatórios PDF (\texttt{ReportExportService})}: linha departamental dos boletins gerados atualizada para ``DCOMP \textbullet\ DEN (Departamento de Enfermagem) \textbullet\ SIGEA'';
+    \item \textbf{Especificação técnica da API (\texttt{OpenApiConfig})}: metadados OpenAPI/Swagger atualizados para ``Universidade Federal de Sergipe (UFS \textbullet\ DCOMP \textbullet\ DEN)''.
+\end{itemize}

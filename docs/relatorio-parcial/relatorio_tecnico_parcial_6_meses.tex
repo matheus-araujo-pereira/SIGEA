@@ -1,0 +1,106 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% abnTeX2: Relatório Técnico Parcial (6 Meses) — DCOMP / DEN / UFS
+% SIGEA: Sistema Inteligente de Gestão de Eventos Adversos
+% Autor: Matheus Araujo Pereira (Matrícula: 202100114080)
+% Orientador: Prof. Dr. Gilton José Ferreira da Silva (DCOMP/CCET)
+% Coorientadora: Prof.ª Dr.ª Ana Waleska de Menezes Seixas Souza (DEN/CCBS)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[english,
+               brazil,
+               bsc] % Opção bsc (Trabalho / Projeto de Graduação)
+               {dcomp-abntex2}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Pacotes extras (espelhados em projeto_departamental/)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage{amsmath}
+\usepackage{adjustbox}
+\usepackage{pdflscape}
+\usepackage{pgfgantt}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.misc,arrows,arrows.meta,positioning,calc,fit,backgrounds,shadows,decorations.pathreplacing,matrix}
+
+% Cores do tema clínico SIGEA
+\definecolor{clinical-900}{RGB}{15,23,42}
+\definecolor{clinical-700}{RGB}{30,58,138}
+\definecolor{clinical-500}{RGB}{37,99,235}
+\definecolor{clinical-100}{RGB}{219,234,254}
+\definecolor{emerald-700}{RGB}{4,120,87}
+\definecolor{emerald-100}{RGB}{209,250,229}
+\definecolor{amber-700}{RGB}{180,83,9}
+\definecolor{amber-100}{RGB}{254,243,199}
+
+% Macro canônica para a marca institucional atualizada
+\newcommand{\sigeabrand}{\textbf{UFS \textbullet\ DCOMP \textbullet\ DEN}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\makeindex
+
+\begin{document}
+
+\selectlanguage{brazil}
+\frenchspacing
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ELEMENTOS PRÉ-TEXTUAIS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\pretextual
+
+\titulo{SIGEA: Sistema Inteligente de Gestão de Eventos Adversos: Relatório Técnico Parcial (6 Meses)}
+\autor{Matheus Araujo Pereira}
+\orientador{Prof. Dr. Gilton José Ferreira da Silva}
+\coorientador{Prof.ª Dr.ª Ana Waleska de Menezes Seixas Souza}
+\curso{Engenharia de Computação}
+\local{São Cristóvão -- SE}
+\data{2026}
+
+\inserirInformacoesPDF
+\hypersetup{
+    pdfkeywords={SIGEA, UFS, DCOMP, DEN, IHI-GTT, NCC MERP, Seguranca do Paciente, Relatorio Tecnico Parcial 6 Meses}
+}
+
+\imprimircapa
+\imprimirfolhaderosto*
+
+% Resumo técnico (sem Abstract, espelhando projeto_departamental/)
+\include{Pre_Textual/Resumo}
+
+% Listas oficiais
+\mostrarlistadeILUSTRACOES
+\mostrarlistadeTABELAS
+\include{Pre_Textual/Abreviaturas}
+
+% Sumário
+\mostrarSUMARIO
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ELEMENTOS TEXTUAIS
+% Estrutura formal espelhada no Projeto Departamental (Marco M2 — 6 Meses)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\textual
+
+\include{Conteudo/01_IdentificacaoEscopo}
+\include{Conteudo/02_ObjetivosAndamento}
+\include{Conteudo/03_MetodologiaArquitetura}
+\include{Conteudo/04_ValidacaoEncaminhamento}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ELEMENTOS PÓS-TEXTUAIS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\postextual
+
+\phantompart
+\bibliography{Bibliografia}
+
+\end{document}
