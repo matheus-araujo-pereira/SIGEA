@@ -65,6 +65,7 @@ describe('LoginComponent', () => {
   it('deve ser instanciado com o formulário inválido inicialmente', () => {
     expect(component).toBeTruthy();
     expect(component.form.valid).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Universidade Federal de Sergipe • DCOMP • DEN');
   });
 
   it('deve validar e-mail institucional @academico.ufs.br corretamente', () => {

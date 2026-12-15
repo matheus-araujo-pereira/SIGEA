@@ -102,6 +102,7 @@ describe('AppShellComponent', () => {
   it('deve alternar a renderização do rodapé da sidebar entre expandido e colapsado', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(component.isCollapsed()).toBe(false);
+    expect(compiled.textContent).toContain('UFS • DCOMP • DEN');
     expect(compiled.textContent).toContain('Matheus Araujo');
 
     component.toggleCollapse();

@@ -596,7 +596,7 @@ public class ReportExportService {
         inst.setAlignment(Element.ALIGN_CENTER);
         titleCell.addElement(inst);
 
-        Paragraph dept = new Paragraph("DCOMP • Departamento de Enfermagem • SIGEA", FONT_HEADER_SUB);
+        Paragraph dept = new Paragraph("DCOMP • DEN (Departamento de Enfermagem) • SIGEA", FONT_HEADER_SUB);
         dept.setAlignment(Element.ALIGN_CENTER);
         titleCell.addElement(dept);
 

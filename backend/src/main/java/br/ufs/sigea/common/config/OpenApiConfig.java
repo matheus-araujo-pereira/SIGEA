@@ -31,7 +31,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("SIGEA API - Sistema Inteligente de Gestão de Eventos Adversos")
                         .description("API REST para gestão de eventos adversos hospitalares segundo a metodologia Global Trigger Tool (IHI-GTT). " +
-                                "Desenvolvido na Universidade Federal de Sergipe (UFS) - DCOMP / Enfermagem.")
+                                "Desenvolvido na Universidade Federal de Sergipe (UFS • DCOMP • DEN).")
                         .version("1.0.0")
                         .contact(new Contact()
                                 .name("Matheus Araujo Pereira (Líder) | Profª Drª Ana Waleska de Menezes Seixas Souza | Prof Dr Gilton")
