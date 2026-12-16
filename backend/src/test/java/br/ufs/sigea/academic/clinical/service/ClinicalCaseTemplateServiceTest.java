@@ -1,6 +1,8 @@
 package br.ufs.sigea.academic.clinical.service;
 
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
+import br.ufs.sigea.academic.activity.service.DiagnosticConcordanceCalculator;
 import br.ufs.sigea.academic.clinical.domain.ClinicalCaseTemplate;
 import br.ufs.sigea.academic.clinical.dto.ClinicalCaseTemplateCreateDTO;
 import br.ufs.sigea.academic.clinical.dto.ClinicalCaseTemplateResponseDTO;
@@ -41,11 +43,15 @@ class ClinicalCaseTemplateServiceTest {
     @Spy
     private ClinicalCaseTemplateMapper templateMapper = Mappers.getMapper(ClinicalCaseTemplateMapper.class);
 
+    @Spy
+    private DiagnosticConcordanceCalculator concordanceCalculator = new DiagnosticConcordanceCalculator();
+
     @InjectMocks
     private ClinicalCaseTemplateService service;
 
     private User adminUser;
     private User professorUser;
+    private User studentUser;
     private ClinicalCaseTemplate systemTemplate;
     private ClinicalCaseTemplate customTemplate;
     private UUID templateId;
@@ -66,6 +72,13 @@ class ClinicalCaseTemplateServiceTest {
                 .fullName("Profª. Drª. Ana Waleska")
                 .email("anawaleska@academico.ufs.br")
                 .role(UserRole.PROFESSOR)
+                .build();
+
+        studentUser = User.builder()
+                .id(UUID.randomUUID())
+                .fullName("Discente Silva")
+                .email("discente@academico.ufs.br")
+                .role(UserRole.STUDENT)
                 .build();
 
         systemTemplate = ClinicalCaseTemplate.builder()
@@ -102,7 +115,7 @@ class ClinicalCaseTemplateServiceTest {
     void listTemplates_withoutModule_shouldReturnAll() {
         when(repository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(systemTemplate, customTemplate));
 
-        List<ClinicalCaseTemplateResponseDTO> result = service.listTemplates(null);
+        List<ClinicalCaseTemplateResponseDTO> result = service.listTemplates(null, professorUser);
 
         assertThat(result).hasSize(2);
         assertThat(result.get(0).getTitle()).isEqualTo("Caso Clínico 01: Vancomicina");
@@ -116,7 +129,7 @@ class ClinicalCaseTemplateServiceTest {
     void listTemplates_withBlankModule_shouldReturnAll() {
         when(repository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(systemTemplate));
 
-        List<ClinicalCaseTemplateResponseDTO> result = service.listTemplates("   ");
+        List<ClinicalCaseTemplateResponseDTO> result = service.listTemplates("   ", adminUser);
 
         assertThat(result).hasSize(1);
         verify(repository).findAllByOrderByCreatedAtDesc();
@@ -127,7 +140,7 @@ class ClinicalCaseTemplateServiceTest {
     void listTemplates_withModule_shouldFilterByModule() {
         when(repository.findByModuleCodeOrderByCreatedAtDesc("M")).thenReturn(List.of(systemTemplate));
 
-        List<ClinicalCaseTemplateResponseDTO> result = service.listTemplates("m ");
+        List<ClinicalCaseTemplateResponseDTO> result = service.listTemplates("m ", professorUser);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getModuleCode()).isEqualTo("M");
@@ -139,7 +152,7 @@ class ClinicalCaseTemplateServiceTest {
     void getTemplateById_whenExists_shouldReturnDTO() {
         when(repository.findById(templateId)).thenReturn(Optional.of(systemTemplate));
 
-        ClinicalCaseTemplateResponseDTO result = service.getTemplateById(templateId);
+        ClinicalCaseTemplateResponseDTO result = service.getTemplateById(templateId, professorUser);
 
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo(templateId);
@@ -152,7 +165,7 @@ class ClinicalCaseTemplateServiceTest {
         UUID unknownId = UUID.randomUUID();
         when(repository.findById(unknownId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getTemplateById(unknownId))
+        assertThatThrownBy(() -> service.getTemplateById(unknownId, professorUser))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Modelo de caso clínico não encontrado");
     }
@@ -321,8 +334,58 @@ class ClinicalCaseTemplateServiceTest {
 
         when(repository.findById(orphan.getId())).thenReturn(Optional.of(orphan));
 
-        ClinicalCaseTemplateResponseDTO result = service.getTemplateById(orphan.getId());
+        ClinicalCaseTemplateResponseDTO result = service.getTemplateById(orphan.getId(), professorUser);
 
         assertThat(result.getCreatedByName()).isEqualTo("Não informado");
+    }
+
+    @Test
+    @DisplayName("Deve persistir expectedTriggers normalizado e omiti-lo para perfil STUDENT")
+    void shouldPersistExpectedTriggersAndHideFromStudent() {
+        ClinicalCaseTemplateCreateDTO dto = ClinicalCaseTemplateCreateDTO.builder()
+                .title("Caso Padrão-Ouro")
+                .description("Descrição")
+                .moduleCode("m")
+                .primaryTriggerCode("m5")
+                .expectedSeverity("f")
+                .clinicalCaseData(ClinicalCaseData.builder().patientName("João").build())
+                .expectedTriggers(List.of(
+                        ExpectedTriggerData.builder().triggerCode(" m5 ").expectedSeverityCode(" f ").clinicalRationale("  Toxicidade  ").build()
+                ))
+                .build();
+
+        when(repository.save(any(ClinicalCaseTemplate.class))).thenAnswer(inv -> {
+            ClinicalCaseTemplate t = inv.getArgument(0);
+            t.setId(UUID.randomUUID());
+            return t;
+        });
+
+        ClinicalCaseTemplateResponseDTO profView = service.createTemplate(dto, professorUser);
+        assertThat(profView.getExpectedTriggers()).hasSize(1);
+        assertThat(profView.getExpectedTriggers().get(0).getTriggerCode()).isEqualTo("M5");
+
+        ClinicalCaseTemplate templateWithGoldStandard = ClinicalCaseTemplate.builder()
+                .id(UUID.randomUUID())
+                .title("Caso Padrão-Ouro")
+                .description("Descrição")
+                .moduleCode("M")
+                .primaryTriggerCode("M5")
+                .expectedSeverity("F")
+                .clinicalCaseData(ClinicalCaseData.builder().patientName("João").build())
+                .expectedTriggers(profView.getExpectedTriggers())
+                .isSystemTemplate(false)
+                .createdBy(professorUser)
+                .build();
+
+        when(repository.findById(templateWithGoldStandard.getId())).thenReturn(Optional.of(templateWithGoldStandard));
+
+        ClinicalCaseTemplateResponseDTO studentView = service.getTemplateById(templateWithGoldStandard.getId(), studentUser);
+        assertThat(studentView.getExpectedTriggers()).isNull();
+
+        ClinicalCaseTemplateResponseDTO anonymousView = service.getTemplateById(templateWithGoldStandard.getId(), null);
+        assertThat(anonymousView.getExpectedTriggers()).isNull();
+
+        ClinicalCaseTemplateResponseDTO adminView = service.getTemplateById(templateWithGoldStandard.getId(), adminUser);
+        assertThat(adminView.getExpectedTriggers()).hasSize(1);
     }
 }

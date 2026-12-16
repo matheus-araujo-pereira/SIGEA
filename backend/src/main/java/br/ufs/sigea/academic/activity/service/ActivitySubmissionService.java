@@ -42,6 +42,7 @@ public class ActivitySubmissionService {
     private final ActivitySubmissionRepository submissionRepository;
     private final ActivityRepository activityRepository;
     private final ActivitySubmissionMapper submissionMapper;
+    private final DiagnosticConcordanceCalculator concordanceCalculator;
 
     /**
      * Registra ou atualiza a submissão de uma atividade pelo estudante matriculado.
@@ -121,7 +122,7 @@ public class ActivitySubmissionService {
                     "Conflito ao salvar a submissão: já existe um registro criado simultaneamente para esta atividade. Recarregue a página e tente novamente.",
                     ex);
         }
-        return toDTO(saved);
+        return toDTO(saved, currentStudent);
     }
 
     private void validateTriggerEvidenceIfFinal(List<IdentifiedTriggerData> triggers, boolean draftMode) {
@@ -159,7 +160,7 @@ public class ActivitySubmissionService {
         ActivitySubmission saved = submissionRepository.saveAndFlush(submission);
         log.info("Submissão {} avaliada com nota {} pelo professor {}", submissionId, grade,
                 currentProfessor.getEmail());
-        return toDTO(saved);
+        return toDTO(saved, currentProfessor);
     }
 
     /**
@@ -179,7 +180,7 @@ public class ActivitySubmissionService {
             throw new AccessDeniedException("Você não possui permissão para visualizar esta submissão.");
         }
 
-        return toDTO(submission);
+        return toDTO(submission, currentUser);
     }
 
     /**
@@ -193,7 +194,7 @@ public class ActivitySubmissionService {
         validateProfessorOrAdmin(activity.getAcademicClass(), currentUser);
 
         return submissionRepository.findByActivityId(activityId, pageable)
-                .map(this::toDTO);
+                .map(submission -> toDTO(submission, currentUser));
     }
 
     /**
@@ -210,7 +211,7 @@ public class ActivitySubmissionService {
         }
 
         return submissionRepository.findByStudentId(studentId, pageable)
-                .map(this::toDTO);
+                .map(submission -> toDTO(submission, currentUser));
     }
 
     private void validateProfessorOrAdmin(AcademicClass academicClass, User currentUser) {
@@ -227,12 +228,25 @@ public class ActivitySubmissionService {
     }
 
     /**
-     * Converte uma submissão em DTO de resposta através do mapper MapStruct.
+     * Converte uma submissão em DTO de resposta através do mapper MapStruct (sem exposição de gabarito).
      *
      * @param s Entidade da submissão
      * @return DTO de resposta
      */
     public SubmissionResponseDTO toDTO(ActivitySubmission s) {
-        return submissionMapper.toResponseDTO(s);
+        return toDTO(s, null);
+    }
+
+    private SubmissionResponseDTO toDTO(ActivitySubmission s, User viewer) {
+        SubmissionResponseDTO dto = submissionMapper.toResponseDTO(s);
+        boolean canViewConcordance = viewer != null
+                && (viewer.getRole() == UserRole.ADMIN || viewer.getRole() == UserRole.PROFESSOR);
+        if (canViewConcordance) {
+            dto.setDiagnosticConcordance(concordanceCalculator.calculate(
+                    s.getActivity().getExpectedTriggers(),
+                    s.getIdentifiedTriggers()
+            ));
+        }
+        return dto;
     }
 }

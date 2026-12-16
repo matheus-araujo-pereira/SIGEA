@@ -4,6 +4,7 @@ import br.ufs.sigea.academic.activity.domain.Activity;
 import br.ufs.sigea.academic.activity.domain.ActivitySubmission;
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
 import br.ufs.sigea.academic.activity.domain.data.EvolutionNoteData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.FiveWTwoHItemData;
 import br.ufs.sigea.academic.activity.domain.data.GutItemData;
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
@@ -16,6 +17,8 @@ import br.ufs.sigea.academic.activity.domain.data.QualityToolsData;
 import br.ufs.sigea.academic.activity.domain.data.SwotData;
 import br.ufs.sigea.academic.activity.dto.ActivityCreateDTO;
 import br.ufs.sigea.academic.activity.dto.ActivityUpdateDTO;
+import br.ufs.sigea.academic.activity.dto.DiagnosticConcordanceDTO;
+import br.ufs.sigea.academic.activity.dto.TriggerConcordanceItemDTO;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
 import br.ufs.sigea.academic.clazz.dto.AcademicClassCloseDTO;
 import br.ufs.sigea.academic.clazz.dto.ClassStudentSummaryDTO;
@@ -342,5 +345,44 @@ class AcademicDomainAndDtoTest {
         assertThat(qtBuilderNull.getSchemaVersion()).isEqualTo(3);
         qtBuilderNull.setSchemaVersion(null);
         assertThat(qtBuilderNull.getSchemaVersion()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Deve testar ExpectedTriggerData, TriggerConcordanceItemDTO e DiagnosticConcordanceDTO")
+    void testGoldStandardAndConcordanceDTOs() {
+        ExpectedTriggerData expected = ExpectedTriggerData.builder()
+                .triggerCode("M5")
+                .expectedSeverityCode("F")
+                .clinicalRationale("Nefrotoxicidade")
+                .build();
+        assertThat(expected.getTriggerCode()).isEqualTo("M5");
+        assertThat(expected.getExpectedSeverityCode()).isEqualTo("F");
+        assertThat(expected.getClinicalRationale()).isEqualTo("Nefrotoxicidade");
+
+        TriggerConcordanceItemDTO item = TriggerConcordanceItemDTO.builder()
+                .triggerCode("M5")
+                .expectedSeverityCode("F")
+                .submittedSeverityCode("F")
+                .severityMatched(true)
+                .clinicalRationale("Nefrotoxicidade")
+                .build();
+        assertThat(item.isSeverityMatched()).isTrue();
+
+        DiagnosticConcordanceDTO concordance = DiagnosticConcordanceDTO.builder()
+                .expectedCount(1)
+                .submittedCount(1)
+                .truePositiveCount(1)
+                .falsePositiveCount(0)
+                .falseNegativeCount(0)
+                .severityMatchCount(1)
+                .severityConcordancePercent(100.0)
+                .precisionPercent(100.0)
+                .recallPercent(100.0)
+                .f1ScorePercent(100.0)
+                .truePositives(List.of(item))
+                .build();
+        assertThat(concordance.getTruePositives()).hasSize(1);
+        assertThat(concordance.getFalsePositives()).isEmpty();
+        assertThat(concordance.getFalseNegatives()).isEmpty();
     }
 }

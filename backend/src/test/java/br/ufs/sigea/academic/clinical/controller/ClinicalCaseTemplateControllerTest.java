@@ -65,10 +65,10 @@ class ClinicalCaseTemplateControllerTest {
     @Test
     @DisplayName("Deve listar modelos de casos clínicos com sucesso")
     void shouldListTemplates() {
-        when(service.listTemplates(null)).thenReturn(List.of(responseDTO));
+        when(service.listTemplates(null, professorUser)).thenReturn(List.of(responseDTO));
 
         ResponseEntity<ApiResponse<List<ClinicalCaseTemplateResponseDTO>>> response =
-                controller.listTemplates(null);
+                controller.listTemplates(null, professorUser);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
@@ -79,10 +79,10 @@ class ClinicalCaseTemplateControllerTest {
     @Test
     @DisplayName("Deve listar modelos filtrando por módulo GTT com sucesso")
     void shouldListTemplatesWithModuleFilter() {
-        when(service.listTemplates("M")).thenReturn(List.of(responseDTO));
+        when(service.listTemplates("M", professorUser)).thenReturn(List.of(responseDTO));
 
         ResponseEntity<ApiResponse<List<ClinicalCaseTemplateResponseDTO>>> response =
-                controller.listTemplates("M");
+                controller.listTemplates("M", professorUser);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
@@ -92,10 +92,10 @@ class ClinicalCaseTemplateControllerTest {
     @Test
     @DisplayName("Deve obter modelo de caso clínico por ID")
     void shouldGetTemplateById() {
-        when(service.getTemplateById(templateId)).thenReturn(responseDTO);
+        when(service.getTemplateById(templateId, professorUser)).thenReturn(responseDTO);
 
         ResponseEntity<ApiResponse<ClinicalCaseTemplateResponseDTO>> response =
-                controller.getTemplateById(templateId);
+                controller.getTemplateById(templateId, professorUser);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();

@@ -7,6 +7,8 @@ import { ActivityService } from '../../../services/activity.service';
 import { AcademicClassService } from '../../../../clazz/services/academic-class.service';
 import { ToastService } from '../../../../../common/services/toast.service';
 import { ClinicalCaseTemplateService } from '../../../../clinical/services/clinical-case-template.service';
+import { GttTriggerService } from '../../../../../gtt/trigger/services/gtt-trigger.service';
+import { HarmSeverityService } from '../../../../../gtt/severity/services/harm-severity.service';
 import { ActivityDetailDTO } from '../../../models/activity.model';
 import { ClinicalCaseTemplateResponseDTO } from '../../../../clinical/models/clinical-case-template.model';
 
@@ -16,6 +18,8 @@ describe('ActivityFormComponent', () => {
   let activityServiceSpy: jest.Mocked<ActivityService>;
   let classServiceSpy: jest.Mocked<AcademicClassService>;
   let templateServiceSpy: jest.Mocked<ClinicalCaseTemplateService>;
+  let triggerServiceSpy: jest.Mocked<GttTriggerService>;
+  let severityServiceSpy: jest.Mocked<HarmSeverityService>;
   let toastSpy: jest.Mocked<ToastService>;
   let routerSpy: jest.Mocked<Router>;
 
@@ -184,6 +188,26 @@ describe('ActivityFormComponent', () => {
       deleteTemplate: jest.fn(),
     } as unknown as jest.Mocked<ClinicalCaseTemplateService>;
 
+    triggerServiceSpy = {
+      getCatalog: jest.fn().mockReturnValue(of({
+        success: true,
+        message: 'OK',
+        data: [
+          { id: 't1', moduleId: 'm1', moduleCode: 'M', moduleName: 'Medicação', code: 'M5', name: 'Creatinina', description: 'Desc', isActive: true, createdAt: '' }
+        ]
+      })),
+    } as unknown as jest.Mocked<GttTriggerService>;
+
+    severityServiceSpy = {
+      getGuide: jest.fn().mockReturnValue(of({
+        success: true,
+        message: 'OK',
+        data: [
+          { id: 's1', categoryLetter: 'F', name: 'Temporário com hospitalização', description: 'Desc', isHarm: true, isActive: true }
+        ]
+      })),
+    } as unknown as jest.Mocked<HarmSeverityService>;
+
     toastSpy = {
       success: jest.fn(),
       error: jest.fn(),
@@ -202,6 +226,8 @@ describe('ActivityFormComponent', () => {
         { provide: ActivityService, useValue: activityServiceSpy },
         { provide: AcademicClassService, useValue: classServiceSpy },
         { provide: ClinicalCaseTemplateService, useValue: templateServiceSpy },
+        { provide: GttTriggerService, useValue: triggerServiceSpy },
+        { provide: HarmSeverityService, useValue: severityServiceSpy },
         { provide: ToastService, useValue: toastSpy },
         { provide: Router, useValue: routerSpy },
         {
@@ -560,5 +586,90 @@ describe('ActivityFormComponent', () => {
     expect(component.proceduresArray.at(0).get('procedureName')?.value).toBe('');
     expect(component.proceduresArray.at(0).get('description')?.value).toBe('');
     expect(component.proceduresArray.at(0).get('date')?.value).toBe('');
+  });
+
+  it('deve gerenciar seção recolhível de gabarito padrão-ouro, herdar do template e enviar payload limpo', () => {
+    expect(component.isGoldStandardExpanded()).toBe(false);
+    component.toggleGoldStandard();
+    expect(component.isGoldStandardExpanded()).toBe(true);
+
+    component.addExpectedTrigger();
+    expect(component.expectedTriggersArray.length).toBe(1);
+    component.removeExpectedTrigger(0);
+    expect(component.expectedTriggersArray.length).toBe(0);
+
+    // Herança explícita de expectedTriggers do template
+    component.activeTemplate.set({
+      ...mockTemplateStandard,
+      expectedTriggers: [
+        { triggerCode: 'C7', expectedSeverityCode: 'F', clinicalRationale: 'Queda com fratura' },
+        { triggerCode: 'M5', expectedSeverityCode: 'E' }
+      ]
+    });
+    component.applySelectedTemplate();
+    expect(component.expectedTriggersArray.length).toBe(2);
+    expect(component.isGoldStandardExpanded()).toBe(true);
+
+    // Template sem primaryTriggerCode/expectedSeverity e sem expectedTriggers
+    component.activeTemplate.set({
+      ...mockTemplateStandard,
+      primaryTriggerCode: '',
+      expectedSeverity: '',
+      expectedTriggers: []
+    });
+    component.applySelectedTemplate();
+    expect(component.expectedTriggersArray.length).toBe(0);
+
+    // Submissão com itens válidos, item incompleto e normalização
+    component.activityId = null;
+    component.addExpectedTrigger(' m5 ', ' f ', '  Nefrotoxicidade  ');
+    component.addExpectedTrigger(' c7 ', ' e ', '   ');
+    component.addExpectedTrigger('', 'E', 'Inválido');
+    component.form.patchValue({
+      classId: 'c1',
+      title: 'Atividade com Gabarito',
+      description: 'Descrição',
+      deadline: '2026-12-31T23:59',
+      clinicalCase: { patientName: 'Paciente Gabarito', patientDays: 3 }
+    });
+    activityServiceSpy.createActivity.mockReturnValue(of({ success: true, message: 'OK', data: {} as any, timestamp: '' }));
+    component.onSubmit();
+
+    expect(activityServiceSpy.createActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        expectedTriggers: [
+          { triggerCode: 'M5', expectedSeverityCode: 'F', clinicalRationale: 'Nefrotoxicidade' },
+          { triggerCode: 'C7', expectedSeverityCode: 'E', clinicalRationale: undefined }
+        ]
+      })
+    );
+
+    // loadActivity com expectedTriggers preenchidos (com e sem clinicalRationale)
+    activityServiceSpy.getActivityById.mockReturnValue(of({
+      success: true,
+      message: 'OK',
+      data: {
+        ...mockActivityDetail,
+        expectedTriggers: [
+          { triggerCode: 'M5', expectedSeverityCode: 'F', clinicalRationale: 'Racional' },
+          { triggerCode: 'C1', expectedSeverityCode: 'E' }
+        ]
+      }
+    }));
+    component.loadActivity('a1');
+    expect(component.expectedTriggersArray.length).toBe(2);
+
+    // Fallback de erro nos catálogos do gabarito e expectedTriggers undefined no form.value
+    triggerServiceSpy.getCatalog.mockReturnValue(throwError(() => new Error('err')));
+    severityServiceSpy.getGuide.mockReturnValue(throwError(() => new Error('err')));
+    component.loadGoldStandardCatalogs();
+    expect(component.availableTriggers()).toEqual([]);
+    expect(component.availableSeverities()).toEqual([]);
+
+    component.form.removeControl('expectedTriggers');
+    component.onSubmit();
+    expect(activityServiceSpy.createActivity).toHaveBeenLastCalledWith(
+      expect.objectContaining({ expectedTriggers: undefined })
+    );
   });
 });

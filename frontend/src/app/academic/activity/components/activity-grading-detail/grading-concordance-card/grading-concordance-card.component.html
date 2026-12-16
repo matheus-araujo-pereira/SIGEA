@@ -1,0 +1,133 @@
+<div class="bg-white rounded-2xl p-6 border border-indigo-200/80 shadow-xs space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-3">
+    <div class="flex items-center gap-2.5">
+      <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-black text-xs">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </span>
+      <div>
+        <h3 class="text-sm font-black text-slate-900">Análise de Concordância com o Padrão-Ouro</h3>
+        <p class="text-[11px] text-slate-500">
+          Referência docente: {{ concordance.expectedCount }} esperado(s) vs {{ concordance.submittedCount }} submetido(s)
+        </p>
+      </div>
+    </div>
+    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+      Apoio ao Consenso
+    </span>
+  </div>
+
+  <!-- Indicadores Epidemiológicos de Concordância -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+      <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Precisão</span>
+      <span class="text-lg font-black text-slate-900">{{ concordance.precisionPercent | number:'1.0-2' }}%</span>
+    </div>
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+      <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Sensibilidade</span>
+      <span class="text-lg font-black text-slate-900">{{ concordance.recallPercent | number:'1.0-2' }}%</span>
+    </div>
+    <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
+      <span class="block text-[10px] font-bold uppercase tracking-wider text-indigo-700">F1-Score</span>
+      <span class="text-lg font-black text-indigo-900">{{ concordance.f1ScorePercent | number:'1.0-2' }}%</span>
+    </div>
+    <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+      <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700">Gravidade NCC MERP</span>
+      <span class="text-lg font-black text-emerald-900">
+        {{ concordance.severityConcordancePercent | number:'1.0-2' }}%
+      </span>
+      <span class="block text-[10px] font-semibold text-emerald-700">
+        {{ concordance.severityMatchCount }}/{{ concordance.truePositiveCount }} acerto(s)
+      </span>
+    </div>
+  </div>
+
+  <!-- Detalhamento: Acertos, Extras e Omitidos -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- Acertos (Verdadeiros Positivos) -->
+    <div class="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold text-emerald-900">Acertos (VP)</span>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+          {{ concordance.truePositiveCount }}
+        </span>
+      </div>
+      @if (concordance.truePositives.length === 0) {
+        <p class="text-[11px] text-slate-500 italic">Nenhum gatilho do gabarito foi identificado.</p>
+      } @else {
+        <ul class="space-y-1.5">
+          @for (item of concordance.truePositives; track item.triggerCode) {
+            <li class="p-2 rounded-lg bg-white border border-emerald-100 text-[11px] space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-mono font-bold text-emerald-900">{{ item.triggerCode }}</span>
+                <span
+                  class="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                  [ngClass]="item.severityMatched ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                >
+                  {{ item.severityMatched ? 'NCC MERP ' + item.expectedSeverityCode + ' OK' : 'Esperado: ' + (item.expectedSeverityCode || '-') + ' | Aluno: ' + (item.submittedSeverityCode || '-') }}
+                </span>
+              </div>
+              @if (item.clinicalRationale) {
+                <p class="text-slate-600 leading-snug">{{ item.clinicalRationale }}</p>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <!-- Extras (Falsos Positivos) -->
+    <div class="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold text-amber-900">Extras (FP)</span>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+          {{ concordance.falsePositiveCount }}
+        </span>
+      </div>
+      @if (concordance.falsePositives.length === 0) {
+        <p class="text-[11px] text-slate-500 italic">Nenhum gatilho extra submetido.</p>
+      } @else {
+        <ul class="space-y-1.5">
+          @for (item of concordance.falsePositives; track item.triggerCode) {
+            <li class="p-2 rounded-lg bg-white border border-amber-100 text-[11px] flex items-center justify-between gap-2">
+              <span class="font-mono font-bold text-amber-900">{{ item.triggerCode }}</span>
+              <span class="text-amber-800 font-semibold">
+                Cat. {{ item.submittedSeverityCode || 'S/D' }}
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <!-- Omitidos (Falsos Negativos) -->
+    <div class="p-3.5 rounded-xl bg-rose-50/50 border border-rose-200 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold text-rose-900">Omitidos (FN)</span>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">
+          {{ concordance.falseNegativeCount }}
+        </span>
+      </div>
+      @if (concordance.falseNegatives.length === 0) {
+        <p class="text-[11px] text-slate-500 italic">Nenhum gatilho do gabarito omitido.</p>
+      } @else {
+        <ul class="space-y-1.5">
+          @for (item of concordance.falseNegatives; track item.triggerCode) {
+            <li class="p-2 rounded-lg bg-white border border-rose-100 text-[11px] space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-mono font-bold text-rose-900">{{ item.triggerCode }}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">
+                  Esperado: {{ item.expectedSeverityCode || '-' }}
+                </span>
+              </div>
+              @if (item.clinicalRationale) {
+                <p class="text-slate-600 leading-snug">{{ item.clinicalRationale }}</p>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+</div>

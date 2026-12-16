@@ -1,6 +1,7 @@
 package br.ufs.sigea.academic.clinical.dto;
 
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -10,6 +11,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
 
 /**
  * DTO para atualização de modelo de caso clínico simulado.
@@ -49,4 +52,8 @@ public class ClinicalCaseTemplateUpdateDTO {
     @Valid
     @Schema(description = "Prontuário simulado estruturado")
     private ClinicalCaseData clinicalCaseData;
+
+    @Valid
+    @Schema(description = "Gabarito clínico opcional (Padrão-Ouro IHI-GTT) com gatilhos e gravidades esperadas")
+    private List<ExpectedTriggerData> expectedTriggers;
 }

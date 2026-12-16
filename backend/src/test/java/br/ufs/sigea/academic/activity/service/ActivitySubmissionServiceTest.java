@@ -2,6 +2,7 @@ package br.ufs.sigea.academic.activity.service;
 
 import br.ufs.sigea.academic.activity.domain.Activity;
 import br.ufs.sigea.academic.activity.domain.ActivitySubmission;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.QualityToolsData;
 import br.ufs.sigea.academic.activity.dto.SubmissionCreateDTO;
@@ -60,6 +61,9 @@ class ActivitySubmissionServiceTest {
 
         @Spy
         private ActivitySubmissionMapper submissionMapper = Mappers.getMapper(ActivitySubmissionMapper.class);
+
+        @Spy
+        private DiagnosticConcordanceCalculator concordanceCalculator = new DiagnosticConcordanceCalculator();
 
         @InjectMocks
         private ActivitySubmissionService submissionService;
@@ -691,5 +695,40 @@ class ActivitySubmissionServiceTest {
 
                 assertThatThrownBy(() -> submissionService.submitActivity(activityId, dto, student))
                                 .isInstanceOf(ObjectOptimisticLockingFailureException.class);
+        }
+
+        @Test
+        @DisplayName("Deve calcular diagnosticConcordance apenas para ADMIN/PROFESSOR e omitir para STUDENT")
+        void shouldCalculateDiagnosticConcordanceOnlyForStaff() {
+                sampleActivity.setExpectedTriggers(List.of(
+                                ExpectedTriggerData.builder()
+                                                .triggerCode("M5")
+                                                .expectedSeverityCode("F")
+                                                .clinicalRationale("Lesão renal aguda")
+                                                .build()
+                ));
+                sampleSubmission.setIdentifiedTriggers(List.of(
+                                IdentifiedTriggerData.builder()
+                                                .triggerCode("M5")
+                                                .harmSeverityLetter("F")
+                                                .clinicalJustification("Elevação de creatinina")
+                                                .build()
+                ));
+
+                when(submissionRepository.findById(submissionId)).thenReturn(Optional.of(sampleSubmission));
+
+                SubmissionResponseDTO profView = submissionService.getSubmissionById(submissionId, professor);
+                assertThat(profView.getDiagnosticConcordance()).isNotNull();
+                assertThat(profView.getDiagnosticConcordance().getF1ScorePercent()).isEqualTo(100.0);
+
+                SubmissionResponseDTO adminView = submissionService.getSubmissionById(submissionId, admin);
+                assertThat(adminView.getDiagnosticConcordance()).isNotNull();
+                assertThat(adminView.getDiagnosticConcordance().getTruePositiveCount()).isEqualTo(1);
+
+                SubmissionResponseDTO studentView = submissionService.getSubmissionById(submissionId, student);
+                assertThat(studentView.getDiagnosticConcordance()).isNull();
+
+                SubmissionResponseDTO noViewer = submissionService.toDTO(sampleSubmission);
+                assertThat(noViewer.getDiagnosticConcordance()).isNull();
         }
 }

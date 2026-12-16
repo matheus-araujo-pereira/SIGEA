@@ -48,6 +48,7 @@ public interface ActivityMapper {
     @Mapping(target = "title", source = "activity.title")
     @Mapping(target = "description", source = "activity.description")
     @Mapping(target = "clinicalCaseData", source = "activity.clinicalCaseData")
+    @Mapping(target = "expectedTriggers", source = "activity.expectedTriggers")
     @Mapping(target = "deadline", source = "activity.deadline")
     @Mapping(target = "isExpired", expression = "java(activity.getDeadline() != null && Instant.now().isAfter(activity.getDeadline()))")
     @Mapping(target = "submissionCount", source = "submissionCount")
