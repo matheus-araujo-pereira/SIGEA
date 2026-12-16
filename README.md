@@ -130,7 +130,7 @@ cd projeto_departamental && make clean && make
 ```text
 SIGEA/
 ├── backend/                          # API RESTful Spring Boot 3.3.6 (Java 21 LTS)
-│   ├── Dockerfile                    # Build containerizado isolado do backend
+│   ├── Dockerfile                    # Multi-stage build containerizado utilizado pelo Render
 │   └── src/main/resources/db/migration/ # Migrations Flyway V1–V5 (fonte única do banco)
 ├── frontend/                         # SPA Angular 18+ (Signals + TailwindCSS puro)
 │   ├── proxy.conf.json               # Proxy local /api/* -> localhost:8080
@@ -146,7 +146,6 @@ SIGEA/
 ├── projeto_departamental/            # Projeto Departamental aprovado (LaTeX abnTeX2)
 ├── .agents/                          # Regras, skills, agentes e plugin do Antigravity IDE
 ├── .github/workflows/quality-gate.yml # Pipeline CI/CD (JaCoCo 100% + Jest 100% + Compodoc)
-├── Dockerfile                        # Multi-stage build raiz utilizado pelo Render
 └── GEMINI.md                         # Norma regulatória executiva do workspace
 ```
 

@@ -41,7 +41,7 @@ Para testar a aplicação de ponta a ponta com banco PostgreSQL 16 local:
   - PostgreSQL Serverless 16.
   - Parâmetro obrigatório na connection string: `?sslmode=require`.
 - **Backend (Render.com)**:
-  - Manifesto IaC declarativo em `infra/deploy/render.yaml` (apontando para `./Dockerfile` na raiz, mantendo `backend/Dockerfile` para builds no subdiretório `backend/`).
+  - Manifesto IaC declarativo em `infra/deploy/render.yaml` (configurado com `rootDir: backend` e `dockerfilePath: ./Dockerfile`, utilizando `backend/Dockerfile` e `backend/.dockerignore`).
   - Build Command: `./mvnw clean package -DskipTests`
   - Start Command: `java -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -jar target/*.jar`
   - Variáveis de ambiente:

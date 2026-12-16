@@ -68,7 +68,7 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
 ### Passo 2: Deploy do Backend no Render.com
 
 > [!TIP]
-> O manifesto declarativo IaC encontra-se em [`infra/deploy/render.yaml`](../../infra/deploy/render.yaml) (apontando para o `Dockerfile` multi-stage da raiz, mantendo `backend/Dockerfile` compatível para builds isolados no subdiretório `backend`).
+> O manifesto declarativo IaC encontra-se em [`infra/deploy/render.yaml`](../../infra/deploy/render.yaml) (configurado com `rootDir: backend` e `dockerfilePath: ./Dockerfile`, utilizando [`backend/Dockerfile`](../../backend/Dockerfile) e [`backend/.dockerignore`](../../backend/.dockerignore)).
 
 1. Acesse **[render.com](https://render.com)** e faça login com sua conta GitHub.
 2. Clique em **New +** > **Web Service**.

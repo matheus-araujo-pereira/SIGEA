@@ -7,7 +7,7 @@ O **DevOps & Homologation** é o especialista em infraestrutura, conteinerizaç�
 
 ## 2. Competências e Responsabilidades
 - **Conteinerização e Ambientes**:
-  - Manutenção dos Dockerfiles de build multi-etapa (`Dockerfile` na raiz e `backend/Dockerfile`) e do manifesto IaC `infra/deploy/render.yaml`.
+  - Manutenção do Dockerfile de build multi-etapa (`backend/Dockerfile` e `backend/.dockerignore`) e do manifesto IaC `infra/deploy/render.yaml` (`rootDir: backend`).
   - Orquestração local do PostgreSQL 16 via `infra/docker/docker-compose.yml` e `infra/docker/.env.example`.
   - Compatibilidade com o ecossistema Fedora 44 Workstation (Podman / Docker CE).
 - **Ambiente de Homologação em Nuvem**:
