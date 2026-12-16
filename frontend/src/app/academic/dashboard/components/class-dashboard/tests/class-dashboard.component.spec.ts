@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockState, TestBed } from '@angular/core/testing';
 import { ClassDashboardComponent } from '../class-dashboard.component';
 import { ClassDashboardService } from '../../../services/class-dashboard.service';
 import { ToastService } from '../../../../../common/services/toast.service';
@@ -8,6 +8,16 @@ import { of, throwError } from 'rxjs';
 import { ClassDashboardDTO } from '../../../models/class-dashboard.model';
 
 describe('ClassDashboardComponent', () => {
+  beforeAll(() => {
+    if (typeof globalThis.IntersectionObserver === 'undefined') {
+      (globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      };
+    }
+  });
+
   let component: ClassDashboardComponent;
   let fixture: ComponentFixture<ClassDashboardComponent>;
   let dashboardServiceSpy: jest.Mocked<ClassDashboardService>;
@@ -172,6 +182,25 @@ describe('ClassDashboardComponent', () => {
       component.classId.set('');
       component.goToSusReport();
       expect(routerSpy.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Carregamento sob demanda (@defer on viewport)', () => {
+    it('deve renderizar placeholders de skeleton e resolver blocos deferidos secundários', async () => {
+      fixture.detectChanges();
+
+      const deferBlocks = await fixture.getDeferBlocks();
+      expect(deferBlocks.length).toBe(3);
+      expect(fixture.nativeElement.querySelectorAll('app-skeleton-loader').length).toBe(3);
+
+      for (const block of deferBlocks) {
+        await block.render(DeferBlockState.Complete);
+      }
+
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('app-harm-distribution-card')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('app-pedagogical-metrics-card')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('app-top-triggers-card')).not.toBeNull();
     });
   });
 });

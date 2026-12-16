@@ -12,6 +12,7 @@ import { ConfirmDialogComponent } from '../../../../common/components/confirm-di
 import { ClassHeaderInfoComponent } from './class-header-info/class-header-info.component';
 import { ClassActivitiesListComponent } from './class-activities-list/class-activities-list.component';
 import { ClassStudentsListComponent } from './class-students-list/class-students-list.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Visualização completa da Turma Acadêmica: Orquestrador da página de detalhes,
@@ -27,6 +28,7 @@ import { ClassStudentsListComponent } from './class-students-list/class-students
     ClassHeaderInfoComponent,
     ClassActivitiesListComponent,
     ClassStudentsListComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './class-detail.component.html',
 })
@@ -50,6 +52,8 @@ export class ClassDetailComponent implements OnInit {
   readonly classData = signal<AcademicClassDetailDTO | null>(null);
   /** Sinal contendo as atividades cadastradas na turma */
   readonly activities = signal<ActivityResponseDTO[]>([]);
+  /** Indica se os detalhes da turma estão em carregamento */
+  readonly isLoading = signal<boolean>(true);
 
   /** Estado de visibilidade da modal de confirmação */
   readonly isConfirmDialogOpen = signal(false);
@@ -84,14 +88,23 @@ export class ClassDetailComponent implements OnInit {
     if (this.classId) {
       this.loadClassDetail(this.classId);
       this.loadActivities(this.classId);
+    } else {
+      this.isLoading.set(false);
     }
   }
 
   /** Carrega os dados cadastrais e métricas da turma */
   loadClassDetail(id: string): void {
+    this.isLoading.set(true);
     this.classService.getClassById(id).subscribe({
-      next: (res) => this.classData.set(res.data),
-      error: () => this.toast.error('Erro ao carregar detalhes da turma.'),
+      next: (res) => {
+        this.classData.set(res.data);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.toast.error('Erro ao carregar detalhes da turma.');
+      },
     });
   }
 

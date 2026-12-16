@@ -32,10 +32,10 @@
   </div>
 
   @if (isLoading()) {
-    <div class="py-24 text-center text-slate-400 bg-white rounded-2xl border border-slate-200/80">
-      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-clinical-600 border-t-transparent mb-3"></div>
-      <p class="text-xs font-medium">Carregando resolução do estudante...</p>
-    </div>
+    <app-skeleton-loader
+      variant="detail"
+      ariaLabel="Carregando resolução para correção..."
+    />
   } @else {
     @if (submission(); as sub) {
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -52,8 +52,15 @@
           <!-- 1. Gatilhos Clínicos e Dano Identificados -->
           <app-grading-triggers-list [triggers]="sub.identifiedTriggers" />
 
-          <!-- 2. Ferramentas da Qualidade Submetidas -->
-          <app-grading-quality-tools-view [qualityTools]="sub.qualityTools" />
+          <!-- 2. Ferramentas da Qualidade Submetidas (Sob demanda ao entrar na viewport) -->
+          @defer (on viewport) {
+            <app-grading-quality-tools-view [qualityTools]="sub.qualityTools" />
+          } @placeholder {
+            <app-skeleton-loader
+              variant="section"
+              ariaLabel="Carregando ferramentas da qualidade..."
+            />
+          }
         </div>
 
         <!-- Coluna Lateral (1/3): Painel de Atribuição de Nota & Parecer Pedagógico -->

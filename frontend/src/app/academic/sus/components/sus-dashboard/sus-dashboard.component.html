@@ -61,10 +61,10 @@
   </div>
 
   @if (isLoading()) {
-    <div class="py-24 text-center text-slate-400 bg-white rounded-2xl border border-slate-200 shadow-xs">
-      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-clinical-600 border-t-transparent mb-3"></div>
-      <p class="text-xs font-medium">Calculando coeficientes psicométricos SUS...</p>
-    </div>
+    <app-skeleton-loader
+      variant="dashboard"
+      ariaLabel="Carregando painel de usabilidade SUS..."
+    />
   } @else {
     @if (totalEvaluations() === 0) {
       <!-- Estado Vazio: Nenhuma avaliação registrada -->
@@ -96,17 +96,33 @@
         [responseRatePercentage]="classSummary()?.responseRatePercentage || 0"
       />
 
-      <!-- 3: Decomposição das 10 Questões SUS -->
-      <app-sus-questions-breakdown
-        [questions]="questions"
-        [questionAverages]="questionAverages()"
-      />
-
-      <!-- 4: Tabela de Submissões Individuais (apenas quando em modo turma) -->
-      @if (isClassMode()) {
-        <app-sus-evaluations-table
-          [evaluations]="evaluationsList()"
+      <!-- 3: Decomposição das 10 Questões SUS (Sob demanda ao entrar na viewport) -->
+      @defer (on viewport) {
+        <app-sus-questions-breakdown
+          [questions]="questions"
+          [questionAverages]="questionAverages()"
         />
+      } @placeholder {
+        <app-skeleton-loader
+          variant="section"
+          ariaLabel="Carregando detalhamento das 10 questões SUS..."
+        />
+      }
+
+      <!-- 4: Tabela de Submissões Individuais (apenas quando em modo turma, sob demanda na viewport) -->
+      @if (isClassMode()) {
+        @defer (on viewport) {
+          <app-sus-evaluations-table
+            [evaluations]="evaluationsList()"
+          />
+        } @placeholder {
+          <app-skeleton-loader
+            variant="table"
+            [rows]="5"
+            [columns]="5"
+            ariaLabel="Carregando avaliações individuais SUS..."
+          />
+        }
       }
     }
   }

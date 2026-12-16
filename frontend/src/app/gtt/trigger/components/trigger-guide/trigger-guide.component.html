@@ -48,15 +48,11 @@
 
   <!-- Estado de Carregamento -->
   @if (isLoading()) {
-    <div class="py-16 text-center text-slate-400">
-      <div class="inline-flex items-center gap-2">
-        <svg class="w-5 h-5 animate-spin text-clinical-600" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-        </svg>
-        <span>Carregando guia de gatilhos...</span>
-      </div>
-    </div>
+    <app-skeleton-loader
+      variant="cards"
+      [rows]="6"
+      ariaLabel="Carregando guia de gatilhos..."
+    />
   } @else if (filteredTriggers().length === 0) {
     <div class="p-12 text-center bg-white rounded-2xl border border-slate-200 text-slate-500">
       Nenhum gatilho localizado com os critérios informados.

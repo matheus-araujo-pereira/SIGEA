@@ -16,6 +16,7 @@ import { PageResponse } from '../../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../../common/components/data-table/data-table.component';
 import { ConfirmDialogComponent } from '../../../../common/components/confirm-dialog/confirm-dialog.component';
 import { ClassFormComponent } from '../class-form/class-form.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Componente da tela de listagem de turmas com paginação, filtros de período e busca textual.
@@ -30,6 +31,7 @@ import { ClassFormComponent } from '../class-form/class-form.component';
     DataTablePaginationComponent,
     ConfirmDialogComponent,
     ClassFormComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './class-list.component.html',
 })
@@ -45,6 +47,8 @@ export class ClassListComponent implements OnInit {
 
   /** Lista reativa de turmas da página atual */
   readonly classes = signal<AcademicClassResponseDTO[]>([]);
+  /** Indica se a listagem de turmas está em carregamento */
+  readonly isLoading = signal<boolean>(true);
   /** Metadados de paginação recebidos do backend */
   readonly pageData = signal<PageResponse<AcademicClassResponseDTO> | null>(null);
   /** Página atual (0-indexed) */
@@ -105,10 +109,14 @@ export class ClassListComponent implements OnInit {
    * Executa a busca paginada de turmas dependendo do perfil e rota.
    */
   loadClasses(): void {
+    this.isLoading.set(true);
     if (this.isMyClassesView) {
       this.classService.getMyClasses(this.currentPage(), this.pageSize).subscribe({
         next: (res) => this.handlePageResponse(res.data),
-        error: () => this.toast.error('Erro ao carregar turmas.'),
+        error: () => {
+          this.isLoading.set(false);
+          this.toast.error('Erro ao carregar turmas.');
+        },
       });
     } else {
       this.classService
@@ -121,7 +129,10 @@ export class ClassListComponent implements OnInit {
         )
         .subscribe({
           next: (res) => this.handlePageResponse(res.data),
-          error: () => this.toast.error('Erro ao carregar turmas.'),
+          error: () => {
+            this.isLoading.set(false);
+            this.toast.error('Erro ao carregar turmas.');
+          },
         });
     }
   }
@@ -137,6 +148,7 @@ export class ClassListComponent implements OnInit {
     this.currentPage.set(page.page);
     this.totalElements.set(page.totalElements);
     this.totalPages.set(page.totalPages);
+    this.isLoading.set(false);
   }
 
   /**

@@ -1,4 +1,10 @@
 <div class="space-y-6 max-w-7xl mx-auto pb-16">
+  @if (isLoading()) {
+    <app-skeleton-loader
+      variant="detail"
+      ariaLabel="Carregando prontuário clínico e atividade..."
+    />
+  } @else {
   <!-- Barra Superior: Navegação, Status do Auto-Save e Cronômetro Metodológico IHI (20 minutos) -->
   <app-resolution-header
     [activity]="activity()"
@@ -202,6 +208,7 @@
         />
       }
     </div>
+  }
   }
 
   <!-- Diálogo de Confirmação de Submissão -->

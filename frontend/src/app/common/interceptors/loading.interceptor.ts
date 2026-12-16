@@ -4,9 +4,12 @@ import { finalize } from 'rxjs';
 import { LoadingService } from '../services/loading.service';
 
 /**
- * Interceptor HTTP funcional para acionar e desativar automaticamente o overlay de carregamento global.
+ * Interceptor HTTP funcional para acionar e desativar automaticamente o overlay de carregamento global
+ * em mutações (POST, PUT, PATCH, DELETE) e exportações binárias (blob).
  *
- * Ignora requisições que possuam o cabeçalho 'X-Skip-Loading' ou chamadas de health check ('/ping').
+ * Requisições GET de leitura permitem que os componentes exibam skeletons proporcionais ao layout,
+ * mantendo o overlay apenas quando necessário. Também ignora requisições com 'X-Skip-Loading',
+ * health check ('/ping') e salvamento automático de rascunho (isDraft: true).
  *
  * @param req  Requisição HTTP enviada.
  * @param next Próximo manipulador na cadeia de interceptores HTTP.
@@ -14,7 +17,8 @@ import { LoadingService } from '../services/loading.service';
  */
 export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
   const isDraftSave = Boolean((req.body as { isDraft?: boolean } | null)?.isDraft);
-  if (req.headers.has('X-Skip-Loading') || req.url.includes('/ping') || isDraftSave) {
+  const isReadOnlyGet = req.method === 'GET' && req.responseType !== 'blob';
+  if (req.headers.has('X-Skip-Loading') || req.url.includes('/ping') || isDraftSave || isReadOnlyGet) {
     return next(req);
   }
 

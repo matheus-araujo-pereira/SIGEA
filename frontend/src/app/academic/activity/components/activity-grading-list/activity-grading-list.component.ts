@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ActivityService } from '../../services/activity.service';
 import { ActivityDetailDTO, SubmissionResponseDTO } from '../../models/activity.model';
 import { ToastService } from '../../../../common/services/toast.service';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Componente para listagem de submissões de discentes para correção pedagógica pelo docente.
@@ -11,7 +12,7 @@ import { ToastService } from '../../../../common/services/toast.service';
 @Component({
   selector: 'app-activity-grading-list',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, SkeletonLoaderComponent],
   templateUrl: './activity-grading-list.component.html',
 })
 export class ActivityGradingListComponent implements OnInit {

@@ -114,15 +114,11 @@
 
   <!-- Carregamento -->
   @if (isLoading()) {
-    <div class="py-20 text-center">
-      <div class="inline-flex items-center gap-3 text-slate-400 text-sm">
-        <svg class="w-5 h-5 animate-spin text-clinical-600" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-        </svg>
-        <span>Carregando guia de gravidades...</span>
-      </div>
-    </div>
+    <app-skeleton-loader
+      variant="cards"
+      [rows]="4"
+      ariaLabel="Carregando guia de gravidades..."
+    />
   } @else {
     <!-- Seção: Sem Dano Real (A a D) -->
     @if (showNoHarmGroup()) {

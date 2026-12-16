@@ -16,6 +16,7 @@ import { PageResponse } from '../../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../../common/components/data-table/data-table.component';
 import { ConfirmDialogComponent } from '../../../../common/components/confirm-dialog/confirm-dialog.component';
 import { TriggerFormComponent } from '../trigger-form/trigger-form.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Tela de listagem paginada (10 itens/página) de Gatilhos GTT com filtros por módulo e busca textual.
@@ -29,6 +30,7 @@ import { TriggerFormComponent } from '../trigger-form/trigger-form.component';
     DataTablePaginationComponent,
     ConfirmDialogComponent,
     TriggerFormComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './trigger-list.component.html',
 })

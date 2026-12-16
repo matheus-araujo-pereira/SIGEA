@@ -8,6 +8,7 @@ import { ToastService } from '../../../../common/services/toast.service';
 import { SubmissionResponseDTO } from '../../models/activity.model';
 import { PageResponse } from '../../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../../common/components/data-table/data-table.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Representação de uma atividade com resolução pendente para o discente.
@@ -37,7 +38,7 @@ export interface PendingActivityItem {
 @Component({
   selector: 'app-student-activities',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, DataTablePaginationComponent],
+  imports: [CommonModule, FormsModule, RouterModule, DataTablePaginationComponent, SkeletonLoaderComponent],
   templateUrl: './student-activities.component.html',
 })
 export class StudentActivitiesComponent implements OnInit {
@@ -52,6 +53,8 @@ export class StudentActivitiesComponent implements OnInit {
 
   /** Submissões clínicas realizadas pelo estudante */
   readonly submissions = signal<SubmissionResponseDTO[]>([]);
+  /** Indica se as atividades e submissões do estudante estão carregando */
+  readonly isLoading = signal<boolean>(true);
   /** Atividades pendentes de envio pelo discente */
   readonly pendingActivities = signal<PendingActivityItem[]>([]);
   /** Metadados de paginação das submissões */
@@ -78,6 +81,7 @@ export class StudentActivitiesComponent implements OnInit {
    * Busca as submissões realizadas pelo estudante autenticado.
    */
   loadSubmissions(): void {
+    this.isLoading.set(true);
     this.activityService.getMySubmissions(this.currentPage(), this.pageSize).subscribe({
       next: (res) => {
         this.pageData.set(res.data);
@@ -85,9 +89,13 @@ export class StudentActivitiesComponent implements OnInit {
         this.currentPage.set(res.data.page);
         this.totalElements.set(res.data.totalElements);
         this.totalPages.set(res.data.totalPages);
+        this.isLoading.set(false);
         this.loadPendingActivities();
       },
-      error: () => this.toast.error('Erro ao carregar atividades do estudante.'),
+      error: () => {
+        this.isLoading.set(false);
+        this.toast.error('Erro ao carregar atividades do estudante.');
+      },
     });
   }
 

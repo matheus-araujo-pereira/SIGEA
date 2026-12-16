@@ -1,4 +1,10 @@
 <div class="space-y-6">
+  @if (isLoading()) {
+    <app-skeleton-loader
+      variant="detail"
+      ariaLabel="Carregando detalhes da turma..."
+    />
+  } @else {
   @if (classData(); as c) {
     <!-- Cabeçalho e Métricas Principais da Turma -->
     <app-class-header-info
@@ -36,6 +42,7 @@
         />
       </div>
     </div>
+  }
   }
 
   <!-- Modal de Confirmação para exclusão de atividade -->

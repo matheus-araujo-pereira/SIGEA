@@ -14,6 +14,7 @@ import { PageResponse } from '../../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../../common/components/data-table/data-table.component';
 import { ConfirmDialogComponent } from '../../../../common/components/confirm-dialog/confirm-dialog.component';
 import { SeverityFormComponent } from '../severity-form/severity-form.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Tela de listagem paginada (10 itens/página) para gestão administrativa das categorias NCC MERP.
@@ -27,6 +28,7 @@ import { SeverityFormComponent } from '../severity-form/severity-form.component'
     DataTablePaginationComponent,
     ConfirmDialogComponent,
     SeverityFormComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './severity-list.component.html',
 })

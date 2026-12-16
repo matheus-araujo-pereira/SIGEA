@@ -14,6 +14,7 @@ import { PageResponse } from '../../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../../common/components/data-table/data-table.component';
 import { ConfirmDialogComponent } from '../../../../common/components/confirm-dialog/confirm-dialog.component';
 import { ModuleFormComponent } from '../module-form/module-form.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Tela administrativa de gestão e listagem paginada (10 itens/página) de Módulos GTT.
@@ -27,6 +28,7 @@ import { ModuleFormComponent } from '../module-form/module-form.component';
     DataTablePaginationComponent,
     ConfirmDialogComponent,
     ModuleFormComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './module-list.component.html',
 })

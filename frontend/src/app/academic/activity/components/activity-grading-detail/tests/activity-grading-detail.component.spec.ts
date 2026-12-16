@@ -9,6 +9,16 @@ import { ToastService } from '../../../../../common/services/toast.service';
 import { SubmissionResponseDTO } from '../../../models/activity.model';
 
 describe('ActivityGradingDetailComponent', () => {
+  beforeAll(() => {
+    if (typeof globalThis.IntersectionObserver === 'undefined') {
+      (globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      };
+    }
+  });
+
   let component: ActivityGradingDetailComponent;
   let fixture: ComponentFixture<ActivityGradingDetailComponent>;
   let activityServiceSpy: jest.Mocked<ActivityService>;
