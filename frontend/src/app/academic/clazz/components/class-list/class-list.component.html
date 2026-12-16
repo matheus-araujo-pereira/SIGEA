@@ -58,6 +58,14 @@
   </div>
 
   <!-- Tabela Padronizada com 10 Registros por Página -->
+  @if (isLoading()) {
+    <app-skeleton-loader
+      variant="table"
+      [rows]="6"
+      [columns]="5"
+      ariaLabel="Carregando turmas acadêmicas..."
+    />
+  } @else {
   <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
     <div class="overflow-x-auto">
       <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
@@ -198,6 +206,7 @@
       (pageChange)="onPageChange($event)"
     />
   </div>
+  }
 
   <!-- Modal de Formulário (Criar / Editar - Apenas Admin) -->
   @if (isAdmin) {

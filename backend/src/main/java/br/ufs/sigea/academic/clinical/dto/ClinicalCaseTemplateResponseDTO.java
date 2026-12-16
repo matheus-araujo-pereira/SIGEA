@@ -1,6 +1,8 @@
 package br.ufs.sigea.academic.clinical.dto;
 
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -8,6 +10,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -32,14 +35,20 @@ public class ClinicalCaseTemplateResponseDTO {
     @Schema(description = "Código do módulo GTT relacionado", example = "M")
     private String moduleCode;
 
-    @Schema(description = "Código do gatilho clínico primário esperado", example = "M5")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(description = "Código do gatilho clínico primário esperado (omitido para estudantes)", example = "M5")
     private String primaryTriggerCode;
 
-    @Schema(description = "Gravidade NCC MERP esperada no consenso", example = "F")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(description = "Gravidade NCC MERP esperada no consenso (omitida para estudantes)", example = "F")
     private String expectedSeverity;
 
     @Schema(description = "Prontuário simulado completo estruturado")
     private ClinicalCaseData clinicalCaseData;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(description = "Gabarito clínico padrão-ouro IHI-GTT (exposto exclusivamente a docentes e administradores)")
+    private List<ExpectedTriggerData> expectedTriggers;
 
     @Schema(description = "Indica se é um modelo oficial canônico do sistema", example = "true")
     private boolean isSystemTemplate;

@@ -13,6 +13,7 @@ import { GttTriggerService } from '../../services/gtt-trigger.service';
 import { GttModuleService } from '../../../module/services/gtt-module.service';
 import { GttTrigger } from '../../models/gtt-trigger.model';
 import { GttModule } from '../../../module/models/gtt-module.model';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Guia clínico de gatilhos IHI-GTT em formato accordion expansível com busca e abas por módulo.
@@ -20,7 +21,7 @@ import { GttModule } from '../../../module/models/gtt-module.model';
 @Component({
   selector: 'app-trigger-guide',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SkeletonLoaderComponent],
   templateUrl: './trigger-guide.component.html',
 })
 export class TriggerGuideComponent implements OnInit {

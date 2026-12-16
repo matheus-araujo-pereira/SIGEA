@@ -1,6 +1,7 @@
 package br.ufs.sigea.academic.activity.domain;
 
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,6 +22,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -53,6 +55,10 @@ public class Activity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "clinical_case_data", nullable = false, columnDefinition = "jsonb")
     private ClinicalCaseData clinicalCaseData;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "expected_triggers", columnDefinition = "jsonb")
+    private List<ExpectedTriggerData> expectedTriggers;
 
     @Column(name = "deadline", nullable = false)
     private Instant deadline;

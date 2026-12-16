@@ -10,6 +10,8 @@ import { GradingStudentCardComponent } from './grading-student-card/grading-stud
 import { GradingTriggersListComponent } from './grading-triggers-list/grading-triggers-list.component';
 import { GradingQualityToolsViewComponent } from './grading-quality-tools-view/grading-quality-tools-view.component';
 import { GradingFeedbackFormComponent } from './grading-feedback-form/grading-feedback-form.component';
+import { GradingConcordanceCardComponent } from './grading-concordance-card/grading-concordance-card.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Componente orquestrador para correção pedagógica e avaliação da submissão do estudante pelo docente.
@@ -24,7 +26,9 @@ import { GradingFeedbackFormComponent } from './grading-feedback-form/grading-fe
     GradingStudentCardComponent,
     GradingTriggersListComponent,
     GradingQualityToolsViewComponent,
-    GradingFeedbackFormComponent
+    GradingFeedbackFormComponent,
+    GradingConcordanceCardComponent,
+    SkeletonLoaderComponent
   ],
   templateUrl: './activity-grading-detail.component.html'
 })

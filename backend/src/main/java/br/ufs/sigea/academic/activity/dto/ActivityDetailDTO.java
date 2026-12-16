@@ -1,12 +1,15 @@
 package br.ufs.sigea.academic.activity.dto;
 
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -27,6 +30,12 @@ public class ActivityDetailDTO {
     private Boolean isExpired;
     private Integer submissionCount;
     private Instant createdAt;
+
+    /**
+     * Gabarito clínico padrão-ouro IHI-GTT (exposto exclusivamente para ADMIN e PROFESSOR; nulo para STUDENT).
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<ExpectedTriggerData> expectedTriggers;
 
     /**
      * Resolução prévia do estudante (se houver).

@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockState, TestBed } from '@angular/core/testing';
 import { SusDashboardComponent } from '../sus-dashboard.component';
 import { SusService } from '../../../services/sus.service';
 import { ToastService } from '../../../../../common/services/toast.service';
@@ -7,6 +7,16 @@ import { of, throwError } from 'rxjs';
 import { SusClassSummaryDTO, SusGeneralSummaryDTO, SusEvaluationResponseDTO } from '../../../models/sus.model';
 
 describe('SusDashboardComponent', () => {
+  beforeAll(() => {
+    if (typeof globalThis.IntersectionObserver === 'undefined') {
+      (globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      };
+    }
+  });
+
   let component: SusDashboardComponent;
   let fixture: ComponentFixture<SusDashboardComponent>;
   let susServiceSpy: jest.Mocked<SusService>;
@@ -247,5 +257,21 @@ describe('SusDashboardComponent', () => {
     component.classId.set(null);
     component.goBack();
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/admin/users']);
+  });
+
+  it('deve renderizar placeholders de skeleton e resolver blocos deferidos do painel SUS', async () => {
+    fixture.detectChanges();
+
+    const deferBlocks = await fixture.getDeferBlocks();
+    expect(deferBlocks.length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('app-skeleton-loader').length).toBe(2);
+
+    for (const block of deferBlocks) {
+      await block.render(DeferBlockState.Complete);
+    }
+
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-sus-questions-breakdown')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-sus-evaluations-table')).not.toBeNull();
   });
 });

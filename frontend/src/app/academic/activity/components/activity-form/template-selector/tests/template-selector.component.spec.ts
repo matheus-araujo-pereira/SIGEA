@@ -63,4 +63,17 @@ describe('TemplateSelectorComponent', () => {
 
     expect(applySpy).toHaveBeenCalled();
   });
+
+  it('deve exibir selo do padrão-ouro quando o template ativo possuir expectedTriggers', () => {
+    component.isEditMode = false;
+    component.templates = mockTemplates;
+    component.selectedTemplateId = 'tpl-1';
+    component.activeTemplate = {
+      ...mockTemplates[0],
+      expectedTriggers: [{ triggerCode: 'S1', expectedSeverityCode: 'E' }]
+    };
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Padrão-Ouro: 1 gatilho(s)');
+  });
 });

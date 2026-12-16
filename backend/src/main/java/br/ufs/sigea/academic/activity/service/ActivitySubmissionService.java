@@ -6,6 +6,7 @@ import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
 import br.ufs.sigea.academic.activity.dto.SubmissionCreateDTO;
 import br.ufs.sigea.academic.activity.dto.SubmissionGradeDTO;
 import br.ufs.sigea.academic.activity.dto.SubmissionResponseDTO;
+import br.ufs.sigea.academic.activity.mapper.ActivitySubmissionMapper;
 import br.ufs.sigea.academic.activity.repository.ActivityRepository;
 import br.ufs.sigea.academic.activity.repository.ActivitySubmissionRepository;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
@@ -40,6 +41,8 @@ public class ActivitySubmissionService {
 
     private final ActivitySubmissionRepository submissionRepository;
     private final ActivityRepository activityRepository;
+    private final ActivitySubmissionMapper submissionMapper;
+    private final DiagnosticConcordanceCalculator concordanceCalculator;
 
     /**
      * Registra ou atualiza a submissão de uma atividade pelo estudante matriculado.
@@ -119,7 +122,7 @@ public class ActivitySubmissionService {
                     "Conflito ao salvar a submissão: já existe um registro criado simultaneamente para esta atividade. Recarregue a página e tente novamente.",
                     ex);
         }
-        return toDTO(saved);
+        return toDTO(saved, currentStudent);
     }
 
     private void validateTriggerEvidenceIfFinal(List<IdentifiedTriggerData> triggers, boolean draftMode) {
@@ -157,7 +160,7 @@ public class ActivitySubmissionService {
         ActivitySubmission saved = submissionRepository.saveAndFlush(submission);
         log.info("Submissão {} avaliada com nota {} pelo professor {}", submissionId, grade,
                 currentProfessor.getEmail());
-        return toDTO(saved);
+        return toDTO(saved, currentProfessor);
     }
 
     /**
@@ -177,7 +180,7 @@ public class ActivitySubmissionService {
             throw new AccessDeniedException("Você não possui permissão para visualizar esta submissão.");
         }
 
-        return toDTO(submission);
+        return toDTO(submission, currentUser);
     }
 
     /**
@@ -191,7 +194,7 @@ public class ActivitySubmissionService {
         validateProfessorOrAdmin(activity.getAcademicClass(), currentUser);
 
         return submissionRepository.findByActivityId(activityId, pageable)
-                .map(this::toDTO);
+                .map(submission -> toDTO(submission, currentUser));
     }
 
     /**
@@ -208,7 +211,7 @@ public class ActivitySubmissionService {
         }
 
         return submissionRepository.findByStudentId(studentId, pageable)
-                .map(this::toDTO);
+                .map(submission -> toDTO(submission, currentUser));
     }
 
     private void validateProfessorOrAdmin(AcademicClass academicClass, User currentUser) {
@@ -224,28 +227,26 @@ public class ActivitySubmissionService {
         }
     }
 
+    /**
+     * Converte uma submissão em DTO de resposta através do mapper MapStruct (sem exposição de gabarito).
+     *
+     * @param s Entidade da submissão
+     * @return DTO de resposta
+     */
     public SubmissionResponseDTO toDTO(ActivitySubmission s) {
-        Instant deadline = s.getActivity().getDeadline();
-        boolean isActivityExpired = deadline != null && Instant.now().isAfter(deadline);
-        return SubmissionResponseDTO.builder()
-                .id(s.getId())
-                .activityId(s.getActivity().getId())
-                .activityTitle(s.getActivity().getTitle())
-                .activityDeadline(deadline)
-                .isActivityExpired(isActivityExpired)
-                .studentId(s.getStudent().getId())
-                .studentName(s.getStudent().getFullName())
-                .studentEmail(s.getStudent().getEmail())
-                .studentRegistrationNumber(s.getStudent().getRegistrationNumber())
-                .identifiedTriggers(s.getIdentifiedTriggers())
-                .qualityToolsData(s.getQualityToolsData())
-                .submissionDate(s.getSubmissionDate())
-                .grade(s.getGrade())
-                .professorFeedback(s.getProfessorFeedback())
-                .gradedAt(s.getGradedAt())
-                .isGraded(s.isGraded())
-                .isDraft(Boolean.TRUE.equals(s.getIsDraft()))
-                .version(s.getVersion())
-                .build();
+        return toDTO(s, null);
+    }
+
+    private SubmissionResponseDTO toDTO(ActivitySubmission s, User viewer) {
+        SubmissionResponseDTO dto = submissionMapper.toResponseDTO(s);
+        boolean canViewConcordance = viewer != null
+                && (viewer.getRole() == UserRole.ADMIN || viewer.getRole() == UserRole.PROFESSOR);
+        if (canViewConcordance) {
+            dto.setDiagnosticConcordance(concordanceCalculator.calculate(
+                    s.getActivity().getExpectedTriggers(),
+                    s.getIdentifiedTriggers()
+            ));
+        }
+        return dto;
     }
 }

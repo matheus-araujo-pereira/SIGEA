@@ -1,9 +1,11 @@
 package br.ufs.sigea.academic.clinical.service;
 
+import br.ufs.sigea.academic.activity.service.DiagnosticConcordanceCalculator;
 import br.ufs.sigea.academic.clinical.domain.ClinicalCaseTemplate;
 import br.ufs.sigea.academic.clinical.dto.ClinicalCaseTemplateCreateDTO;
 import br.ufs.sigea.academic.clinical.dto.ClinicalCaseTemplateResponseDTO;
 import br.ufs.sigea.academic.clinical.dto.ClinicalCaseTemplateUpdateDTO;
+import br.ufs.sigea.academic.clinical.mapper.ClinicalCaseTemplateMapper;
 import br.ufs.sigea.academic.clinical.repository.ClinicalCaseTemplateRepository;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
@@ -26,35 +28,39 @@ import java.util.UUID;
 public class ClinicalCaseTemplateService {
 
     private final ClinicalCaseTemplateRepository repository;
+    private final ClinicalCaseTemplateMapper templateMapper;
+    private final DiagnosticConcordanceCalculator concordanceCalculator;
 
     /**
      * Lista todos os modelos de casos clínicos cadastrados, com filtro opcional por módulo GTT.
      *
-     * @param moduleCode Código do módulo GTT (opcional)
+     * @param moduleCode  Código do módulo GTT (opcional)
+     * @param currentUser Usuário autenticado solicitante (restringe gabarito padrão-ouro a docentes/admins)
      * @return Lista de modelos encontrados
      */
     @Transactional(readOnly = true)
-    public List<ClinicalCaseTemplateResponseDTO> listTemplates(String moduleCode) {
+    public List<ClinicalCaseTemplateResponseDTO> listTemplates(String moduleCode, User currentUser) {
         List<ClinicalCaseTemplate> templates;
         if (moduleCode != null && !moduleCode.isBlank()) {
             templates = repository.findByModuleCodeOrderByCreatedAtDesc(moduleCode.trim().toUpperCase());
         } else {
             templates = repository.findAllByOrderByCreatedAtDesc();
         }
-        return templates.stream().map(this::mapToDTO).toList();
+        return templates.stream().map(template -> toAuthorizedDTO(template, currentUser)).toList();
     }
 
     /**
      * Busca um modelo de caso clínico específico por identificador UUID.
      *
-     * @param id Identificador do modelo
+     * @param id          Identificador do modelo
+     * @param currentUser Usuário autenticado solicitante (restringe gabarito padrão-ouro a docentes/admins)
      * @return Dados detalhados do modelo
      */
     @Transactional(readOnly = true)
-    public ClinicalCaseTemplateResponseDTO getTemplateById(UUID id) {
+    public ClinicalCaseTemplateResponseDTO getTemplateById(UUID id, User currentUser) {
         ClinicalCaseTemplate template = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Modelo de caso clínico não encontrado: " + id));
-        return mapToDTO(template);
+        return toAuthorizedDTO(template, currentUser);
     }
 
     /**
@@ -66,21 +72,13 @@ public class ClinicalCaseTemplateService {
      */
     @Transactional
     public ClinicalCaseTemplateResponseDTO createTemplate(ClinicalCaseTemplateCreateDTO dto, User currentUser) {
-        ClinicalCaseTemplate template = ClinicalCaseTemplate.builder()
-                .title(dto.getTitle().trim())
-                .description(dto.getDescription().trim())
-                .moduleCode(dto.getModuleCode().trim().toUpperCase())
-                .primaryTriggerCode(dto.getPrimaryTriggerCode().trim().toUpperCase())
-                .expectedSeverity(dto.getExpectedSeverity().trim().toUpperCase())
-                .clinicalCaseData(dto.getClinicalCaseData())
-                .isSystemTemplate(false)
-                .createdBy(currentUser)
-                .build();
+        ClinicalCaseTemplate template = templateMapper.toEntity(dto, currentUser);
+        template.setExpectedTriggers(concordanceCalculator.normalizeExpectedTriggers(dto.getExpectedTriggers()));
 
         ClinicalCaseTemplate saved = repository.save(template);
         log.info("Modelo de caso clínico criado com sucesso: id={}, title='{}', user='{}'",
                 saved.getId(), saved.getTitle(), currentUser.getEmail());
-        return mapToDTO(saved);
+        return toAuthorizedDTO(saved, currentUser);
     }
 
     /**
@@ -100,16 +98,12 @@ public class ClinicalCaseTemplateService {
             throw new BusinessException("Apenas administradores podem modificar modelos canônicos do sistema.");
         }
 
-        template.setTitle(dto.getTitle().trim());
-        template.setDescription(dto.getDescription().trim());
-        template.setModuleCode(dto.getModuleCode().trim().toUpperCase());
-        template.setPrimaryTriggerCode(dto.getPrimaryTriggerCode().trim().toUpperCase());
-        template.setExpectedSeverity(dto.getExpectedSeverity().trim().toUpperCase());
-        template.setClinicalCaseData(dto.getClinicalCaseData());
+        templateMapper.updateEntityFromDTO(dto, template);
+        template.setExpectedTriggers(concordanceCalculator.normalizeExpectedTriggers(dto.getExpectedTriggers()));
 
         ClinicalCaseTemplate updated = repository.save(template);
         log.info("Modelo de caso clínico atualizado: id={}, title='{}'", updated.getId(), updated.getTitle());
-        return mapToDTO(updated);
+        return toAuthorizedDTO(updated, currentUser);
     }
 
     /**
@@ -131,26 +125,15 @@ public class ClinicalCaseTemplateService {
         log.info("Modelo de caso clínico excluído com sucesso: id={}", id);
     }
 
-    /**
-     * Mapeia a entidade ClinicalCaseTemplate para seu respectivo DTO de resposta.
-     */
-    private ClinicalCaseTemplateResponseDTO mapToDTO(ClinicalCaseTemplate template) {
-        String createdByName = template.getCreatedBy() != null
-                ? template.getCreatedBy().getFullName()
-                : (template.isSystemTemplate() ? "Sistema SIGEA (Canônico)" : "Não informado");
-
-        return ClinicalCaseTemplateResponseDTO.builder()
-                .id(template.getId())
-                .title(template.getTitle())
-                .description(template.getDescription())
-                .moduleCode(template.getModuleCode())
-                .primaryTriggerCode(template.getPrimaryTriggerCode())
-                .expectedSeverity(template.getExpectedSeverity())
-                .clinicalCaseData(template.getClinicalCaseData())
-                .isSystemTemplate(template.isSystemTemplate())
-                .createdByName(createdByName)
-                .createdAt(template.getCreatedAt())
-                .updatedAt(template.getUpdatedAt())
-                .build();
+    private ClinicalCaseTemplateResponseDTO toAuthorizedDTO(ClinicalCaseTemplate template, User currentUser) {
+        ClinicalCaseTemplateResponseDTO dto = templateMapper.toResponseDTO(template);
+        boolean canViewGoldStandard = currentUser != null
+                && (currentUser.getRole() == UserRole.ADMIN || currentUser.getRole() == UserRole.PROFESSOR);
+        if (!canViewGoldStandard) {
+            dto.setExpectedTriggers(null);
+            dto.setPrimaryTriggerCode(null);
+            dto.setExpectedSeverity(null);
+        }
+        return dto;
     }
 }

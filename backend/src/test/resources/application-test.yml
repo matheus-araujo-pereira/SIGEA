@@ -17,3 +17,5 @@ app:
   jwt:
     secret: sigea-super-secret-key-ufs-academic-2026-minimum-256-bits-security-ok
     expiration-ms: 3600000
+  rate-limit:
+    enabled: false

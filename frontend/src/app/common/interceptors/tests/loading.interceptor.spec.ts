@@ -31,8 +31,8 @@ describe('loadingInterceptor', () => {
     httpMock.verify();
   });
 
-  it('deve chamar show no início da requisição e hide ao finalizar', () => {
-    http.get('/api/teste').subscribe();
+  it('deve chamar show no início da mutação e hide ao finalizar', () => {
+    http.post('/api/teste', { ok: true }).subscribe();
 
     expect(loadingServiceMock.show).toHaveBeenCalledTimes(1);
     expect(loadingServiceMock.hide).not.toHaveBeenCalled();
@@ -43,8 +43,28 @@ describe('loadingInterceptor', () => {
     expect(loadingServiceMock.hide).toHaveBeenCalledTimes(1);
   });
 
-  it('deve chamar hide mesmo em caso de erro', () => {
-    http.get('/api/erro').subscribe({
+  it('deve chamar show e hide em requisições GET binárias (blob) de exportação', () => {
+    http.get('/api/reports/pdf', { responseType: 'blob' }).subscribe();
+
+    expect(loadingServiceMock.show).toHaveBeenCalledTimes(1);
+    const req = httpMock.expectOne('/api/reports/pdf');
+    req.flush(new Blob());
+
+    expect(loadingServiceMock.hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('deve ignorar loading global em requisições GET JSON para permitir skeletons locais', () => {
+    http.get('/api/teste').subscribe();
+
+    expect(loadingServiceMock.show).not.toHaveBeenCalled();
+    const req = httpMock.expectOne('/api/teste');
+    req.flush({});
+
+    expect(loadingServiceMock.hide).not.toHaveBeenCalled();
+  });
+
+  it('deve chamar hide mesmo em caso de erro em mutação', () => {
+    http.post('/api/erro', {}).subscribe({
       error: () => {},
     });
 
@@ -55,7 +75,7 @@ describe('loadingInterceptor', () => {
   });
 
   it('deve ignorar loading se houver cabecalho X-Skip-Loading', () => {
-    http.get('/api/silencioso', { headers: { 'X-Skip-Loading': 'true' } }).subscribe();
+    http.post('/api/silencioso', {}, { headers: { 'X-Skip-Loading': 'true' } }).subscribe();
 
     expect(loadingServiceMock.show).not.toHaveBeenCalled();
     const req = httpMock.expectOne('/api/silencioso');
@@ -64,7 +84,7 @@ describe('loadingInterceptor', () => {
   });
 
   it('deve ignorar loading se a url contiver /ping', () => {
-    http.get('/api/public/ping').subscribe();
+    http.post('/api/public/ping', {}).subscribe();
 
     expect(loadingServiceMock.show).not.toHaveBeenCalled();
     const req = httpMock.expectOne('/api/public/ping');

@@ -3,10 +3,13 @@ package br.ufs.sigea.academic.activity.service;
 import br.ufs.sigea.academic.activity.domain.Activity;
 import br.ufs.sigea.academic.activity.domain.ActivitySubmission;
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
 import br.ufs.sigea.academic.activity.dto.ActivityCreateDTO;
 import br.ufs.sigea.academic.activity.dto.ActivityDetailDTO;
 import br.ufs.sigea.academic.activity.dto.ActivityResponseDTO;
 import br.ufs.sigea.academic.activity.dto.ActivityUpdateDTO;
+import br.ufs.sigea.academic.activity.mapper.ActivityMapper;
+import br.ufs.sigea.academic.activity.mapper.ActivitySubmissionMapper;
 import br.ufs.sigea.academic.activity.repository.ActivityRepository;
 import br.ufs.sigea.academic.activity.repository.ActivitySubmissionRepository;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
@@ -19,8 +22,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -52,6 +57,15 @@ class ActivityServiceTest {
 
     @Mock
     private ActivitySubmissionRepository submissionRepository;
+
+    @Spy
+    private ActivityMapper activityMapper = Mappers.getMapper(ActivityMapper.class);
+
+    @Spy
+    private ActivitySubmissionMapper submissionMapper = Mappers.getMapper(ActivitySubmissionMapper.class);
+
+    @Spy
+    private DiagnosticConcordanceCalculator concordanceCalculator = new DiagnosticConcordanceCalculator();
 
     @InjectMocks
     private ActivityService activityService;
@@ -471,5 +485,28 @@ class ActivityServiceTest {
         ActivityDetailDTO result = activityService.getActivityById(activityId, student);
         assertThat(result.getStudentSubmission().getIsDraft()).isTrue();
         assertThat(result.getStudentSubmission().getIsActivityExpired()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Deve expor expectedTriggers apenas para PROFESSOR/ADMIN e ocultar para STUDENT ou usuário nulo")
+    void shouldExposeExpectedTriggersOnlyToProfessorAndAdmin() {
+        List<ExpectedTriggerData> goldStandard = List.of(
+                ExpectedTriggerData.builder().triggerCode(" m5 ").expectedSeverityCode(" f ").clinicalRationale(" Creatinina 4x ").build()
+        );
+        sampleActivity.setExpectedTriggers(concordanceCalculator.normalizeExpectedTriggers(goldStandard));
+        when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
+
+        ActivityDetailDTO profResult = activityService.getActivityById(activityId, professor);
+        assertThat(profResult.getExpectedTriggers()).hasSize(1);
+        assertThat(profResult.getExpectedTriggers().get(0).getTriggerCode()).isEqualTo("M5");
+
+        ActivityDetailDTO adminResult = activityService.getActivityById(activityId, admin);
+        assertThat(adminResult.getExpectedTriggers()).hasSize(1);
+
+        ActivityDetailDTO studentResult = activityService.getActivityById(activityId, student);
+        assertThat(studentResult.getExpectedTriggers()).isNull();
+
+        ActivityDetailDTO nullUserResult = activityService.getActivityById(activityId, null);
+        assertThat(nullUserResult.getExpectedTriggers()).isNull();
     }
 }

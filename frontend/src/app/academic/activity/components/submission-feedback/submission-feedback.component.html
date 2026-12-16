@@ -34,10 +34,10 @@
   </div>
 
   @if (isLoading()) {
-    <div class="py-24 text-center text-slate-400 bg-white rounded-2xl border border-slate-200/80">
-      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-clinical-600 border-t-transparent mb-3"></div>
-      <p class="text-xs font-medium">Carregando avaliação pedagógica...</p>
-    </div>
+    <app-skeleton-loader
+      variant="detail"
+      ariaLabel="Carregando avaliação pedagógica..."
+    />
   } @else {
     @if (submission(); as sub) {
       <!-- CARD DE NOTA E PARECER DO PROFESSOR -->

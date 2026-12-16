@@ -4,6 +4,7 @@ import br.ufs.sigea.academic.activity.domain.Activity;
 import br.ufs.sigea.academic.activity.domain.ActivitySubmission;
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
 import br.ufs.sigea.academic.activity.domain.data.EvolutionNoteData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.FiveWTwoHItemData;
 import br.ufs.sigea.academic.activity.domain.data.GutItemData;
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
@@ -16,6 +17,8 @@ import br.ufs.sigea.academic.activity.domain.data.QualityToolsData;
 import br.ufs.sigea.academic.activity.domain.data.SwotData;
 import br.ufs.sigea.academic.activity.dto.ActivityCreateDTO;
 import br.ufs.sigea.academic.activity.dto.ActivityUpdateDTO;
+import br.ufs.sigea.academic.activity.dto.DiagnosticConcordanceDTO;
+import br.ufs.sigea.academic.activity.dto.TriggerConcordanceItemDTO;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
 import br.ufs.sigea.academic.clazz.dto.AcademicClassCloseDTO;
 import br.ufs.sigea.academic.clazz.dto.ClassStudentSummaryDTO;
@@ -301,5 +304,85 @@ class AcademicDomainAndDtoTest {
                 IdentifiedTriggerData.class
         );
         assertThat(withoutEvidence.getClinicalJustification()).isNull();
+    }
+
+    @Test
+    @DisplayName("Deve garantir retrocompatibilidade de schemaVersion em ClinicalCaseData e QualityToolsData")
+    void testJsonbSchemaVersionCompatibility() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+
+        // 1. ClinicalCaseData legado sem campo ou com schemaVersion null -> padrão 1
+        ClinicalCaseData caseWithoutVersion = mapper.readValue("{\"patientName\":\"Maria\"}", ClinicalCaseData.class);
+        assertThat(caseWithoutVersion.getSchemaVersion()).isEqualTo(ClinicalCaseData.CURRENT_SCHEMA_VERSION);
+
+        ClinicalCaseData caseNullVersion = mapper.readValue("{\"patientName\":\"Maria\",\"schemaVersion\":null}", ClinicalCaseData.class);
+        assertThat(caseNullVersion.getSchemaVersion()).isEqualTo(1);
+
+        ClinicalCaseData caseExplicitVersion = mapper.readValue("{\"patientName\":\"Maria\",\"schemaVersion\":2}", ClinicalCaseData.class);
+        assertThat(caseExplicitVersion.getSchemaVersion()).isEqualTo(2);
+
+        // Cobertura direta de getter/setter/builder com nulo e valor explícito
+        ClinicalCaseData caseBuilderNull = ClinicalCaseData.builder().schemaVersion(null).build();
+        assertThat(caseBuilderNull.getSchemaVersion()).isEqualTo(1);
+        caseBuilderNull.setSchemaVersion(3);
+        assertThat(caseBuilderNull.getSchemaVersion()).isEqualTo(3);
+        caseBuilderNull.setSchemaVersion(null);
+        assertThat(caseBuilderNull.getSchemaVersion()).isEqualTo(1);
+
+        // 2. QualityToolsData legado sem campo ou com schemaVersion null -> padrão 1
+        QualityToolsData qtWithoutVersion = mapper.readValue("{\"brainstormingNotes\":[\"Ideia\"]}", QualityToolsData.class);
+        assertThat(qtWithoutVersion.getSchemaVersion()).isEqualTo(QualityToolsData.CURRENT_SCHEMA_VERSION);
+
+        QualityToolsData qtNullVersion = mapper.readValue("{\"schemaVersion\":null}", QualityToolsData.class);
+        assertThat(qtNullVersion.getSchemaVersion()).isEqualTo(1);
+
+        QualityToolsData qtExplicitVersion = mapper.readValue("{\"schemaVersion\":2}", QualityToolsData.class);
+        assertThat(qtExplicitVersion.getSchemaVersion()).isEqualTo(2);
+
+        QualityToolsData qtBuilderNull = QualityToolsData.builder().schemaVersion(null).build();
+        assertThat(qtBuilderNull.getSchemaVersion()).isEqualTo(1);
+        qtBuilderNull.setSchemaVersion(3);
+        assertThat(qtBuilderNull.getSchemaVersion()).isEqualTo(3);
+        qtBuilderNull.setSchemaVersion(null);
+        assertThat(qtBuilderNull.getSchemaVersion()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Deve testar ExpectedTriggerData, TriggerConcordanceItemDTO e DiagnosticConcordanceDTO")
+    void testGoldStandardAndConcordanceDTOs() {
+        ExpectedTriggerData expected = ExpectedTriggerData.builder()
+                .triggerCode("M5")
+                .expectedSeverityCode("F")
+                .clinicalRationale("Nefrotoxicidade")
+                .build();
+        assertThat(expected.getTriggerCode()).isEqualTo("M5");
+        assertThat(expected.getExpectedSeverityCode()).isEqualTo("F");
+        assertThat(expected.getClinicalRationale()).isEqualTo("Nefrotoxicidade");
+
+        TriggerConcordanceItemDTO item = TriggerConcordanceItemDTO.builder()
+                .triggerCode("M5")
+                .expectedSeverityCode("F")
+                .submittedSeverityCode("F")
+                .severityMatched(true)
+                .clinicalRationale("Nefrotoxicidade")
+                .build();
+        assertThat(item.isSeverityMatched()).isTrue();
+
+        DiagnosticConcordanceDTO concordance = DiagnosticConcordanceDTO.builder()
+                .expectedCount(1)
+                .submittedCount(1)
+                .truePositiveCount(1)
+                .falsePositiveCount(0)
+                .falseNegativeCount(0)
+                .severityMatchCount(1)
+                .severityConcordancePercent(100.0)
+                .precisionPercent(100.0)
+                .recallPercent(100.0)
+                .f1ScorePercent(100.0)
+                .truePositives(List.of(item))
+                .build();
+        assertThat(concordance.getTruePositives()).hasSize(1);
+        assertThat(concordance.getFalsePositives()).isEmpty();
+        assertThat(concordance.getFalseNegatives()).isEmpty();
     }
 }

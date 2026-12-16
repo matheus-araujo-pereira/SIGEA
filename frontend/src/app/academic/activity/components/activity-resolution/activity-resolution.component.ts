@@ -32,6 +32,7 @@ import { GutMatrixToolComponent } from './quality-tools/gut-matrix-tool/gut-matr
 import { FiveWTwoHToolComponent } from './quality-tools/five-w-two-h-tool/five-w-two-h-tool.component';
 import { PdcaToolComponent } from './quality-tools/pdca-tool/pdca-tool.component';
 import { SwotToolComponent } from './quality-tools/swot-tool/swot-tool.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Interface interativa do estudante para resolução de Atividade Avaliativa,
@@ -53,7 +54,8 @@ import { SwotToolComponent } from './quality-tools/swot-tool/swot-tool.component
     GutMatrixToolComponent,
     FiveWTwoHToolComponent,
     PdcaToolComponent,
-    SwotToolComponent
+    SwotToolComponent,
+    SkeletonLoaderComponent
   ],
   templateUrl: './activity-resolution.component.html'
 })
@@ -77,6 +79,11 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
    * Detalhes da atividade avaliativa carregada.
    */
   readonly activity = signal<ActivityDetailDTO | null>(null);
+
+  /**
+   * Indica se a atividade e o prontuário simulado estão sendo carregados.
+   */
+  readonly isLoading = signal<boolean>(true);
 
   /**
    * Catálogo de gatilhos clínicos disponíveis para auditoria.
@@ -267,8 +274,10 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
    * Carrega os dados da atividade avaliativa e eventual submissão prévia (rascunho ou definitiva).
    */
   loadActivity(id: string): void {
+    this.isLoading.set(true);
     this.activityService.getActivityById(id).subscribe({
       next: (res) => {
+        this.isLoading.set(false);
         const sub = res.data.studentSubmission;
         const hasFinalSubmission = Boolean(sub && (sub.isDraft === false || sub.isGraded));
         if (this.isActivityExpired(res.data) && !hasFinalSubmission) {
@@ -297,6 +306,7 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
         this.restoreLocalDraft(id);
       },
       error: (err) => {
+        this.isLoading.set(false);
         this.stopTimer();
         this.cancelPendingAutoSave();
         this.toast.error(err?.error?.message || 'Erro ao carregar detalhes da atividade.');

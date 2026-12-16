@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * DTO para retorno de pré-visualização calculada dos escores e classificações SUS em tempo real.
- * Metodologia: Brooke (1996) e Bangor, Kortum & Miller (2008).
+ * Metodologia: Brooke (1996) e Bangor, Kortum &amp; Miller (2008).
  */
 @Schema(description = "Diagnóstico prévio calculado de usabilidade com base nas 10 respostas da escala SUS")
 public record SusEvaluationPreviewDTO(

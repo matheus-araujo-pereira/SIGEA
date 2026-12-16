@@ -5,7 +5,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -58,5 +63,46 @@ class UfsEmailValidatorTest {
     void shouldRejectEmptyEmail() {
         assertFalse(validator.isValid("", null));
         assertFalse(validator.isValid("   ", null));
+    }
+
+    @Test
+    @DisplayName("Deve suportar múltiplos domínios configuráveis com normalização de @ e case")
+    void shouldValidateConfiguredMultipleDomains() {
+        UfsEmailValidator customValidator = new UfsEmailValidator("@academico.ufs.br, ufs.br, , @EBSERH.GOV.BR, ufs.br");
+
+        assertEquals(
+                java.util.List.of("@academico.ufs.br", "@ufs.br", "@ebserh.gov.br"),
+                customValidator.getAllowedDomains()
+        );
+        assertTrue(customValidator.isValid("discente@academico.ufs.br", null));
+        assertTrue(customValidator.isValid("docente@ufs.br", null));
+        assertTrue(customValidator.isValid("preceptor@ebserh.gov.br", null));
+        assertFalse(customValidator.isValid("externo@gmail.com", null));
+        assertFalse(customValidator.isValid("spoof@academicoXufsXbr", null));
+    }
+
+    @Test
+    @DisplayName("Deve aplicar @academico.ufs.br como fallback quando configuração for nula ou vazia")
+    void shouldFallbackToDefaultDomainWhenConfigIsBlankOrInvalid() {
+        assertEquals(java.util.List.of("@academico.ufs.br"), new UfsEmailValidator(null).getAllowedDomains());
+        assertEquals(java.util.List.of("@academico.ufs.br"), new UfsEmailValidator("   ").getAllowedDomains());
+        assertEquals(java.util.List.of("@academico.ufs.br"), new UfsEmailValidator(", , ").getAllowedDomains());
+    }
+
+    @Test
+    @DisplayName("Deve ler propriedade sigea.security.allowed-email-domains no contexto Spring")
+    void shouldBindAllowedDomainsFromSpringProperty() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
+                    "testProps",
+                    Map.of("sigea.security.allowed-email-domains", "@academico.ufs.br,@ufs.br")
+            ));
+            context.refresh();
+
+            UfsEmailValidator springValidator = context.getAutowireCapableBeanFactory().createBean(UfsEmailValidator.class);
+            assertTrue(springValidator.isValid("prof@ufs.br", null));
+            assertTrue(springValidator.isValid("aluno@academico.ufs.br", null));
+            assertFalse(springValidator.isValid("outro@ebserh.gov.br", null));
+        }
     }
 }
