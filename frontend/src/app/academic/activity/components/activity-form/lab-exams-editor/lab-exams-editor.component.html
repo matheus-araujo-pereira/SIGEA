@@ -1,5 +1,5 @@
     <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2">
           <span class="w-6 h-6 rounded-lg bg-clinical-100 text-clinical-700 flex items-center justify-center font-bold text-xs">5</span>
           <h3 class="text-sm font-black text-slate-900">Exames Laboratoriais</h3>
@@ -16,7 +16,7 @@
       <div class="space-y-3">
         @for (exam of labExamsArray.controls; track $index) {
           <div [formGroup]="getGroup(exam)" class="p-3 bg-slate-50 border border-slate-200 rounded-2xl relative space-y-2">
-            <div class="grid grid-cols-2 gap-2 pr-7">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pr-7">
               <input
                 type="text"
                 formControlName="examName"
@@ -30,7 +30,7 @@
                 class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold"
               />
             </div>
-            <div class="grid grid-cols-2 gap-2 pr-7">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pr-7">
               <input
                 type="text"
                 formControlName="referenceValue"

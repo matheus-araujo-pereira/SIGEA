@@ -12,9 +12,9 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
         </svg>
       </button>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-2xl font-black text-slate-900 tracking-tight">Dashboard Analítico GTT</h1>
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Dashboard Analítico GTT</h1>
           @if (dashboard()?.isClosed) {
             <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
               Turma Encerrada
@@ -31,7 +31,7 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
         (click)="downloadBulletinPdf()"

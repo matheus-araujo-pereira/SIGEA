@@ -1,10 +1,10 @@
     <div class="space-y-6">
       <!-- Barra Superior / Botão Voltar -->
-      <div class="flex items-center justify-between">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <button
           type="button"
           (click)="goBack.emit()"
-          class="inline-flex items-center justify-center px-3.5 py-2 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-xs rounded-lg transition-colors shadow-sm gap-2"
+          class="inline-flex items-center justify-center self-start sm:self-auto px-3.5 py-2 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-xs rounded-lg transition-colors shadow-sm gap-2"
         >
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -12,7 +12,7 @@
           <span>Voltar para Turmas</span>
         </button>
 
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           @if (isAdmin() || isProfessor()) {
             <button
               type="button"
@@ -68,9 +68,9 @@
       <!-- Card Principal da Turma -->
       <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-3">
-              <h1 class="text-2xl font-black text-slate-900 tracking-tight">{{ classData().formattedName }}</h1>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight break-words">{{ classData().formattedName }}</h1>
               @if (!classData().isClosed) {
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   Ativa
@@ -89,20 +89,20 @@
           </div>
 
           <!-- Card Resumo do Professor -->
-          <div class="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-clinical-100 text-clinical-700 flex items-center justify-center font-black text-sm">
+          <div class="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-clinical-100 text-clinical-700 flex items-center justify-center font-black text-sm shrink-0">
               Doc
             </div>
-            <div>
+            <div class="min-w-0">
               <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Docente Responsável</p>
-              <p class="text-xs font-bold text-slate-900">{{ classData().professorName }}</p>
-              <p class="text-[11px] text-slate-500 font-mono">{{ classData().professorEmail }}</p>
+              <p class="text-xs font-bold text-slate-900 truncate">{{ classData().professorName }}</p>
+              <p class="text-[11px] text-slate-500 font-mono truncate">{{ classData().professorEmail }}</p>
             </div>
           </div>
         </div>
 
         <!-- Métricas Resumo -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-100 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-100 text-xs">
           <div class="p-3 bg-slate-50/60 rounded-2xl">
             <span class="text-slate-400 font-medium block text-[11px]">Estudantes</span>
             <span class="text-xl font-black text-slate-900">{{ classData().studentCount }}</span>

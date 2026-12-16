@@ -70,7 +70,15 @@ describe('ResolutionHeaderComponent', () => {
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Salvo automaticamente');
 
+    component.autoSaveStatus = 'CONFLICT';
+    component.hasVersionConflict = true;
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Conflito de versão');
+    const disabledSubmitBtn = fixture.nativeElement.querySelector('button.bg-clinical-600') as HTMLButtonElement;
+    expect(disabledSubmitBtn.disabled).toBe(true);
+
     component.autoSaveStatus = 'ERROR';
+    component.hasVersionConflict = false;
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Rascunho salvo localmente');
 

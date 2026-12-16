@@ -115,7 +115,22 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
   /**
    * Estado visual discreto do salvamento automático de rascunho.
    */
-  readonly autoSaveStatus = signal<'IDLE' | 'SAVING' | 'SAVED' | 'ERROR'>('IDLE');
+  readonly autoSaveStatus = signal<'IDLE' | 'SAVING' | 'SAVED' | 'ERROR' | 'CONFLICT'>('IDLE');
+
+  /**
+   * Versão atual da submissão para controle de concorrência otimista (Optimistic Locking).
+   */
+  readonly submissionVersion = signal<number | undefined>(undefined);
+
+  /**
+   * Indica conflito de concorrência otimista (HTTP 409), pausando novos auto-saves até recarregar.
+   */
+  readonly hasVersionConflict = signal(false);
+
+  /**
+   * Mensagem explicativa exibida no banner de conflito de versão (HTTP 409).
+   */
+  readonly conflictMessage = signal('');
 
   /**
    * Bloqueia edições quando a atividade já foi submetida definitivamente ou avaliada.
@@ -261,7 +276,10 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
           return;
         }
         this.activity.set(res.data);
+        this.hasVersionConflict.set(false);
+        this.conflictMessage.set('');
         if (sub) {
+          this.submissionVersion.set(sub.version);
           this.identifiedTriggers.set(sub.identifiedTriggers || []);
           if (sub.qualityToolsData) {
             this.qualityTools = this.mergeQualityTools(sub.qualityToolsData);
@@ -273,6 +291,7 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
           }
           this.isReadOnly.set(false);
         } else {
+          this.submissionVersion.set(undefined);
           this.isReadOnly.set(false);
         }
         this.restoreLocalDraft(id);
@@ -500,7 +519,7 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
    * Agenda salvamento automático em cache local imediato e sincronização com o backend após debounce.
    */
   scheduleAutoSave(): void {
-    if (this.isReadOnly() || !this.activityId) {
+    if (this.isReadOnly() || this.hasVersionConflict() || !this.activityId) {
       return;
     }
     if (this.isActivityExpired(this.activity())) {
@@ -516,10 +535,26 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Descarta o rascunho local desatualizado, limpa o estado de conflito de versão
+   * e recarrega a versão mais recente da atividade e da submissão a partir do servidor.
+   */
+  reloadLatestDraft(): void {
+    if (!this.activityId) {
+      return;
+    }
+    this.cancelPendingAutoSave();
+    this.clearLocalDraft(this.activityId);
+    this.hasVersionConflict.set(false);
+    this.conflictMessage.set('');
+    this.autoSaveStatus.set('IDLE');
+    this.loadActivity(this.activityId);
+  }
+
+  /**
    * Abre o modal de confirmação para submeter a resolução.
    */
   confirmSubmit(): void {
-    if (this.isReadOnly()) return;
+    if (this.isReadOnly() || this.hasVersionConflict()) return;
     this.isConfirmSubmitOpen.set(true);
   }
 
@@ -528,7 +563,7 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
    */
   submitResolution(): void {
     this.isConfirmSubmitOpen.set(false);
-    if (this.isReadOnly()) {
+    if (this.isReadOnly() || this.hasVersionConflict()) {
       return;
     }
 
@@ -545,19 +580,28 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
     }
 
     this.cancelPendingAutoSave();
+    const version = this.submissionVersion();
     const dto: SubmissionCreateDTO = {
       identifiedTriggers: this.identifiedTriggers(),
       qualityToolsData: this.qualityTools,
       isDraft: false,
+      ...(version !== undefined ? { version } : {}),
     };
 
-    this.activityService.submitActivity(this.activityId, dto).subscribe({
-      next: () => {
+    this.activityService.submitActivity(this.activityId, dto, true).subscribe({
+      next: (res) => {
+        if (res?.data?.version !== undefined) {
+          this.submissionVersion.set(res.data.version);
+        }
         this.clearLocalDraft(this.activityId!);
         this.toast.success('Resolução enviada com sucesso!');
         this.router.navigate(['/academic/student/activities']);
       },
       error: (err) => {
+        if (err?.status === 409) {
+          this.handleVersionConflict(err);
+          return;
+        }
         this.toast.error(err?.error?.message || 'Erro ao submeter resolução.');
       },
     });
@@ -571,18 +615,42 @@ export class ActivityResolutionComponent implements OnInit, OnDestroy {
   }
 
   private persistDraftToBackend(): void {
-    if (!this.activityId || this.isReadOnly()) {
+    if (!this.activityId || this.isReadOnly() || this.hasVersionConflict()) {
       return;
     }
+    const version = this.submissionVersion();
     const dto: SubmissionCreateDTO = {
       identifiedTriggers: this.identifiedTriggers(),
       qualityToolsData: this.qualityTools,
       isDraft: true,
+      ...(version !== undefined ? { version } : {}),
     };
-    this.activityService.submitActivity(this.activityId, dto).subscribe({
-      next: () => this.autoSaveStatus.set('SAVED'),
-      error: () => this.autoSaveStatus.set('ERROR'),
+    this.activityService.submitActivity(this.activityId, dto, true).subscribe({
+      next: (res) => {
+        if (res?.data?.version !== undefined) {
+          this.submissionVersion.set(res.data.version);
+        }
+        this.autoSaveStatus.set('SAVED');
+      },
+      error: (err) => {
+        if (err?.status === 409) {
+          this.handleVersionConflict(err);
+          return;
+        }
+        this.autoSaveStatus.set('ERROR');
+      },
     });
+  }
+
+  private handleVersionConflict(err?: { error?: { message?: string } }): void {
+    this.cancelPendingAutoSave();
+    const message =
+      err?.error?.message ||
+      'Existe uma versão mais recente deste rascunho salva no servidor. Recarregue o rascunho atualizado para continuar.';
+    this.hasVersionConflict.set(true);
+    this.conflictMessage.set(message);
+    this.autoSaveStatus.set('CONFLICT');
+    this.toast.warning('Conflito de Versão', message);
   }
 
   private cancelPendingAutoSave(): void {

@@ -283,6 +283,8 @@ export interface SubmissionResponseDTO {
   isGraded: boolean;
   /** Indica se a submissão ainda está salva como rascunho em andamento */
   isDraft?: boolean;
+  /** Versão atual da submissão para controle de concorrência otimista */
+  version?: number;
 }
 
 /**
@@ -313,6 +315,8 @@ export interface SubmissionCreateDTO {
   qualityToolsData: QualityToolsData;
   /** Indica se é apenas salvamento automático de rascunho */
   isDraft?: boolean;
+  /** Versão esperada da submissão para controle de concorrência otimista */
+  version?: number;
 }
 
 /**
