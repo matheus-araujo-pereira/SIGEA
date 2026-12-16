@@ -63,6 +63,14 @@
   </div>
 
   <!-- Tabela Padronizada -->
+  @if (isLoading()) {
+    <app-skeleton-loader
+      variant="table"
+      [rows]="6"
+      [columns]="4"
+      ariaLabel="Carregando gravidades NCC MERP..."
+    />
+  } @else {
   <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
     <div class="overflow-x-auto">
       <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
@@ -77,19 +85,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-          @if (isLoading()) {
-            <tr>
-              <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-                <div class="inline-flex items-center gap-2">
-                  <svg class="w-4 h-4 animate-spin text-clinical-600" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                  </svg>
-                  <span>Carregando categorias...</span>
-                </div>
-              </td>
-            </tr>
-          } @else if (severities().length === 0) {
+          @if (severities().length === 0) {
             <tr>
               <td colspan="6" class="px-6 py-12 text-center text-slate-400">
                 Nenhuma categoria de gravidade encontrada para os filtros selecionados.
@@ -195,6 +191,7 @@
       (pageChange)="onPageChange($event)"
     />
   </div>
+  }
 </div>
 
 <!-- Modal de Cadastro / Edição -->

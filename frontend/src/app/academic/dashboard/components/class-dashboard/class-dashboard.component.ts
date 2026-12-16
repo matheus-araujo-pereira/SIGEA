@@ -9,6 +9,7 @@ import { GttRatesCardsComponent } from '../gtt-rates-cards/gtt-rates-cards.compo
 import { HarmDistributionCardComponent } from '../harm-distribution-card/harm-distribution-card.component';
 import { PedagogicalMetricsCardComponent } from '../pedagogical-metrics-card/pedagogical-metrics-card.component';
 import { TopTriggersCardComponent } from '../top-triggers-card/top-triggers-card.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Painel analítico de indicadores oficiais IHI-GTT e desempenho pedagógico da turma.
@@ -23,6 +24,7 @@ import { TopTriggersCardComponent } from '../top-triggers-card/top-triggers-card
     HarmDistributionCardComponent,
     PedagogicalMetricsCardComponent,
     TopTriggersCardComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './class-dashboard.component.html',
 })

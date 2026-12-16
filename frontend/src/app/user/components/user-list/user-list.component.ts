@@ -9,6 +9,7 @@ import { PageResponse } from '../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../common/components/data-table/data-table.component';
 import { ConfirmDialogComponent } from '../../../common/components/confirm-dialog/confirm-dialog.component';
 import { UserFormComponent } from '../user-form/user-form.component';
+import { SkeletonLoaderComponent } from '../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Componente de tela única para gestão administrativa de usuários do SIGEA.
@@ -26,6 +27,7 @@ import { UserFormComponent } from '../user-form/user-form.component';
     DataTablePaginationComponent,
     ConfirmDialogComponent,
     UserFormComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './user-list.component.html',
 })

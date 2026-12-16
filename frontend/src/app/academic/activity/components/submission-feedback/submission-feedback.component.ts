@@ -7,6 +7,7 @@ import { SubmissionResponseDTO } from '../../models/activity.model';
 import { ToastService } from '../../../../common/services/toast.service';
 import { GradingTriggersListComponent } from '../activity-grading-detail/grading-triggers-list/grading-triggers-list.component';
 import { GradingQualityToolsViewComponent } from '../activity-grading-detail/grading-quality-tools-view/grading-quality-tools-view.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Componente para visualização da resolução com nota e parecer pedagógico do professor.
@@ -14,7 +15,7 @@ import { GradingQualityToolsViewComponent } from '../activity-grading-detail/gra
 @Component({
   selector: 'app-submission-feedback',
   standalone: true,
-  imports: [CommonModule, GradingTriggersListComponent, GradingQualityToolsViewComponent],
+  imports: [CommonModule, GradingTriggersListComponent, GradingQualityToolsViewComponent, SkeletonLoaderComponent],
   templateUrl: './submission-feedback.component.html',
 })
 export class SubmissionFeedbackComponent implements OnInit {

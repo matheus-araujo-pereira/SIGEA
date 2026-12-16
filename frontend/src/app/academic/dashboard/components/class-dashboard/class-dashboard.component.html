@@ -82,23 +82,44 @@
   </div>
 
   @if (isLoading()) {
-    <div class="py-24 text-center text-slate-400 bg-white rounded-2xl border border-slate-200/80">
-      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-clinical-600 border-t-transparent mb-3"></div>
-      <p class="text-xs font-medium">Consolidando métricas e taxas epidemiológicas GTT...</p>
-    </div>
+    <app-skeleton-loader
+      variant="dashboard"
+      ariaLabel="Carregando painel analítico da turma..."
+    />
   } @else {
     @if (dashboard(); as d) {
       <!-- 1. Indicadores Epidemiológicos Oficiais IHI-GTT -->
       <app-gtt-rates-cards [metrics]="d.gttMetrics" />
 
-      <!-- 2. Distribuição por Categoria de Dano NCC MERP -->
-      <app-harm-distribution-card [metrics]="d.gttMetrics" />
+      <!-- 2. Distribuição por Categoria de Dano NCC MERP (Sob demanda ao entrar na viewport) -->
+      @defer (on viewport) {
+        <app-harm-distribution-card [metrics]="d.gttMetrics" />
+      } @placeholder {
+        <app-skeleton-loader
+          variant="section"
+          ariaLabel="Carregando distribuição de gravidades NCC MERP..."
+        />
+      }
 
-      <!-- 3. Desempenho Pedagógico & Gatilhos Mais Identificados -->
+      <!-- 3. Desempenho Pedagógico & Gatilhos Mais Identificados (Sob demanda ao entrar na viewport) -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <app-pedagogical-metrics-card [metrics]="d.pedagogicalMetrics" />
+        @defer (on viewport) {
+          <app-pedagogical-metrics-card [metrics]="d.pedagogicalMetrics" />
+        } @placeholder {
+          <app-skeleton-loader
+            variant="section"
+            ariaLabel="Carregando métricas pedagógicas..."
+          />
+        }
         <div class="lg:col-span-2">
-          <app-top-triggers-card [triggers]="d.pedagogicalMetrics.topIdentifiedTriggers" />
+          @defer (on viewport) {
+            <app-top-triggers-card [triggers]="d.pedagogicalMetrics.topIdentifiedTriggers" />
+          } @placeholder {
+            <app-skeleton-loader
+              variant="section"
+              ariaLabel="Carregando ranking de gatilhos..."
+            />
+          }
         </div>
       </div>
     }

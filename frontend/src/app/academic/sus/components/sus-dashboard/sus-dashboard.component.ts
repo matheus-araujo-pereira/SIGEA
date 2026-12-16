@@ -12,6 +12,7 @@ import {
 import { SusScoreHeroComponent } from './sus-score-hero/sus-score-hero.component';
 import { SusQuestionsBreakdownComponent } from './sus-questions-breakdown/sus-questions-breakdown.component';
 import { SusEvaluationsTableComponent } from './sus-evaluations-table/sus-evaluations-table.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Painel analítico e psicométrico de resultados da Escala de Usabilidade do Sistema (SUS).
@@ -26,6 +27,7 @@ import { SusEvaluationsTableComponent } from './sus-evaluations-table/sus-evalua
     SusScoreHeroComponent,
     SusQuestionsBreakdownComponent,
     SusEvaluationsTableComponent,
+    SkeletonLoaderComponent,
   ],
   templateUrl: './sus-dashboard.component.html',
 })

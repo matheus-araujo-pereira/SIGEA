@@ -20,6 +20,14 @@
     </button>
   </div>
 
+  @if (isLoading()) {
+    <app-skeleton-loader
+      variant="table"
+      [rows]="6"
+      [columns]="5"
+      ariaLabel="Carregando suas atividades..."
+    />
+  } @else {
   <!-- SEÇÃO 1: Atividades Pendentes para Resolução (Abertas) -->
   <div class="space-y-4">
     <div class="flex items-center justify-between">
@@ -260,4 +268,5 @@
       />
     </div>
   </div>
+  }
 </div>

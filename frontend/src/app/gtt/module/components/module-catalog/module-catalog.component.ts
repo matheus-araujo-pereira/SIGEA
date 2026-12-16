@@ -9,6 +9,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { GttModuleService } from '../../services/gtt-module.service';
 import { GttModule } from '../../models/gtt-module.model';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
  * Catálogo educacional de Módulos GTT com badges coloridos e contadores de gatilhos.
@@ -16,7 +17,7 @@ import { GttModule } from '../../models/gtt-module.model';
 @Component({
   selector: 'app-module-catalog',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, SkeletonLoaderComponent],
   templateUrl: './module-catalog.component.html',
 })
 export class ModuleCatalogComponent implements OnInit {
