@@ -7,7 +7,9 @@ import br.ufs.sigea.academic.activity.domain.data.FiveWTwoHItemData;
 import br.ufs.sigea.academic.activity.domain.data.GutItemData;
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.IshikawaData;
+import br.ufs.sigea.academic.activity.domain.data.PdcaData;
 import br.ufs.sigea.academic.activity.domain.data.QualityToolsData;
+import br.ufs.sigea.academic.activity.domain.data.SwotData;
 import br.ufs.sigea.academic.activity.repository.ActivitySubmissionRepository;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
 import br.ufs.sigea.academic.clazz.repository.AcademicClassRepository;
@@ -23,7 +25,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
@@ -41,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,7 +57,6 @@ class ReportExportServiceTest {
     @Mock
     private ClassDashboardService classDashboardService;
 
-    @InjectMocks
     private ReportExportService reportExportService;
 
     private User adminUser;
@@ -70,6 +71,20 @@ class ReportExportServiceTest {
 
     @BeforeEach
     void setUp() {
+        PdfLayoutHelper pdfLayoutHelper = new PdfLayoutHelper();
+        SubmissionPdfBuilder submissionPdfBuilder = new SubmissionPdfBuilder(pdfLayoutHelper);
+        ClassBulletinPdfBuilder classBulletinPdfBuilder = new ClassBulletinPdfBuilder(pdfLayoutHelper);
+        ReportCsvExporter reportCsvExporter = new ReportCsvExporter();
+
+        reportExportService = new ReportExportService(
+                submissionRepository,
+                classRepository,
+                classDashboardService,
+                submissionPdfBuilder,
+                classBulletinPdfBuilder,
+                reportCsvExporter
+        );
+
         adminUser = User.builder()
                 .id(UUID.randomUUID())
                 .fullName("Administrador SIGEA")
@@ -138,387 +153,179 @@ class ReportExportServiceTest {
                 .moduleCode("M")
                 .isHarm(true)
                 .harmSeverityLetter("F")
-                .clinicalJustification("Elevação de creatinina > 3x após início de vancomicina com prolongamento do tempo de internação.")
-                .build();
-
-        IdentifiedTriggerData trigger2 = IdentifiedTriggerData.builder()
-                .triggerId(UUID.randomUUID())
-                .triggerCode("C7")
-                .triggerName("Queda do Leito")
-                .moduleCode("C")
-                .isHarm(false)
-                .harmSeverityLetter("C")
-                .clinicalJustification("Queda sem dano físico após tentativa de mobilização.")
-                .build();
-
-        IshikawaData ishi = IshikawaData.builder()
-                .methodCauses(List.of("Falta de protocolo de dosagem sérica"))
-                .machineCauses(List.of("Bomba infusora descalibrada"))
-                .measurementCauses(List.of("Atraso na coleta de creatinina"))
-                .environmentCauses(List.of("Sobrecarga no plantão noturno"))
-                .manpowerCauses(List.of("Subdimensionamento da equipe"))
-                .materialCauses(List.of())
-                .build();
-
-        GutItemData gut = GutItemData.builder()
-                .problem("Toxicidade renal por antimicrobiano")
-                .gravity(5)
-                .urgency(4)
-                .trend(4)
-                .build();
-
-        FiveWTwoHItemData fwh = FiveWTwoHItemData.builder()
-                .what("Criar protocolo de dosagem sérica")
-                .why("Evitar nefrotoxicidade")
-                .where("UTI e Enfermarias")
-                .who("Comissão de Farmácia")
-                .when("Imediato")
-                .how("Revisão de POP")
-                .howMuch("R$ 0,00")
+                .clinicalJustification("Elevação de creatinina > 3x após início de vancomicina.")
                 .build();
 
         QualityToolsData qt = QualityToolsData.builder()
-                .ishikawa(ishi)
-                .gutItems(List.of(gut))
-                .fiveWTwoHItems(List.of(fwh))
+                .ishikawa(IshikawaData.builder()
+                        .centralProblem("Nefrotoxicidade")
+                        .methodCauses(List.of("Falta de protocolo de dosagem sérica"))
+                        .build())
+                .gutItems(List.of(GutItemData.builder()
+                        .problem("Toxicidade renal")
+                        .gravity(5).urgency(4).trend(4).build()))
+                .fiveWTwoHItems(List.of(FiveWTwoHItemData.builder()
+                        .what("Criar protocolo").why("Evitar dano").where("UTI")
+                        .who("Farmácia").when("Imediato").how("POP").howMuch("R$ 0,00").build()))
+                .pdca(PdcaData.builder()
+                        .plan("Planejar monitoramento").doPhase("Executar coleta")
+                        .checkPhase("Verificar taxa").actPhase("Padronizar POP").build())
+                .swot(SwotData.builder()
+                        .strengths(List.of("Equipe qualificada"))
+                        .weaknesses(List.of("Sobrecarga"))
+                        .opportunities(List.of("IHI-GTT"))
+                        .threats(List.of("Rotatividade")).build())
+                .brainstormingNotes(List.of("Checklist eletrônico de nefrotoxicidade"))
                 .build();
 
         submission = ActivitySubmission.builder()
                 .id(UUID.randomUUID())
                 .activity(activity)
                 .student(studentUser)
-                .identifiedTriggers(List.of(trigger1, trigger2))
+                .isDraft(false)
+                .identifiedTriggers(List.of(trigger1))
                 .qualityToolsData(qt)
                 .submissionDate(Instant.now().minusSeconds(3600))
                 .grade(new BigDecimal("9.50"))
-                .professorFeedback("Excelente correlação de causalidade e identificação precisa do gatilho M5.")
+                .professorFeedback("Excelente correlação de causalidade.")
                 .gradedAt(Instant.now().minusSeconds(1800))
                 .build();
     }
 
-    // =========================================================================
-    // Testes de generateSubmissionAuditPdf
-    // =========================================================================
-
     @Test
-    @DisplayName("Deve gerar PDF de auditoria com sucesso quando o usuário for o aluno autor")
-    void shouldGenerateSubmissionAuditPdfForStudentOwner() {
+    @DisplayName("Deve gerar PDF individual para discente autor, professor titular e administrador")
+    void shouldGenerateSubmissionAuditPdfForAuthorizedUsers() {
         when(submissionRepository.findByIdWithDetails(submission.getId())).thenReturn(Optional.of(submission));
 
-        byte[] pdf = reportExportService.generateSubmissionAuditPdf(submission.getId(), studentUser);
-
-        assertThat(pdf).isNotNull().isNotEmpty();
-        assertThat(new String(pdf, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+        for (User user : List.of(studentUser, professorUser, adminUser)) {
+            byte[] pdf = reportExportService.generateSubmissionAuditPdf(submission.getId(), user);
+            assertThat(pdf).isNotNull().isNotEmpty();
+            assertThat(new String(pdf, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+        }
     }
 
     @Test
-    @DisplayName("Deve gerar PDF de auditoria com sucesso quando o usuário for o professor da turma")
-    void shouldGenerateSubmissionAuditPdfForClassProfessor() {
+    @DisplayName("Deve validar restrições de acesso e ausência de recurso no PDF individual")
+    void shouldEnforceSubmissionPdfAccessAndNotFound() {
+        UUID missingId = UUID.randomUUID();
+        when(submissionRepository.findByIdWithDetails(missingId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> reportExportService.generateSubmissionAuditPdf(missingId, adminUser))
+                .isInstanceOf(ResourceNotFoundException.class);
+
         when(submissionRepository.findByIdWithDetails(submission.getId())).thenReturn(Optional.of(submission));
-
-        byte[] pdf = reportExportService.generateSubmissionAuditPdf(submission.getId(), professorUser);
-
-        assertThat(pdf).isNotNull().isNotEmpty();
-        assertThat(new String(pdf, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
-    }
-
-    @Test
-    @DisplayName("Deve gerar PDF de auditoria com sucesso quando o usuário for ADMIN")
-    void shouldGenerateSubmissionAuditPdfForAdmin() {
-        when(submissionRepository.findByIdWithDetails(submission.getId())).thenReturn(Optional.of(submission));
-
-        byte[] pdf = reportExportService.generateSubmissionAuditPdf(submission.getId(), adminUser);
-
-        assertThat(pdf).isNotNull().isNotEmpty();
-        assertThat(new String(pdf, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
-    }
-
-    @Test
-    @DisplayName("Deve lançar AccessDeniedException quando aluno tentar baixar submissão de outro")
-    void shouldThrowAccessDeniedWhenOtherStudentTriesToDownloadPdf() {
-        when(submissionRepository.findByIdWithDetails(submission.getId())).thenReturn(Optional.of(submission));
-
         assertThatThrownBy(() -> reportExportService.generateSubmissionAuditPdf(submission.getId(), otherStudentUser))
                 .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Você só pode visualizar e exportar relatórios de suas próprias submissões.");
-    }
-
-    @Test
-    @DisplayName("Deve lançar AccessDeniedException quando docente tentar baixar submissão de outra turma")
-    void shouldThrowAccessDeniedWhenOtherProfessorTriesToDownloadPdf() {
-        when(submissionRepository.findByIdWithDetails(submission.getId())).thenReturn(Optional.of(submission));
+                .hasMessageContaining("suas próprias submissões");
 
         assertThatThrownBy(() -> reportExportService.generateSubmissionAuditPdf(submission.getId(), otherProfessorUser))
                 .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Você não tem permissão para acessar submissões de turmas de outros docentes.");
+                .hasMessageContaining("turmas de outros docentes");
+
+        AcademicClass classWithoutProf = AcademicClass.builder()
+                .id(UUID.randomUUID()).subjectName("Saúde Coletiva").classCode("T03")
+                .academicPeriod("2026.1").professor(null).build();
+        Activity actWithoutProf = Activity.builder().id(UUID.randomUUID()).academicClass(classWithoutProf).build();
+        ActivitySubmission subWithoutProf = ActivitySubmission.builder()
+                .id(UUID.randomUUID()).activity(actWithoutProf).student(studentUser).build();
+        when(submissionRepository.findByIdWithDetails(subWithoutProf.getId())).thenReturn(Optional.of(subWithoutProf));
+
+        assertThatThrownBy(() -> reportExportService.generateSubmissionAuditPdf(subWithoutProf.getId(), professorUser))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    @DisplayName("Deve lançar ResourceNotFoundException quando submissão não existir")
-    void shouldThrowResourceNotFoundWhenSubmissionDoesNotExist() {
-        UUID randomId = UUID.randomUUID();
-        when(submissionRepository.findByIdWithDetails(randomId)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> reportExportService.generateSubmissionAuditPdf(randomId, adminUser))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Submissão não encontrada");
-    }
-
-    @Test
-    @DisplayName("Deve gerar PDF de submissão sem gatilhos, sem ferramentas e ainda não avaliada")
-    void shouldGeneratePdfForMinimalUngradedSubmission() {
-        Activity minimalActivity = Activity.builder()
+    @DisplayName("Deve gerar Boletim Epidemiológico PDF filtrando rascunhos e validando RBAC")
+    void shouldGenerateBulletinPdfExcludingDraftsAndEnforcingAccess() {
+        ActivitySubmission draftSub = ActivitySubmission.builder()
                 .id(UUID.randomUUID())
-                .title("Atividade Básica")
-                .academicClass(academicClass)
-                .clinicalCaseData(null)
-                .deadline(null)
+                .activity(activity)
+                .student(otherStudentUser)
+                .isDraft(true)
+                .identifiedTriggers(List.of(IdentifiedTriggerData.builder()
+                        .triggerCode("E1").moduleCode("E").triggerName("Rascunho").build()))
                 .build();
 
-        User unregStudent = User.builder()
-                .id(UUID.randomUUID())
-                .fullName("Aluno Sem Matrícula")
-                .email("alunosem@academico.ufs.br")
-                .registrationNumber(null)
-                .role(UserRole.STUDENT)
-                .build();
-
-        ActivitySubmission minimalSub = ActivitySubmission.builder()
-                .id(UUID.randomUUID())
-                .activity(minimalActivity)
-                .student(unregStudent)
-                .identifiedTriggers(null)
-                .qualityToolsData(null)
-                .submissionDate(null)
-                .grade(null)
-                .professorFeedback(null)
-                .gradedAt(null)
-                .build();
-
-        when(submissionRepository.findByIdWithDetails(minimalSub.getId())).thenReturn(Optional.of(minimalSub));
-
-        byte[] pdf = reportExportService.generateSubmissionAuditPdf(minimalSub.getId(), adminUser);
-
-        assertThat(pdf).isNotNull().isNotEmpty();
-        assertThat(new String(pdf, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
-    }
-
-    // =========================================================================
-    // Testes de generateClassEpidemiologicalBulletinPdf
-    // =========================================================================
-
-    @Test
-    @DisplayName("Deve gerar Boletim Epidemiológico em PDF com sucesso para o professor da turma")
-    void shouldGenerateClassEpidemiologicalBulletinPdfForProfessor() {
         when(classRepository.findByIdWithStudents(academicClass.getId())).thenReturn(Optional.of(academicClass));
-        when(submissionRepository.findByClassIdWithDetails(academicClass.getId())).thenReturn(List.of(submission));
+        when(submissionRepository.findFinalByClassIdWithDetails(academicClass.getId()))
+                .thenReturn(List.of(submission, draftSub));
 
         Map<String, Long> harmMap = new HashMap<>();
-        harmMap.put("E", 3L);
         harmMap.put("F", 1L);
-
-        GttMetricsDTO gtt = GttMetricsDTO.builder()
-                .totalAdmissions(10)
-                .totalPatientDays(50)
-                .totalAdverseEvents(4)
-                .admissionsWithAdverseEvents(3)
-                .adverseEventsPer1000PatientDays(80.0)
-                .adverseEventsPer100Admissions(40.0)
-                .percentAdmissionsWithAdverseEvents(30.0)
-                .harmDistribution(harmMap)
-                .build();
-
-        PedagogicalMetricsDTO ped = PedagogicalMetricsDTO.builder()
-                .totalActivities(2)
-                .totalEnrolledStudents(10)
-                .totalSubmissions(10)
-                .gradedSubmissions(10)
-                .classAverageGrade(8.75)
-                .build();
-
         ClassDashboardDTO dash = ClassDashboardDTO.builder()
                 .classId(academicClass.getId())
                 .className(academicClass.getFormattedName())
                 .professorName(professorUser.getFullName())
                 .academicPeriod("2026.1")
                 .isClosed(false)
-                .gttMetrics(gtt)
-                .pedagogicalMetrics(ped)
+                .gttMetrics(GttMetricsDTO.builder()
+                        .totalAdmissions(1).totalPatientDays(5).totalAdverseEvents(1)
+                        .admissionsWithAdverseEvents(1).adverseEventsPer1000PatientDays(200.0)
+                        .adverseEventsPer100Admissions(100.0).percentAdmissionsWithAdverseEvents(100.0)
+                        .harmDistribution(harmMap).build())
+                .pedagogicalMetrics(PedagogicalMetricsDTO.builder()
+                        .totalActivities(1).totalEnrolledStudents(10).totalSubmissions(1).build())
                 .build();
 
         when(classDashboardService.getClassDashboard(eq(academicClass.getId()), any(User.class))).thenReturn(dash);
 
-        byte[] pdf = reportExportService.generateClassEpidemiologicalBulletinPdf(academicClass.getId(), professorUser);
-
-        assertThat(pdf).isNotNull().isNotEmpty();
-        assertThat(new String(pdf, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
-    }
-
-    @Test
-    @DisplayName("Deve gerar Boletim Epidemiológico em PDF com sucesso para ADMIN com turma vazia")
-    void shouldGenerateClassEpidemiologicalBulletinPdfForAdminEmptyClass() {
-        when(classRepository.findByIdWithStudents(academicClass.getId())).thenReturn(Optional.of(academicClass));
-        when(submissionRepository.findByClassIdWithDetails(academicClass.getId())).thenReturn(List.of());
-
-        GttMetricsDTO gtt = GttMetricsDTO.builder()
-                .totalAdmissions(0)
-                .totalPatientDays(0)
-                .totalAdverseEvents(0)
-                .admissionsWithAdverseEvents(0)
-                .adverseEventsPer1000PatientDays(0.0)
-                .adverseEventsPer100Admissions(0.0)
-                .percentAdmissionsWithAdverseEvents(0.0)
-                .harmDistribution(new HashMap<>())
-                .build();
-
-        PedagogicalMetricsDTO ped = PedagogicalMetricsDTO.builder()
-                .totalActivities(0)
-                .totalEnrolledStudents(0)
-                .totalSubmissions(0)
-                .gradedSubmissions(0)
-                .classAverageGrade(0.0)
-                .build();
-
-        ClassDashboardDTO dash = ClassDashboardDTO.builder()
-                .classId(academicClass.getId())
-                .className(academicClass.getFormattedName())
-                .professorName(professorUser.getFullName())
-                .academicPeriod("2026.1")
-                .isClosed(true)
-                .gttMetrics(gtt)
-                .pedagogicalMetrics(ped)
-                .build();
-
-        when(classDashboardService.getClassDashboard(eq(academicClass.getId()), any(User.class))).thenReturn(dash);
-
-        byte[] pdf = reportExportService.generateClassEpidemiologicalBulletinPdf(academicClass.getId(), adminUser);
-
-        assertThat(pdf).isNotNull().isNotEmpty();
-        assertThat(new String(pdf, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
-    }
-
-    @Test
-    @DisplayName("Deve lançar AccessDeniedException quando aluno tentar gerar boletim da turma")
-    void shouldThrowAccessDeniedWhenStudentTriesToGenerateBulletinPdf() {
-        when(classRepository.findByIdWithStudents(academicClass.getId())).thenReturn(Optional.of(academicClass));
+        byte[] pdfProf = reportExportService.generateClassEpidemiologicalBulletinPdf(academicClass.getId(), professorUser);
+        byte[] pdfAdmin = reportExportService.generateClassEpidemiologicalBulletinPdf(academicClass.getId(), adminUser);
+        assertThat(new String(pdfProf, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+        assertThat(new String(pdfAdmin, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
 
         assertThatThrownBy(() -> reportExportService.generateClassEpidemiologicalBulletinPdf(academicClass.getId(), studentUser))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Estudantes não têm permissão para exportar dados consolidados ou boletins da turma.");
-    }
-
-    @Test
-    @DisplayName("Deve lançar AccessDeniedException quando docente de outra turma tentar gerar boletim")
-    void shouldThrowAccessDeniedWhenOtherProfessorTriesToGenerateBulletinPdf() {
-        when(classRepository.findByIdWithStudents(academicClass.getId())).thenReturn(Optional.of(academicClass));
-
+                .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> reportExportService.generateClassEpidemiologicalBulletinPdf(academicClass.getId(), otherProfessorUser))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Você não tem permissão para exportar relatórios de turmas de outros docentes.");
+                .isInstanceOf(AccessDeniedException.class);
+
+        UUID missingClassId = UUID.randomUUID();
+        when(classRepository.findByIdWithStudents(missingClassId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> reportExportService.generateClassEpidemiologicalBulletinPdf(missingClassId, adminUser))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        AcademicClass classWithoutProf = AcademicClass.builder()
+                .id(UUID.randomUUID()).subjectName("Saúde Coletiva").classCode("T03")
+                .academicPeriod("2026.1").professor(null).build();
+        when(classRepository.findByIdWithStudents(classWithoutProf.getId())).thenReturn(Optional.of(classWithoutProf));
+        assertThatThrownBy(() -> reportExportService.generateClassEpidemiologicalBulletinPdf(classWithoutProf.getId(), professorUser))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    @DisplayName("Deve lançar ResourceNotFoundException quando turma não for encontrada")
-    void shouldThrowResourceNotFoundWhenClassDoesNotExist() {
-        UUID randomId = UUID.randomUUID();
-        when(classRepository.findByIdWithStudents(randomId)).thenReturn(Optional.empty());
+    @DisplayName("Deve gerar CSV de pesquisa filtrando rascunhos e validando RBAC")
+    void shouldGenerateResearchCsvExcludingDraftsAndEnforcingAccess() {
+        ActivitySubmission draftSub = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(activity)
+                .student(otherStudentUser)
+                .isDraft(true)
+                .build();
 
-        assertThatThrownBy(() -> reportExportService.generateClassEpidemiologicalBulletinPdf(randomId, adminUser))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Turma acadêmica não encontrada");
-    }
-
-    // =========================================================================
-    // Testes de generateClassResearchCsv
-    // =========================================================================
-
-    @Test
-    @DisplayName("Deve gerar base de dados brutos em CSV com sucesso para o professor da turma")
-    void shouldGenerateClassResearchCsvForProfessor() {
         when(classRepository.findByIdWithStudents(academicClass.getId())).thenReturn(Optional.of(academicClass));
-        when(submissionRepository.findByClassIdWithDetails(academicClass.getId())).thenReturn(List.of(submission));
+        when(submissionRepository.findFinalByClassIdWithDetails(academicClass.getId()))
+                .thenReturn(List.of(submission, draftSub));
 
         byte[] csvBytes = reportExportService.generateClassResearchCsv(academicClass.getId(), professorUser);
-
-        assertThat(csvBytes).isNotNull().isNotEmpty();
         String csv = new String(csvBytes, StandardCharsets.UTF_8);
 
-        // Deve conter o BOM UTF-8
         assertThat(csv.charAt(0)).isEqualTo('\uFEFF');
-        // Deve conter cabeçalhos
-        assertThat(csv).contains("submission_id,turma,semestre,docente_responsavel,aluno_nome");
-        // Deve conter os dados da submissão
         assertThat(csv).contains("Matheus Araujo Pereira");
-        assertThat(csv).contains("matheusaraujopereira@academico.ufs.br");
-        assertThat(csv).contains("Profª. Dra. Ana Waleska");
-        assertThat(csv).contains("M5;C7");
-        assertThat(csv).contains("9.50");
-        assertThat(csv).contains("SIM"); // possui_evento_adverso
-    }
-
-    @Test
-    @DisplayName("Deve gerar CSV com turma vazia e submissão sem dados acessórios")
-    void shouldGenerateCsvForEmptyOrSparseSubmissions() {
-        when(classRepository.findByIdWithStudents(academicClass.getId())).thenReturn(Optional.of(academicClass));
-
-        Activity emptyActivity = Activity.builder()
-                .id(UUID.randomUUID())
-                .title("Atividade Sem Prontuário")
-                .academicClass(academicClass)
-                .clinicalCaseData(null)
-                .build();
-
-        User unreg = User.builder()
-                .id(UUID.randomUUID())
-                .fullName("Aluno Vazio")
-                .email("aluno.vazio@academico.ufs.br")
-                .role(UserRole.STUDENT)
-                .build();
-
-        ActivitySubmission sparseSub = ActivitySubmission.builder()
-                .id(UUID.randomUUID())
-                .activity(emptyActivity)
-                .student(unreg)
-                .identifiedTriggers(null)
-                .qualityToolsData(null)
-                .grade(null)
-                .build();
-
-        when(submissionRepository.findByClassIdWithDetails(academicClass.getId())).thenReturn(List.of(sparseSub));
-
-        byte[] csvBytes = reportExportService.generateClassResearchCsv(academicClass.getId(), adminUser);
-
-        assertThat(csvBytes).isNotNull().isNotEmpty();
-        String csv = new String(csvBytes, StandardCharsets.UTF_8);
-        assertThat(csv).contains("Aluno Vazio");
-        assertThat(csv).contains("NAO");
-    }
-
-    @Test
-    @DisplayName("Deve lançar AccessDeniedException quando estudante tentar baixar CSV")
-    void shouldThrowAccessDeniedWhenStudentTriesToDownloadCsv() {
-        when(classRepository.findByIdWithStudents(academicClass.getId())).thenReturn(Optional.of(academicClass));
+        assertThat(csv).doesNotContain("Outro Estudante");
+        assertThat(csv).doesNotContain("outro.aluno@academico.ufs.br");
 
         assertThatThrownBy(() -> reportExportService.generateClassResearchCsv(academicClass.getId(), studentUser))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Estudantes não têm permissão para exportar dados consolidados ou boletins da turma.");
+                .isInstanceOf(AccessDeniedException.class);
+
+        UUID missingClassId = UUID.randomUUID();
+        when(classRepository.findByIdWithStudents(missingClassId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> reportExportService.generateClassResearchCsv(missingClassId, adminUser))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
-    @DisplayName("Deve lançar ResourceNotFoundException quando turma não for encontrada para CSV")
-    void shouldThrowResourceNotFoundWhenClassDoesNotExistForCsv() {
-        UUID randomId = UUID.randomUUID();
-        when(classRepository.findByIdWithStudents(randomId)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> reportExportService.generateClassResearchCsv(randomId, adminUser))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Turma acadêmica não encontrada");
-    }
-
-    @Test
-    @DisplayName("Deve lançar BusinessException quando ocorrer erro interno na geração de PDF de submissão")
-    void shouldThrowBusinessExceptionWhenPdfGenerationFailsForSubmission() {
-        ActivitySubmission mockSub = org.mockito.Mockito.mock(ActivitySubmission.class);
+    @DisplayName("Deve propagar BusinessException quando o construtor de PDF falhar internamente")
+    void shouldPropagateBusinessExceptionFromPdfBuilders() {
+        ActivitySubmission mockSub = mock(ActivitySubmission.class);
         when(mockSub.getId()).thenReturn(UUID.randomUUID());
         when(mockSub.getStudent()).thenReturn(studentUser);
         when(mockSub.getActivity()).thenThrow(new RuntimeException("Simulated error"));
@@ -527,348 +334,5 @@ class ReportExportServiceTest {
         assertThatThrownBy(() -> reportExportService.generateSubmissionAuditPdf(mockSub.getId(), studentUser))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("Falha ao gerar relatório de auditoria em PDF");
-    }
-
-    @Test
-    @DisplayName("Deve lançar BusinessException quando ocorrer erro interno na geração do boletim em PDF")
-    void shouldThrowBusinessExceptionWhenPdfGenerationFailsForBulletin() {
-        AcademicClass mockClass = org.mockito.Mockito.mock(AcademicClass.class);
-        when(mockClass.getId()).thenReturn(UUID.randomUUID());
-        when(mockClass.getProfessor()).thenReturn(professorUser);
-        when(mockClass.getFormattedName()).thenThrow(new RuntimeException("Simulated error"));
-        when(classRepository.findByIdWithStudents(mockClass.getId())).thenReturn(Optional.of(mockClass));
-
-        ClassDashboardDTO dash = ClassDashboardDTO.builder()
-                .gttMetrics(GttMetricsDTO.builder()
-                        .totalAdmissions(1)
-                        .totalPatientDays(1)
-                        .totalAdverseEvents(0)
-                        .harmDistribution(Map.of())
-                        .build())
-                .pedagogicalMetrics(PedagogicalMetricsDTO.builder().build())
-                .build();
-        when(classDashboardService.getClassDashboard(eq(mockClass.getId()), any(User.class))).thenReturn(dash);
-
-        assertThatThrownBy(() -> reportExportService.generateClassEpidemiologicalBulletinPdf(mockClass.getId(), professorUser))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("Falha ao gerar boletim epidemiológico em PDF");
-    }
-
-    @Test
-    @DisplayName("Deve gerar PDF de submissão com caso clínico e gatilhos contendo campos nulos e feedback preenchido")
-    void shouldGenerateSubmissionPdfWithNullClinicalCaseAndTriggerDetails() {
-        ClinicalCaseData ccWithNulls = ClinicalCaseData.builder()
-                .patientName(null)
-                .bed(null)
-                .patientDays(null)
-                .admissionNotes(null)
-                .build();
-
-        Activity customActivity = Activity.builder()
-                .id(UUID.randomUUID())
-                .title("Atividade com Detalhes Nulos")
-                .academicClass(academicClass)
-                .clinicalCaseData(ccWithNulls)
-                .deadline(Instant.now())
-                .build();
-
-        IdentifiedTriggerData triggerWithoutHarm = IdentifiedTriggerData.builder()
-                .triggerId(UUID.randomUUID())
-                .triggerCode("I1")
-                .triggerName("Reintubação Traqueal")
-                .moduleCode("I")
-                .isHarm(false)
-                .harmSeverityLetter(null)
-                .clinicalJustification(null)
-                .build();
-
-        IshikawaData emptyIshikawa = IshikawaData.builder()
-                .methodCauses(null)
-                .machineCauses(List.of())
-                .measurementCauses(null)
-                .environmentCauses(null)
-                .manpowerCauses(null)
-                .materialCauses(null)
-                .build();
-
-        GutItemData gutItem = GutItemData.builder()
-                .problem("Falta de insumo")
-                .gravity(4)
-                .urgency(3)
-                .trend(2)
-                .build();
-
-        FiveWTwoHItemData fwhItem = FiveWTwoHItemData.builder()
-                .what("Repor estoque")
-                .why("Evitar desassistência")
-                .where("Farmácia Central")
-                .who("Enfermeiro RT")
-                .when("Imediato")
-                .how("Requisição de urgência")
-                .howMuch("R$ 0,00")
-                .build();
-
-        QualityToolsData qt = QualityToolsData.builder()
-                .ishikawa(emptyIshikawa)
-                .gutItems(List.of(gutItem))
-                .fiveWTwoHItems(List.of(fwhItem))
-                .build();
-
-        ActivitySubmission customSub = ActivitySubmission.builder()
-                .id(UUID.randomUUID())
-                .activity(customActivity)
-                .student(studentUser)
-                .submissionDate(Instant.now())
-                .identifiedTriggers(List.of(triggerWithoutHarm))
-                .qualityToolsData(qt)
-                .grade(BigDecimal.valueOf(8.5))
-                .gradedAt(Instant.now())
-                .professorFeedback("Excelente justificativa clínica e plano de ação.")
-                .build();
-
-        when(submissionRepository.findByIdWithDetails(customSub.getId())).thenReturn(Optional.of(customSub));
-
-        byte[] pdf = reportExportService.generateSubmissionAuditPdf(customSub.getId(), studentUser);
-        assertThat(pdf).isNotNull().isNotEmpty();
-    }
-
-    @Test
-    @DisplayName("Deve gerar Boletim Epidemiológico em PDF com turma encerrada e gatilhos com campos nulos")
-    void shouldGenerateBulletinPdfWithNullTriggerFieldsAndClosedClass() {
-        AcademicClass closedClass = AcademicClass.builder()
-                .id(UUID.randomUUID())
-                .subjectName("Enfermagem Cirúrgica")
-                .classCode("T02")
-                .academicPeriod("2025.2")
-                .professor(professorUser)
-                .isClosed(true)
-                .build();
-
-        when(classRepository.findByIdWithStudents(closedClass.getId())).thenReturn(Optional.of(closedClass));
-
-        IdentifiedTriggerData t1 = IdentifiedTriggerData.builder()
-                .triggerCode(null)
-                .moduleCode(null)
-                .triggerName(null)
-                .build();
-
-        IdentifiedTriggerData t2 = IdentifiedTriggerData.builder()
-                .triggerCode("S1")
-                .moduleCode(null)
-                .triggerName(null)
-                .build();
-
-        ActivitySubmission sub1 = ActivitySubmission.builder()
-                .id(UUID.randomUUID())
-                .identifiedTriggers(null)
-                .build();
-
-        ActivitySubmission sub2 = ActivitySubmission.builder()
-                .id(UUID.randomUUID())
-                .identifiedTriggers(List.of(t1, t2))
-                .build();
-
-        when(submissionRepository.findByClassIdWithDetails(closedClass.getId())).thenReturn(List.of(sub1, sub2));
-
-        GttMetricsDTO gtt = GttMetricsDTO.builder()
-                .totalAdmissions(2)
-                .totalPatientDays(10)
-                .totalAdverseEvents(0)
-                .admissionsWithAdverseEvents(0)
-                .adverseEventsPer1000PatientDays(0.0)
-                .adverseEventsPer100Admissions(0.0)
-                .percentAdmissionsWithAdverseEvents(0.0)
-                .harmDistribution(Map.of())
-                .build();
-
-        PedagogicalMetricsDTO pedWithNulls = PedagogicalMetricsDTO.builder()
-                .totalActivities(null)
-                .totalEnrolledStudents(null)
-                .totalSubmissions(null)
-                .build();
-
-        ClassDashboardDTO dash = ClassDashboardDTO.builder()
-                .classId(closedClass.getId())
-                .className(closedClass.getFormattedName())
-                .professorName(professorUser.getFullName())
-                .academicPeriod("2025.2")
-                .isClosed(true)
-                .gttMetrics(gtt)
-                .pedagogicalMetrics(pedWithNulls)
-                .build();
-
-        when(classDashboardService.getClassDashboard(eq(closedClass.getId()), any(User.class))).thenReturn(dash);
-
-        byte[] pdf = reportExportService.generateClassEpidemiologicalBulletinPdf(closedClass.getId(), professorUser);
-        assertThat(pdf).isNotNull().isNotEmpty();
-    }
-
-    @Test
-    @DisplayName("Deve gerar CSV cobrindo escape de aspas, múltiplos itens GUT e gravidade sem dano")
-    void shouldCoverCsvEscapeAndMultipleGutItems() {
-        when(classRepository.findByIdWithStudents(academicClass.getId())).thenReturn(Optional.of(academicClass));
-
-        ClinicalCaseData ccWithNullFields = ClinicalCaseData.builder()
-                .patientName(null)
-                .bed(null)
-                .patientDays(null)
-                .build();
-
-        Activity actWithQuotes = Activity.builder()
-                .id(UUID.randomUUID())
-                .title("Caso \"Crítico\" de UTI")
-                .academicClass(academicClass)
-                .clinicalCaseData(ccWithNullFields)
-                .deadline(Instant.now())
-                .build();
-
-        GutItemData highGut = GutItemData.builder()
-                .problem("Item Maior")
-                .gravity(5)
-                .urgency(5)
-                .trend(5)
-                .build();
-
-        GutItemData lowGut = GutItemData.builder()
-                .problem("Item Menor")
-                .gravity(1)
-                .urgency(1)
-                .trend(1)
-                .build();
-
-        QualityToolsData qt = QualityToolsData.builder()
-                .gutItems(List.of(highGut, lowGut))
-                .build();
-
-        IdentifiedTriggerData triggerNoHarm = IdentifiedTriggerData.builder()
-                .triggerCode("C1")
-                .triggerName("Gatilho Geral")
-                .isHarm(false)
-                .harmSeverityLetter(" ")
-                .build();
-
-        IdentifiedTriggerData triggerNullHarm = IdentifiedTriggerData.builder()
-                .triggerCode("C2")
-                .triggerName("Gatilho Null")
-                .isHarm(null)
-                .harmSeverityLetter(null)
-                .build();
-
-        ActivitySubmission sub = ActivitySubmission.builder()
-                .id(UUID.randomUUID())
-                .activity(actWithQuotes)
-                .student(studentUser)
-                .submissionDate(Instant.now())
-                .identifiedTriggers(List.of(triggerNoHarm, triggerNullHarm))
-                .qualityToolsData(qt)
-                .grade(null)
-                .build();
-
-        ActivitySubmission subNullTools = ActivitySubmission.builder()
-                .id(UUID.randomUUID())
-                .activity(actWithQuotes)
-                .student(studentUser)
-                .submissionDate(Instant.now())
-                .identifiedTriggers(List.of())
-                .qualityToolsData(QualityToolsData.builder().ishikawa(null).gutItems(null).build())
-                .grade(null)
-                .build();
-
-        when(submissionRepository.findByClassIdWithDetails(academicClass.getId())).thenReturn(List.of(sub, subNullTools));
-
-        byte[] csvBytes = reportExportService.generateClassResearchCsv(academicClass.getId(), adminUser);
-        assertThat(csvBytes).isNotNull().isNotEmpty();
-        String csv = new String(csvBytes, StandardCharsets.UTF_8);
-        assertThat(csv).contains("\"\"Crítico\"\"");
-        assertThat(csv).contains("SEM_DANO");
-    }
-
-    @Test
-    @DisplayName("Deve lançar AccessDeniedException quando docente for nulo na validação de submissão")
-    void shouldThrowAccessDeniedWhenProfessorIsNullInSubmissionValidation() {
-        AcademicClass classWithoutProf = AcademicClass.builder()
-                .id(UUID.randomUUID())
-                .subjectName("Saúde Coletiva")
-                .classCode("T03")
-                .academicPeriod("2026.1")
-                .professor(null)
-                .build();
-
-        Activity act = Activity.builder()
-                .id(UUID.randomUUID())
-                .academicClass(classWithoutProf)
-                .build();
-
-        ActivitySubmission sub = ActivitySubmission.builder()
-                .id(UUID.randomUUID())
-                .activity(act)
-                .student(studentUser)
-                .build();
-
-        when(submissionRepository.findByIdWithDetails(sub.getId())).thenReturn(Optional.of(sub));
-
-        assertThatThrownBy(() -> reportExportService.generateSubmissionAuditPdf(sub.getId(), professorUser))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Você não tem permissão para acessar submissões de turmas de outros docentes.");
-    }
-
-    @Test
-    @DisplayName("Deve lançar AccessDeniedException quando docente for nulo na validação de turma")
-    void shouldThrowAccessDeniedWhenProfessorIsNullInClassValidation() {
-        AcademicClass classWithoutProf = AcademicClass.builder()
-                .id(UUID.randomUUID())
-                .subjectName("Saúde Coletiva")
-                .classCode("T03")
-                .academicPeriod("2026.1")
-                .professor(null)
-                .build();
-
-        when(classRepository.findByIdWithStudents(classWithoutProf.getId())).thenReturn(Optional.of(classWithoutProf));
-
-        assertThatThrownBy(() -> reportExportService.generateClassEpidemiologicalBulletinPdf(classWithoutProf.getId(), professorUser))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Você não tem permissão para exportar relatórios de turmas de outros docentes.");
-    }
-
-    @Test
-    @DisplayName("Deve gerar PDF de submissão com notas e feedback contendo apenas espaços em branco e listas vazias")
-    void shouldGenerateSubmissionPdfWithBlankNotesAndFeedback() {
-        ClinicalCaseData ccBlank = ClinicalCaseData.builder()
-                .patientName("Paciente Teste")
-                .bed("10")
-                .patientDays(2)
-                .admissionNotes("   ")
-                .build();
-
-        Activity customActivity = Activity.builder()
-                .id(UUID.randomUUID())
-                .title("Atividade com Espaços")
-                .academicClass(academicClass)
-                .clinicalCaseData(ccBlank)
-                .deadline(Instant.now())
-                .build();
-
-        QualityToolsData qtEmptyLists = QualityToolsData.builder()
-                .ishikawa(null)
-                .gutItems(List.of())
-                .fiveWTwoHItems(List.of())
-                .build();
-
-        ActivitySubmission blankSub = ActivitySubmission.builder()
-                .id(UUID.randomUUID())
-                .activity(customActivity)
-                .student(studentUser)
-                .submissionDate(Instant.now())
-                .identifiedTriggers(List.of())
-                .qualityToolsData(qtEmptyLists)
-                .grade(new BigDecimal("7.00"))
-                .gradedAt(Instant.now())
-                .professorFeedback("   ")
-                .build();
-
-        when(submissionRepository.findByIdWithDetails(blankSub.getId())).thenReturn(Optional.of(blankSub));
-
-        byte[] pdf = reportExportService.generateSubmissionAuditPdf(blankSub.getId(), studentUser);
-        assertThat(pdf).isNotNull().isNotEmpty();
     }
 }

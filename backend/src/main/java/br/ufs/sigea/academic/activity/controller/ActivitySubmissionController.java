@@ -8,6 +8,7 @@ import br.ufs.sigea.common.dto.ApiResponse;
 import br.ufs.sigea.common.dto.PageResponse;
 import br.ufs.sigea.user.domain.User;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -46,7 +47,14 @@ public class ActivitySubmissionController {
      */
     @PostMapping("/activities/{activityId}/submissions")
     @PreAuthorize("hasRole('STUDENT')")
-    @Operation(summary = "Enviar resolução da atividade (Estudante)", description = "Grava gatilhos identificados e ferramentas da qualidade da atividade.")
+    @Operation(summary = "Enviar resolução da atividade (Estudante)", description = "Grava gatilhos identificados e ferramentas da qualidade da atividade com controle de concorrência otimista.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Resolução ou rascunho salvo com sucesso"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Dados inválidos ou violação de regra de negócio"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acesso restrito ao perfil STUDENT"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Atividade não encontrada"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflito de concorrência otimista ou criação simultânea de rascunho")
+    })
     public ResponseEntity<ApiResponse<SubmissionResponseDTO>> submitActivity(
             @PathVariable UUID activityId,
             @Valid @RequestBody SubmissionCreateDTO dto,

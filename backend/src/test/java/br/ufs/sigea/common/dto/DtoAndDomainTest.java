@@ -5,6 +5,7 @@ import br.ufs.sigea.auth.dto.FirstLoginChangePasswordDTO;
 import br.ufs.sigea.auth.dto.LoginRequestDTO;
 import br.ufs.sigea.auth.dto.LoginResponseDTO;
 import br.ufs.sigea.common.exception.BusinessException;
+import br.ufs.sigea.common.exception.ConflictException;
 import br.ufs.sigea.user.domain.User;
 import br.ufs.sigea.user.domain.UserRole;
 import br.ufs.sigea.user.dto.UserCreateDTO;
@@ -200,5 +201,12 @@ class DtoAndDomainTest {
 
         BusinessException be = new BusinessException("msg", new RuntimeException());
         assertEquals("msg", be.getMessage());
+
+        ConflictException ce1 = new ConflictException("conflito");
+        assertEquals("conflito", ce1.getMessage());
+
+        ConflictException ce2 = new ConflictException("conflito com causa", new RuntimeException("raiz"));
+        assertEquals("conflito com causa", ce2.getMessage());
+        assertNotNull(ce2.getCause());
     }
 }

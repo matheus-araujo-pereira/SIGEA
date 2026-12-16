@@ -51,7 +51,10 @@ public class ClassDashboardService {
         validateAccess(academicClass, currentUser);
 
         List<Activity> activities = activityRepository.findByAcademicClassId(classId);
-        List<ActivitySubmission> submissions = submissionRepository.findByClassIdWithDetails(classId);
+        List<ActivitySubmission> submissions = submissionRepository.findFinalByClassIdWithDetails(classId)
+                .stream()
+                .filter(sub -> !Boolean.TRUE.equals(sub.getIsDraft()))
+                .toList();
 
         GttMetricsDTO gttMetrics = calculateGttMetrics(submissions);
         PedagogicalMetricsDTO pedagogicalMetrics = calculatePedagogicalMetrics(academicClass, activities, submissions);

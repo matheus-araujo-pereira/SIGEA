@@ -121,7 +121,7 @@ class ClassDashboardServiceTest {
         sampleClass.setStudents(null);
         when(classRepository.findByIdWithStudents(classId)).thenReturn(Optional.of(sampleClass));
         when(activityRepository.findByAcademicClassId(classId)).thenReturn(Collections.emptyList());
-        when(submissionRepository.findByClassIdWithDetails(classId)).thenReturn(Collections.emptyList());
+        when(submissionRepository.findFinalByClassIdWithDetails(classId)).thenReturn(Collections.emptyList());
 
         ClassDashboardDTO dashboard = dashboardService.getClassDashboard(classId, professor);
 
@@ -225,7 +225,7 @@ class ClassDashboardServiceTest {
 
         when(classRepository.findByIdWithStudents(classId)).thenReturn(Optional.of(sampleClass));
         when(activityRepository.findByAcademicClassId(classId)).thenReturn(List.of(act1, act2, act3));
-        when(submissionRepository.findByClassIdWithDetails(classId)).thenReturn(List.of(sub1, sub2, sub3));
+        when(submissionRepository.findFinalByClassIdWithDetails(classId)).thenReturn(List.of(sub1, sub2, sub3));
 
         ClassDashboardDTO dashboard = dashboardService.getClassDashboard(classId, admin);
 
@@ -260,5 +260,72 @@ class ClassDashboardServiceTest {
         assertThat(dashboard.getPedagogicalMetrics().getTopIdentifiedTriggers()).isNotEmpty();
         assertThat(dashboard.getPedagogicalMetrics().getTopIdentifiedTriggers().get(0).getTriggerCode()).isEqualTo("C1");
         assertThat(dashboard.getPedagogicalMetrics().getTopIdentifiedTriggers().get(0).getCount()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Deve excluir rascunhos (isDraft = true) de todas as métricas IHI-GTT e pedagógicas")
+    void shouldExcludeDraftSubmissionsFromAllMetrics() {
+        User student1 = User.builder().id(UUID.randomUUID()).fullName("Aluno 1").build();
+        User student2 = User.builder().id(UUID.randomUUID()).fullName("Aluno 2").build();
+        sampleClass.setStudents(new HashSet<>(Set.of(student1, student2)));
+
+        Activity act = Activity.builder()
+                .id(UUID.randomUUID())
+                .academicClass(sampleClass)
+                .clinicalCaseData(ClinicalCaseData.builder().patientDays(10).build())
+                .build();
+
+        ActivitySubmission finalSub = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(act)
+                .student(student1)
+                .isDraft(false)
+                .identifiedTriggers(List.of(IdentifiedTriggerData.builder()
+                        .triggerCode("C1")
+                        .triggerName("Transfusão")
+                        .isHarm(true)
+                        .harmSeverityLetter("E")
+                        .build()))
+                .grade(new BigDecimal("8.00"))
+                .submissionDate(Instant.now())
+                .build();
+
+        ActivitySubmission draftSub = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(act)
+                .student(student2)
+                .isDraft(true)
+                .identifiedTriggers(List.of(IdentifiedTriggerData.builder()
+                        .triggerCode("M9")
+                        .triggerName("Naloxona")
+                        .isHarm(true)
+                        .harmSeverityLetter("I")
+                        .build()))
+                .grade(new BigDecimal("2.00"))
+                .submissionDate(Instant.now())
+                .build();
+
+        when(classRepository.findByIdWithStudents(classId)).thenReturn(Optional.of(sampleClass));
+        when(activityRepository.findByAcademicClassId(classId)).thenReturn(List.of(act));
+        when(submissionRepository.findFinalByClassIdWithDetails(classId)).thenReturn(List.of(finalSub, draftSub));
+
+        ClassDashboardDTO dashboard = dashboardService.getClassDashboard(classId, professor);
+
+        assertThat(dashboard.getGttMetrics().getTotalAdmissions()).isEqualTo(1);
+        assertThat(dashboard.getGttMetrics().getTotalPatientDays()).isEqualTo(10);
+        assertThat(dashboard.getGttMetrics().getTotalAdverseEvents()).isEqualTo(1);
+        assertThat(dashboard.getGttMetrics().getAdmissionsWithAdverseEvents()).isEqualTo(1);
+        assertThat(dashboard.getGttMetrics().getAdverseEventsPer1000PatientDays()).isEqualTo(100.0);
+        assertThat(dashboard.getGttMetrics().getAdverseEventsPer100Admissions()).isEqualTo(100.0);
+        assertThat(dashboard.getGttMetrics().getPercentAdmissionsWithAdverseEvents()).isEqualTo(100.0);
+        assertThat(dashboard.getGttMetrics().getHarmDistribution().get("E")).isEqualTo(1L);
+        assertThat(dashboard.getGttMetrics().getHarmDistribution().get("I")).isEqualTo(0L);
+
+        assertThat(dashboard.getPedagogicalMetrics().getTotalSubmissions()).isEqualTo(1);
+        assertThat(dashboard.getPedagogicalMetrics().getGradedSubmissions()).isEqualTo(1);
+        assertThat(dashboard.getPedagogicalMetrics().getPendingGradingSubmissions()).isEqualTo(0);
+        assertThat(dashboard.getPedagogicalMetrics().getClassAverageGrade()).isEqualTo(8.0);
+        assertThat(dashboard.getPedagogicalMetrics().getTopIdentifiedTriggers()).hasSize(1);
+        assertThat(dashboard.getPedagogicalMetrics().getTopIdentifiedTriggers().get(0).getTriggerCode()).isEqualTo("C1");
     }
 }
