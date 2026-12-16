@@ -46,14 +46,14 @@ public class ClassBulletinPdfBuilder {
      */
     public byte[] build(AcademicClass academicClass, ClassDashboardDTO dashboard, List<ActivitySubmission> submissions) {
         GttMetricsDTO gtt = dashboard.getGttMetrics();
-        List<ActivitySubmission> finalSubmissions = submissions.stream()
-                .filter(s -> !Boolean.TRUE.equals(s.getIsDraft()))
-                .toList();
 
         Map<String, Long> modDist = initializeModuleDistribution();
         Map<String, TriggerOccurrence> triggerMap = new HashMap<>();
 
-        for (ActivitySubmission s : finalSubmissions) {
+        for (ActivitySubmission s : submissions) {
+            if (Boolean.TRUE.equals(s.getIsDraft())) {
+                continue;
+            }
             if (s.getIdentifiedTriggers() != null) {
                 for (IdentifiedTriggerData t : s.getIdentifiedTriggers()) {
                     if (t.getModuleCode() != null) {

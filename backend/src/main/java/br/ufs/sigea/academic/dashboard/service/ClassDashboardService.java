@@ -1,6 +1,5 @@
 package br.ufs.sigea.academic.dashboard.service;
 
-import br.ufs.sigea.academic.activity.domain.Activity;
 import br.ufs.sigea.academic.activity.domain.ActivitySubmission;
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
 import br.ufs.sigea.academic.activity.repository.ActivityRepository;
@@ -42,6 +41,10 @@ public class ClassDashboardService {
 
     /**
      * Calcula deterministicamente as métricas oficiais do Global Trigger Tool e pedagógicas da turma.
+     *
+     * @param classId     Identificador da turma acadêmica
+     * @param currentUser Usuário autenticado solicitante
+     * @return DTO consolidado com indicadores IHI-GTT e pedagógicos
      */
     @Transactional(readOnly = true)
     public ClassDashboardDTO getClassDashboard(UUID classId, User currentUser) {
@@ -50,14 +53,27 @@ public class ClassDashboardService {
 
         validateAccess(academicClass, currentUser);
 
-        List<Activity> activities = activityRepository.findByAcademicClassId(classId);
-        List<ActivitySubmission> submissions = submissionRepository.findFinalByClassIdWithDetails(classId)
-                .stream()
+        List<ActivitySubmission> submissions = submissionRepository.findFinalByClassIdWithDetails(classId);
+        return buildClassDashboard(academicClass, submissions);
+    }
+
+    /**
+     * Consolida as métricas IHI-GTT e pedagógicas reutilizando a turma e as submissões já
+     * carregadas em memória, evitando consultas duplicadas entre o painel e a exportação de relatórios.
+     *
+     * @param academicClass Turma acadêmica previamente carregada com docente e discentes
+     * @param submissions   Lista de submissões da turma (rascunhos são filtrados defensivamente)
+     * @return DTO consolidado do painel da turma
+     */
+    @Transactional(readOnly = true)
+    public ClassDashboardDTO buildClassDashboard(AcademicClass academicClass, List<ActivitySubmission> submissions) {
+        long totalActivities = activityRepository.countByAcademicClassId(academicClass.getId());
+        List<ActivitySubmission> finalSubmissions = submissions.stream()
                 .filter(sub -> !Boolean.TRUE.equals(sub.getIsDraft()))
                 .toList();
 
-        GttMetricsDTO gttMetrics = calculateGttMetrics(submissions);
-        PedagogicalMetricsDTO pedagogicalMetrics = calculatePedagogicalMetrics(academicClass, activities, submissions);
+        GttMetricsDTO gttMetrics = calculateGttMetrics(finalSubmissions);
+        PedagogicalMetricsDTO pedagogicalMetrics = calculatePedagogicalMetrics(academicClass, totalActivities, finalSubmissions);
 
         return ClassDashboardDTO.builder()
                 .classId(academicClass.getId())
@@ -153,7 +169,7 @@ public class ClassDashboardService {
 
     private PedagogicalMetricsDTO calculatePedagogicalMetrics(
             AcademicClass academicClass,
-            List<Activity> activities,
+            long totalActivities,
             List<ActivitySubmission> submissions
     ) {
         int totalStudents = (academicClass.getStudents() != null) ? academicClass.getStudents().size() : 0;
@@ -206,7 +222,7 @@ public class ClassDashboardService {
         return PedagogicalMetricsDTO.builder()
                 .classAverageGrade(averageGrade)
                 .totalEnrolledStudents(totalStudents)
-                .totalActivities(activities.size())
+                .totalActivities((int) totalActivities)
                 .totalSubmissions(totalSubmissions)
                 .gradedSubmissions(gradedCount)
                 .pendingGradingSubmissions(pendingGrading)

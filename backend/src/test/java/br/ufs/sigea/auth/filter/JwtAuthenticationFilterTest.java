@@ -1,9 +1,11 @@
 package br.ufs.sigea.auth.filter;
 
+import br.ufs.sigea.auth.service.AuthUserCacheService;
 import br.ufs.sigea.auth.service.JwtTokenService;
 import br.ufs.sigea.user.domain.User;
 import br.ufs.sigea.user.domain.UserRole;
-import br.ufs.sigea.user.repository.UserRepository;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.AfterEach;
@@ -27,7 +29,10 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,7 +42,7 @@ class JwtAuthenticationFilterTest {
     private JwtTokenService jwtTokenService;
 
     @Mock
-    private UserRepository userRepository;
+    private AuthUserCacheService authUserCacheService;
 
     @Mock
     private FilterChain filterChain;
@@ -66,41 +71,44 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("Deve autenticar com sucesso quando token Bearer válido é fornecido")
+    @DisplayName("Deve autenticar com sucesso realizando parsing único do token Bearer válido")
     void shouldAuthenticateWhenValidBearerTokenProvided() throws ServletException, IOException {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer valid.token.here");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        when(jwtTokenService.validateToken("valid.token.here")).thenReturn(true);
-        when(jwtTokenService.extractEmail("valid.token.here")).thenReturn("teste@academico.ufs.br");
-        when(userRepository.findByEmailIgnoreCase("teste@academico.ufs.br")).thenReturn(Optional.of(activeUser));
+        Claims claims = Jwts.claims().subject("teste@academico.ufs.br").build();
+        when(jwtTokenService.parseValidClaims("valid.token.here")).thenReturn(Optional.of(claims));
+        when(authUserCacheService.findByEmail("teste@academico.ufs.br")).thenReturn(Optional.of(activeUser));
 
         filter.doFilterInternal(request, response, filterChain);
 
         assertNotNull(SecurityContextHolder.getContext().getAuthentication());
         assertEquals(activeUser, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+        verify(jwtTokenService, times(1)).parseValidClaims("valid.token.here");
+        verifyNoMoreInteractions(jwtTokenService);
         verify(filterChain).doFilter(request, response);
     }
 
     @Test
-    @DisplayName("Deve ignorar quando email extraído for nulo")
+    @DisplayName("Deve ignorar quando email (subject) extraído for nulo")
     void shouldIgnoreWhenExtractedEmailIsNull() throws ServletException, IOException {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer valid.token.here");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        when(jwtTokenService.validateToken("valid.token.here")).thenReturn(true);
-        when(jwtTokenService.extractEmail("valid.token.here")).thenReturn(null);
+        Claims claimsWithoutSubject = Jwts.claims().build();
+        when(jwtTokenService.parseValidClaims("valid.token.here")).thenReturn(Optional.of(claimsWithoutSubject));
 
         filter.doFilterInternal(request, response, filterChain);
 
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(authUserCacheService);
         verify(filterChain).doFilter(request, response);
     }
 
     @Test
-    @DisplayName("Deve ignorar quando já houver autenticação presente no SecurityContext")
+    @DisplayName("Deve ignorar sem realizar parsing quando já houver autenticação presente no SecurityContext")
     void shouldIgnoreWhenAuthenticationAlreadyPresentInContext() throws ServletException, IOException {
         UsernamePasswordAuthenticationToken existingAuth =
                 new UsernamePasswordAuthenticationToken("alreadyAuth", null, Collections.emptyList());
@@ -110,12 +118,10 @@ class JwtAuthenticationFilterTest {
         request.addHeader("Authorization", "Bearer valid.token.here");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        when(jwtTokenService.validateToken("valid.token.here")).thenReturn(true);
-        when(jwtTokenService.extractEmail("valid.token.here")).thenReturn("teste@academico.ufs.br");
-
         filter.doFilterInternal(request, response, filterChain);
 
         assertEquals(existingAuth, SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(jwtTokenService, authUserCacheService);
         verify(filterChain).doFilter(request, response);
     }
 
@@ -128,6 +134,7 @@ class JwtAuthenticationFilterTest {
         filter.doFilterInternal(request, response, filterChain);
 
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(jwtTokenService, authUserCacheService);
         verify(filterChain).doFilter(request, response);
     }
 
@@ -141,6 +148,7 @@ class JwtAuthenticationFilterTest {
         filter.doFilterInternal(request, response, filterChain);
 
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(jwtTokenService, authUserCacheService);
         verify(filterChain).doFilter(request, response);
     }
 
@@ -151,11 +159,12 @@ class JwtAuthenticationFilterTest {
         request.addHeader("Authorization", "Bearer invalid.token");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        when(jwtTokenService.validateToken("invalid.token")).thenReturn(false);
+        when(jwtTokenService.parseValidClaims("invalid.token")).thenReturn(Optional.empty());
 
         filter.doFilterInternal(request, response, filterChain);
 
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(authUserCacheService);
         verify(filterChain).doFilter(request, response);
     }
 
@@ -166,9 +175,9 @@ class JwtAuthenticationFilterTest {
         request.addHeader("Authorization", "Bearer valid.token");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        when(jwtTokenService.validateToken("valid.token")).thenReturn(true);
-        when(jwtTokenService.extractEmail("valid.token")).thenReturn("teste@academico.ufs.br");
-        when(userRepository.findByEmailIgnoreCase("teste@academico.ufs.br")).thenReturn(Optional.empty());
+        Claims claims = Jwts.claims().subject("teste@academico.ufs.br").build();
+        when(jwtTokenService.parseValidClaims("valid.token")).thenReturn(Optional.of(claims));
+        when(authUserCacheService.findByEmail("teste@academico.ufs.br")).thenReturn(Optional.empty());
 
         filter.doFilterInternal(request, response, filterChain);
 
@@ -184,9 +193,9 @@ class JwtAuthenticationFilterTest {
         request.addHeader("Authorization", "Bearer valid.token");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        when(jwtTokenService.validateToken("valid.token")).thenReturn(true);
-        when(jwtTokenService.extractEmail("valid.token")).thenReturn("teste@academico.ufs.br");
-        when(userRepository.findByEmailIgnoreCase("teste@academico.ufs.br")).thenReturn(Optional.of(activeUser));
+        Claims claims = Jwts.claims().subject("teste@academico.ufs.br").build();
+        when(jwtTokenService.parseValidClaims("valid.token")).thenReturn(Optional.of(claims));
+        when(authUserCacheService.findByEmail("teste@academico.ufs.br")).thenReturn(Optional.of(activeUser));
 
         filter.doFilterInternal(request, response, filterChain);
 

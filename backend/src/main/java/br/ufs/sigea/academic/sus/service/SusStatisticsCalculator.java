@@ -3,6 +3,7 @@ package br.ufs.sigea.academic.sus.service;
 import br.ufs.sigea.academic.sus.domain.SusEvaluation;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationCreateDTO;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationPreviewDTO;
+import br.ufs.sigea.academic.sus.repository.SusAdjectiveCountProjection;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -155,6 +156,20 @@ public class SusStatisticsCalculator {
     }
 
     /**
+     * Monta o mapa ordenado de distribuição adjetiva a partir das contagens agregadas do repositório.
+     *
+     * @param counts Lista de projeções contendo classificação adjetiva e total de ocorrências
+     * @return Mapa ordenado de classificação adjetiva para contagem de ocorrências
+     */
+    public Map<String, Long> calculateDistributionFromCounts(List<SusAdjectiveCountProjection> counts) {
+        Map<String, Long> map = initializeAdjectiveMap();
+        for (SusAdjectiveCountProjection entry : counts) {
+            map.put(entry.getAdjectiveRating(), entry.getCount());
+        }
+        return map;
+    }
+
+    /**
      * Inicializa o mapa ordenado com as quatro faixas adjetivas padrão zeradas.
      *
      * @return Mapa com chaves padrão da Escala SUS zeradas
@@ -169,20 +184,35 @@ public class SusStatisticsCalculator {
     }
 
     /**
-     * Calcula a média individual (1 a 5) de cada uma das 10 questões da Escala SUS.
+     * Calcula a média individual (1 a 5) de cada uma das 10 questões da Escala SUS
+     * em uma única passada sobre a lista, sem alocações repetidas por avaliação.
      *
      * @param evaluations Lista de avaliações SUS
      * @return Lista com 10 médias arredondadas em duas casas decimais
      */
     public List<Double> calculateQuestionAverages(List<SusEvaluation> evaluations) {
+        if (evaluations.isEmpty()) {
+            return createZeroAverages();
+        }
+
+        long[] sums = new long[10];
+        for (SusEvaluation e : evaluations) {
+            sums[0] += e.getQ1();
+            sums[1] += e.getQ2();
+            sums[2] += e.getQ3();
+            sums[3] += e.getQ4();
+            sums[4] += e.getQ5();
+            sums[5] += e.getQ6();
+            sums[6] += e.getQ7();
+            sums[7] += e.getQ8();
+            sums[8] += e.getQ9();
+            sums[9] += e.getQ10();
+        }
+
+        double count = evaluations.size();
         List<Double> averages = new ArrayList<>(10);
-        for (int i = 1; i <= 10; i++) {
-            final int questionIndex = i;
-            double avg = evaluations.stream()
-                    .mapToInt(e -> getQuestionValue(e, questionIndex))
-                    .average()
-                    .orElse(0.0);
-            averages.add(roundTwoDecimals(avg));
+        for (int i = 0; i < 10; i++) {
+            averages.add(roundTwoDecimals(sums[i] / count));
         }
         return averages;
     }
@@ -190,7 +220,7 @@ public class SusStatisticsCalculator {
     /**
      * Cria uma lista com 10 médias zeradas para cenários sem avaliações registradas.
      *
-     * @return Lista imutável/mutável de 10 valores {@code 0.0}
+     * @return Lista mutável de 10 valores {@code 0.0}
      */
     public List<Double> createZeroAverages() {
         List<Double> list = new ArrayList<>(10);
@@ -200,15 +230,13 @@ public class SusStatisticsCalculator {
         return list;
     }
 
-    private int getQuestionValue(SusEvaluation e, int index) {
-        int[] answers = {
-                e.getQ1(), e.getQ2(), e.getQ3(), e.getQ4(), e.getQ5(),
-                e.getQ6(), e.getQ7(), e.getQ8(), e.getQ9(), e.getQ10()
-        };
-        return answers[index - 1];
-    }
-
-    private double roundTwoDecimals(double value) {
+    /**
+     * Arredonda um valor numérico para duas casas decimais.
+     *
+     * @param value Valor a arredondar
+     * @return Valor arredondado em duas casas decimais
+     */
+    public double roundTwoDecimals(double value) {
         return Math.round(value * 100.0) / 100.0;
     }
 }

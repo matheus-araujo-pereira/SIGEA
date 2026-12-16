@@ -3,6 +3,7 @@ package br.ufs.sigea.academic.sus.service;
 import br.ufs.sigea.academic.sus.domain.SusEvaluation;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationCreateDTO;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationPreviewDTO;
+import br.ufs.sigea.academic.sus.repository.SusAdjectiveCountProjection;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class SusStatisticsCalculatorTest {
 
@@ -93,11 +96,24 @@ class SusStatisticsCalculatorTest {
                 .containsEntry("Regular", 1L)
                 .containsEntry("Pobre", 0L);
 
+        assertThat(calculator.calculateQuestionAverages(List.of())).hasSize(10).containsOnly(0.0);
+
         List<Double> qAvgs = calculator.calculateQuestionAverages(List.of(e1, e2));
         assertThat(qAvgs).hasSize(10);
         assertThat(qAvgs.get(0)).isEqualTo(4.0);
         assertThat(qAvgs.get(1)).isEqualTo(2.0);
 
+        SusAdjectiveCountProjection bomCount = mock(SusAdjectiveCountProjection.class);
+        when(bomCount.getAdjectiveRating()).thenReturn("Bom");
+        when(bomCount.getCount()).thenReturn(3L);
+        Map<String, Long> distFromCounts = calculator.calculateDistributionFromCounts(List.of(bomCount));
+        assertThat(distFromCounts)
+                .containsEntry("Melhor Imaginável", 0L)
+                .containsEntry("Bom", 3L)
+                .containsEntry("Regular", 0L)
+                .containsEntry("Pobre", 0L);
+
         assertThat(calculator.createZeroAverages()).hasSize(10).containsOnly(0.0);
+        assertThat(calculator.roundTwoDecimals(66.666)).isEqualTo(66.67);
     }
 }

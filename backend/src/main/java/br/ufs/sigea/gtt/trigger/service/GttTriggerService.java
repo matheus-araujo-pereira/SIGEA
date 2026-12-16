@@ -1,5 +1,6 @@
 package br.ufs.sigea.gtt.trigger.service;
 
+import br.ufs.sigea.common.config.CacheConfig;
 import br.ufs.sigea.common.dto.PageResponse;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
@@ -14,6 +15,8 @@ import br.ufs.sigea.gtt.trigger.mapper.GttTriggerMapper;
 import br.ufs.sigea.gtt.trigger.repository.GttTriggerRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -56,6 +59,7 @@ public class GttTriggerService {
      * @param moduleId Filtro opcional por módulo
      * @return Lista de gatilhos ativos
      */
+    @Cacheable(cacheNames = CacheConfig.GTT_TRIGGERS_CATALOG, key = "#moduleId != null ? #moduleId.toString() : 'all'")
     @Transactional(readOnly = true)
     public List<GttTriggerResponseDTO> getCatalog(UUID moduleId) {
         List<GttTrigger> triggers = (moduleId != null)
@@ -87,6 +91,7 @@ public class GttTriggerService {
      * @throws ResourceNotFoundException se o módulo não existir
      * @throws BusinessException         se o código do gatilho já estiver em uso
      */
+    @CacheEvict(cacheNames = {CacheConfig.GTT_TRIGGERS_CATALOG, CacheConfig.GTT_MODULES_CATALOG}, allEntries = true)
     @Transactional
     public GttTriggerResponseDTO createTrigger(GttTriggerCreateDTO dto) {
         GttModule module = moduleRepository.findById(dto.getModuleId())
@@ -119,6 +124,7 @@ public class GttTriggerService {
      * @throws ResourceNotFoundException se o gatilho ou o módulo informado não existir
      * @throws BusinessException         se houver colisão de código
      */
+    @CacheEvict(cacheNames = {CacheConfig.GTT_TRIGGERS_CATALOG, CacheConfig.GTT_MODULES_CATALOG}, allEntries = true)
     @Transactional
     public GttTriggerResponseDTO updateTrigger(UUID id, GttTriggerUpdateDTO dto) {
         GttTrigger trigger = triggerRepository.findByIdWithModule(id)
@@ -152,6 +158,7 @@ public class GttTriggerService {
      * @param dto DTO com o novo status
      * @return DTO atualizado
      */
+    @CacheEvict(cacheNames = {CacheConfig.GTT_TRIGGERS_CATALOG, CacheConfig.GTT_MODULES_CATALOG}, allEntries = true)
     @Transactional
     public GttTriggerResponseDTO updateStatus(UUID id, GttTriggerStatusUpdateDTO dto) {
         GttTrigger trigger = triggerRepository.findByIdWithModule(id)
@@ -170,6 +177,7 @@ public class GttTriggerService {
      * @param id ID do gatilho
      * @throws ResourceNotFoundException se o gatilho não existir
      */
+    @CacheEvict(cacheNames = {CacheConfig.GTT_TRIGGERS_CATALOG, CacheConfig.GTT_MODULES_CATALOG}, allEntries = true)
     @Transactional
     public void deleteTrigger(UUID id) {
         GttTrigger trigger = triggerRepository.findById(id)

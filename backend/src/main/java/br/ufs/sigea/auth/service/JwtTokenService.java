@@ -3,6 +3,7 @@ package br.ufs.sigea.auth.service;
 import br.ufs.sigea.user.domain.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -23,6 +25,7 @@ import java.util.UUID;
 public class JwtTokenService {
 
     private final SecretKey secretKey;
+    private final JwtParser jwtParser;
     private final long expirationMs;
 
     /**
@@ -35,6 +38,7 @@ public class JwtTokenService {
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.expiration-ms:86400000}") long expirationMs) {
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.jwtParser = Jwts.parser().verifyWith(this.secretKey).build();
         this.expirationMs = expirationMs;
     }
 
@@ -61,22 +65,29 @@ public class JwtTokenService {
     }
 
     /**
+     * Valida criptograficamente a assinatura e a expiração do token JWT, retornando seus claims
+     * em uma única operação de parsing.
+     *
+     * @param token Token JWT assinado
+     * @return Optional contendo os claims se o token for válido e não expirado; vazio caso contrário
+     */
+    public Optional<Claims> parseValidClaims(String token) {
+        try {
+            return Optional.of(jwtParser.parseSignedClaims(token).getPayload());
+        } catch (JwtException | IllegalArgumentException e) {
+            log.debug("Token JWT inválido ou expirado: {}", e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
      * Valida se a assinatura e o tempo de expiração do token são válidos.
      *
      * @param token Token JWT
      * @return true se o token for válido e não expirado
      */
     public boolean validateToken(String token) {
-        try {
-            Jwts.parser()
-                    .verifyWith(secretKey)
-                    .build()
-                    .parseSignedClaims(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            log.debug("Token JWT inválido ou expirado: {}", e.getMessage());
-            return false;
-        }
+        return parseValidClaims(token).isPresent();
     }
 
     /**
@@ -86,11 +97,7 @@ public class JwtTokenService {
      * @return Claims do token
      */
     public Claims extractAllClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        return jwtParser.parseSignedClaims(token).getPayload();
     }
 
     /**
