@@ -7,7 +7,9 @@ import br.ufs.sigea.academic.sus.dto.SusClassSummaryDTO;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationCreateDTO;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationResponseDTO;
 import br.ufs.sigea.academic.sus.dto.SusGeneralSummaryDTO;
+import br.ufs.sigea.academic.sus.repository.SusAdjectiveCountProjection;
 import br.ufs.sigea.academic.sus.repository.SusEvaluationRepository;
+import br.ufs.sigea.academic.sus.repository.SusGeneralMetricsProjection;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
 import br.ufs.sigea.user.domain.User;
@@ -33,6 +35,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -247,6 +252,7 @@ class SusEvaluationServiceTest {
     @DisplayName("Deve gerar sumário da turma quando não houver avaliações")
     void shouldGetClassSummaryEmpty() {
         when(academicClassRepository.findById(classId)).thenReturn(Optional.of(academicClass));
+        when(academicClassRepository.countStudentsByClassId(classId)).thenReturn(1L);
         when(susEvaluationRepository.findByAcademicClassIdWithDetails(classId)).thenReturn(List.of());
 
         SusClassSummaryDTO summary = service.getClassSummary(classId);
@@ -259,13 +265,14 @@ class SusEvaluationServiceTest {
         assertThat(summary.getGradeLevel()).isEqualTo("N/A");
         assertThat(summary.getEnrolledStudentsCount()).isEqualTo(1);
         assertThat(summary.getResponseRatePercentage()).isEqualTo(0.0);
+        verify(academicClassRepository).countStudentsByClassId(classId);
     }
 
     @Test
     @DisplayName("Deve gerar sumário da turma quando turma não possuir estudantes matriculados")
     void shouldGetClassSummaryWithZeroEnrolledStudents() {
-        academicClass.setStudents(null);
         when(academicClassRepository.findById(classId)).thenReturn(Optional.of(academicClass));
+        when(academicClassRepository.countStudentsByClassId(classId)).thenReturn(0L);
         when(susEvaluationRepository.findByAcademicClassIdWithDetails(classId)).thenReturn(List.of());
 
         SusClassSummaryDTO summary = service.getClassSummary(classId);
@@ -313,6 +320,7 @@ class SusEvaluationServiceTest {
                 .build();
 
         when(academicClassRepository.findById(classId)).thenReturn(Optional.of(academicClass));
+        when(academicClassRepository.countStudentsByClassId(classId)).thenReturn(1L);
         when(susEvaluationRepository.findByAcademicClassIdWithDetails(classId)).thenReturn(List.of(eval1, eval2));
 
         SusClassSummaryDTO summary = service.getClassSummary(classId);
@@ -331,29 +339,50 @@ class SusEvaluationServiceTest {
     }
 
     @Test
-    @DisplayName("Deve gerar sumário geral global com e sem avaliações")
+    @DisplayName("Deve gerar sumário geral global via agregações sem carregar entidades")
     void shouldGetGeneralSummary() {
-        when(susEvaluationRepository.findAllWithDetails()).thenReturn(List.of());
+        when(susEvaluationRepository.findGeneralAggregateMetrics()).thenReturn(null);
+        SusGeneralSummaryDTO nullMetricsSummary = service.getGeneralSummary();
+        assertThat(nullMetricsSummary.getTotalEvaluations()).isEqualTo(0);
+        assertThat(nullMetricsSummary.getAverageScore()).isEqualTo(0.0);
+
+        SusGeneralMetricsProjection zeroMetrics = mock(SusGeneralMetricsProjection.class);
+        when(zeroMetrics.getTotalEvaluations()).thenReturn(0L);
+        when(susEvaluationRepository.findGeneralAggregateMetrics()).thenReturn(zeroMetrics);
         SusGeneralSummaryDTO emptySummary = service.getGeneralSummary();
         assertThat(emptySummary.getTotalEvaluations()).isEqualTo(0);
         assertThat(emptySummary.getAverageScore()).isEqualTo(0.0);
 
-        SusEvaluation eval = SusEvaluation.builder()
-                .id(UUID.randomUUID())
-                .student(student)
-                .q1(5).q2(1).q3(5).q4(1).q5(5).q6(1).q7(5).q8(1).q9(5).q10(1)
-                .score(100.0)
-                .adjectiveRating("Melhor Imaginável")
-                .acceptability("Aceitável")
-                .gradeLevel("A")
-                .createdAt(Instant.now())
-                .build();
+        SusGeneralMetricsProjection metrics = mock(SusGeneralMetricsProjection.class);
+        when(metrics.getTotalEvaluations()).thenReturn(1L);
+        when(metrics.getAverageScore()).thenReturn(100.0);
+        when(metrics.getAvgQ1()).thenReturn(5.0);
+        when(metrics.getAvgQ2()).thenReturn(1.0);
+        when(metrics.getAvgQ3()).thenReturn(5.0);
+        when(metrics.getAvgQ4()).thenReturn(1.0);
+        when(metrics.getAvgQ5()).thenReturn(5.0);
+        when(metrics.getAvgQ6()).thenReturn(1.0);
+        when(metrics.getAvgQ7()).thenReturn(5.0);
+        when(metrics.getAvgQ8()).thenReturn(1.0);
+        when(metrics.getAvgQ9()).thenReturn(5.0);
+        when(metrics.getAvgQ10()).thenReturn(1.0);
 
-        when(susEvaluationRepository.findAllWithDetails()).thenReturn(List.of(eval));
+        SusAdjectiveCountProjection countProj = mock(SusAdjectiveCountProjection.class);
+        when(countProj.getAdjectiveRating()).thenReturn("Melhor Imaginável");
+        when(countProj.getCount()).thenReturn(1L);
+
+        when(susEvaluationRepository.findGeneralAggregateMetrics()).thenReturn(metrics);
+        when(susEvaluationRepository.countByAdjectiveRating()).thenReturn(List.of(countProj));
+
         SusGeneralSummaryDTO summary = service.getGeneralSummary();
         assertThat(summary.getTotalEvaluations()).isEqualTo(1);
         assertThat(summary.getAverageScore()).isEqualTo(100.0);
         assertThat(summary.getAdjectiveRating()).isEqualTo("Melhor Imaginável");
+        assertThat(summary.getAcceptability()).isEqualTo("Aceitável");
+        assertThat(summary.getGradeLevel()).isEqualTo("A");
+        assertThat(summary.getAdjectiveDistribution()).containsEntry("Melhor Imaginável", 1L);
+        assertThat(summary.getQuestionAverages()).containsExactly(5.0, 1.0, 5.0, 1.0, 5.0, 1.0, 5.0, 1.0, 5.0, 1.0);
+        verify(susEvaluationRepository, never()).findAllWithDetails();
     }
 
     @Test

@@ -1,8 +1,8 @@
 package br.ufs.sigea.auth.filter;
 
+import br.ufs.sigea.auth.service.AuthUserCacheService;
 import br.ufs.sigea.auth.service.JwtTokenService;
-import br.ufs.sigea.user.domain.User;
-import br.ufs.sigea.user.repository.UserRepository;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,7 +20,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Collections;
-import java.util.Optional;
 
 /**
  * Filtro de autenticação JWT executado uma única vez por requisição HTTP.
@@ -31,7 +30,7 @@ import java.util.Optional;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenService jwtTokenService;
-    private final UserRepository userRepository;
+    private final AuthUserCacheService authUserCacheService;
 
     @Override
     protected void doFilterInternal(
@@ -46,18 +45,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        final String jwt = authHeader.substring(7);
-
-        if (jwtTokenService.validateToken(jwt)) {
-            String email = jwtTokenService.extractEmail(jwt);
-
-            if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                Optional<User> optionalUser = userRepository.findByEmailIgnoreCase(email);
-
-                if (optionalUser.isPresent()) {
-                    User user = optionalUser.get();
-
-                    if (Boolean.TRUE.equals(user.getIsActive())) {
+        if (SecurityContextHolder.getContext().getAuthentication() == null) {
+            final String jwt = authHeader.substring(7);
+            jwtTokenService.parseValidClaims(jwt)
+                    .map(Claims::getSubject)
+                    .flatMap(authUserCacheService::findByEmail)
+                    .filter(user -> Boolean.TRUE.equals(user.getIsActive()))
+                    .ifPresent(user -> {
                         SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + user.getRole().name());
 
                         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
@@ -68,9 +62,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                         SecurityContextHolder.getContext().setAuthentication(authToken);
-                    }
-                }
-            }
+                    });
         }
 
         filterChain.doFilter(request, response);

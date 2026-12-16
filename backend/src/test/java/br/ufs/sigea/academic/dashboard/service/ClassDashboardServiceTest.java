@@ -32,6 +32,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -120,10 +122,12 @@ class ClassDashboardServiceTest {
     void shouldReturnEmptyDashboardWhenNoSubmissions() {
         sampleClass.setStudents(null);
         when(classRepository.findByIdWithStudents(classId)).thenReturn(Optional.of(sampleClass));
-        when(activityRepository.findByAcademicClassId(classId)).thenReturn(Collections.emptyList());
+        when(activityRepository.countByAcademicClassId(classId)).thenReturn(0L);
         when(submissionRepository.findFinalByClassIdWithDetails(classId)).thenReturn(Collections.emptyList());
 
         ClassDashboardDTO dashboard = dashboardService.getClassDashboard(classId, professor);
+
+        verify(activityRepository, never()).findByAcademicClassId(classId);
 
         assertThat(dashboard).isNotNull();
         assertThat(dashboard.getGttMetrics().getTotalAdmissions()).isEqualTo(0);
@@ -224,7 +228,7 @@ class ClassDashboardServiceTest {
                 .build();
 
         when(classRepository.findByIdWithStudents(classId)).thenReturn(Optional.of(sampleClass));
-        when(activityRepository.findByAcademicClassId(classId)).thenReturn(List.of(act1, act2, act3));
+        when(activityRepository.countByAcademicClassId(classId)).thenReturn(3L);
         when(submissionRepository.findFinalByClassIdWithDetails(classId)).thenReturn(List.of(sub1, sub2, sub3));
 
         ClassDashboardDTO dashboard = dashboardService.getClassDashboard(classId, admin);
@@ -306,7 +310,7 @@ class ClassDashboardServiceTest {
                 .build();
 
         when(classRepository.findByIdWithStudents(classId)).thenReturn(Optional.of(sampleClass));
-        when(activityRepository.findByAcademicClassId(classId)).thenReturn(List.of(act));
+        when(activityRepository.countByAcademicClassId(classId)).thenReturn(1L);
         when(submissionRepository.findFinalByClassIdWithDetails(classId)).thenReturn(List.of(finalSub, draftSub));
 
         ClassDashboardDTO dashboard = dashboardService.getClassDashboard(classId, professor);

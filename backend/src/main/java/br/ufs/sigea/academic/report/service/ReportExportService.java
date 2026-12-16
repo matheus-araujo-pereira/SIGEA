@@ -63,9 +63,9 @@ public class ReportExportService {
 
         validateClassAccess(academicClass, currentUser);
 
-        ClassDashboardDTO dashboard = classDashboardService.getClassDashboard(classId, currentUser);
         List<ActivitySubmission> finalSubmissions = filterFinalSubmissions(
                 submissionRepository.findFinalByClassIdWithDetails(classId));
+        ClassDashboardDTO dashboard = classDashboardService.buildClassDashboard(academicClass, finalSubmissions);
 
         return classBulletinPdfBuilder.build(academicClass, dashboard, finalSubmissions);
     }

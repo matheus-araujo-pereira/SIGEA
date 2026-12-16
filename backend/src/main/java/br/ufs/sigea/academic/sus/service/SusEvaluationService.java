@@ -9,6 +9,7 @@ import br.ufs.sigea.academic.sus.dto.SusEvaluationPreviewDTO;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationResponseDTO;
 import br.ufs.sigea.academic.sus.dto.SusGeneralSummaryDTO;
 import br.ufs.sigea.academic.sus.repository.SusEvaluationRepository;
+import br.ufs.sigea.academic.sus.repository.SusGeneralMetricsProjection;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
 import br.ufs.sigea.common.util.CsvExportUtil;
@@ -145,7 +146,7 @@ public class SusEvaluationService {
 
         List<SusEvaluation> evaluations = susEvaluationRepository.findByAcademicClassIdWithDetails(classId);
         long totalEvaluations = evaluations.size();
-        long enrolledCount = academicClass.getStudents() != null ? academicClass.getStudents().size() : 0;
+        long enrolledCount = academicClassRepository.countStudentsByClassId(classId);
         double responseRate = statisticsCalculator.calculateResponseRate(totalEvaluations, enrolledCount);
 
         if (evaluations.isEmpty()) {
@@ -199,10 +200,8 @@ public class SusEvaluationService {
      */
     @Transactional(readOnly = true)
     public SusGeneralSummaryDTO getGeneralSummary() {
-        List<SusEvaluation> evaluations = susEvaluationRepository.findAllWithDetails();
-        long totalEvaluations = evaluations.size();
-
-        if (evaluations.isEmpty()) {
+        SusGeneralMetricsProjection metrics = susEvaluationRepository.findGeneralAggregateMetrics();
+        if (metrics == null || metrics.getTotalEvaluations() == 0) {
             return SusGeneralSummaryDTO.builder()
                     .totalEvaluations(0)
                     .averageScore(0.0)
@@ -214,15 +213,27 @@ public class SusEvaluationService {
                     .build();
         }
 
-        double averageScore = statisticsCalculator.calculateAverageScore(evaluations);
+        double averageScore = statisticsCalculator.roundTwoDecimals(metrics.getAverageScore());
         String adjective = statisticsCalculator.calculateAdjectiveRating(averageScore);
         String acceptability = statisticsCalculator.calculateAcceptability(averageScore);
         String gradeLevel = statisticsCalculator.calculateGradeLevel(averageScore);
-        Map<String, Long> distribution = statisticsCalculator.calculateDistribution(evaluations);
-        List<Double> questionAverages = statisticsCalculator.calculateQuestionAverages(evaluations);
+        Map<String, Long> distribution = statisticsCalculator.calculateDistributionFromCounts(
+                susEvaluationRepository.countByAdjectiveRating());
+        List<Double> questionAverages = List.of(
+                statisticsCalculator.roundTwoDecimals(metrics.getAvgQ1()),
+                statisticsCalculator.roundTwoDecimals(metrics.getAvgQ2()),
+                statisticsCalculator.roundTwoDecimals(metrics.getAvgQ3()),
+                statisticsCalculator.roundTwoDecimals(metrics.getAvgQ4()),
+                statisticsCalculator.roundTwoDecimals(metrics.getAvgQ5()),
+                statisticsCalculator.roundTwoDecimals(metrics.getAvgQ6()),
+                statisticsCalculator.roundTwoDecimals(metrics.getAvgQ7()),
+                statisticsCalculator.roundTwoDecimals(metrics.getAvgQ8()),
+                statisticsCalculator.roundTwoDecimals(metrics.getAvgQ9()),
+                statisticsCalculator.roundTwoDecimals(metrics.getAvgQ10())
+        );
 
         return SusGeneralSummaryDTO.builder()
-                .totalEvaluations(totalEvaluations)
+                .totalEvaluations(metrics.getTotalEvaluations())
                 .averageScore(averageScore)
                 .adjectiveRating(adjective)
                 .acceptability(acceptability)

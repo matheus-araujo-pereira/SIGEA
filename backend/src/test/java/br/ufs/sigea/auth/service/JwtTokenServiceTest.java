@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,6 +51,10 @@ class JwtTokenServiceTest {
         assertEquals("Matheus Araujo", claims.get("fullName"));
         assertEquals("STUDENT", claims.get("role"));
         assertEquals(false, claims.get("mustChangePassword"));
+
+        Optional<Claims> parsed = jwtTokenService.parseValidClaims(token);
+        assertTrue(parsed.isPresent());
+        assertEquals(testUser.getEmail(), parsed.get().getSubject());
     }
 
     @Test
@@ -58,6 +63,8 @@ class JwtTokenServiceTest {
         assertFalse(jwtTokenService.validateToken("token.invalido.adulterado"));
         assertFalse(jwtTokenService.validateToken(""));
         assertFalse(jwtTokenService.validateToken(null));
+        assertTrue(jwtTokenService.parseValidClaims("token.invalido.adulterado").isEmpty());
+        assertTrue(jwtTokenService.parseValidClaims(null).isEmpty());
     }
 
     @Test
@@ -68,5 +75,6 @@ class JwtTokenServiceTest {
         String expiredToken = expiredService.generateToken(testUser);
 
         assertFalse(jwtTokenService.validateToken(expiredToken));
+        assertTrue(jwtTokenService.parseValidClaims(expiredToken).isEmpty());
     }
 }

@@ -1,5 +1,6 @@
 package br.ufs.sigea.user.service;
 
+import br.ufs.sigea.auth.service.AuthUserCacheService;
 import br.ufs.sigea.common.dto.PageResponse;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
@@ -38,6 +39,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AuthUserCacheService authUserCacheService;
 
     /** Senha padrão fixada pelo sistema para criação e reset de usuários. */
     static final String DEFAULT_PASSWORD = "Sigea@123456";
@@ -86,6 +88,7 @@ public class UserService {
     @Transactional
     public UserResponseDTO updateUser(UUID id, UserUpdateDTO dto) {
         User user = findUserById(id);
+        String previousEmail = user.getEmail();
 
         validateEmailDomain(dto.getEmail());
         validateEmailUniqueness(dto.getEmail(), id);
@@ -101,6 +104,10 @@ public class UserService {
         user.setRegistrationNumber(registrationNumber);
 
         User updatedUser = userRepository.save(user);
+        authUserCacheService.evictByEmail(previousEmail);
+        if (!previousEmail.equalsIgnoreCase(updatedUser.getEmail())) {
+            authUserCacheService.evictByEmail(updatedUser.getEmail());
+        }
         log.info("Usuário atualizado: id={}, email={}", updatedUser.getId(), updatedUser.getEmail());
 
         return userMapper.toResponseDTO(updatedUser);
@@ -123,6 +130,7 @@ public class UserService {
         User user = findUserById(id);
         user.setIsActive(dto.getIsActive());
         User updatedUser = userRepository.save(user);
+        authUserCacheService.evictByEmail(updatedUser.getEmail());
 
         log.info("Status do usuário id={} alterado para isActive={}", id, dto.getIsActive());
         return userMapper.toResponseDTO(updatedUser);
@@ -142,6 +150,7 @@ public class UserService {
 
         User user = findUserById(id);
         userRepository.delete(user);
+        authUserCacheService.evictByEmail(user.getEmail());
         log.info("Usuário id={} excluído com sucesso pelo admin id={}", id, currentAdminId);
     }
 
@@ -206,6 +215,7 @@ public class UserService {
         User user = findUserById(userId);
         user.setFullName(dto.getFullName().trim());
         User saved = userRepository.save(user);
+        authUserCacheService.evictByEmail(saved.getEmail());
         return userMapper.toResponseDTO(saved);
     }
 
@@ -271,6 +281,7 @@ public class UserService {
         user.setPasswordHash(passwordEncoder.encode(DEFAULT_PASSWORD));
         user.setMustChangePassword(true);
         User savedUser = userRepository.save(user);
+        authUserCacheService.evictByEmail(savedUser.getEmail());
         log.info("Senha do usuário id={} redefinida para o padrão pelo administrador", id);
         return userMapper.toCreateResponseDTO(savedUser, DEFAULT_PASSWORD);
     }

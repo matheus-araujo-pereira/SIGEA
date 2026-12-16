@@ -43,6 +43,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -266,12 +269,14 @@ class ReportExportServiceTest {
                         .totalActivities(1).totalEnrolledStudents(10).totalSubmissions(1).build())
                 .build();
 
-        when(classDashboardService.getClassDashboard(eq(academicClass.getId()), any(User.class))).thenReturn(dash);
+        when(classDashboardService.buildClassDashboard(eq(academicClass), eq(List.of(submission)))).thenReturn(dash);
 
         byte[] pdfProf = reportExportService.generateClassEpidemiologicalBulletinPdf(academicClass.getId(), professorUser);
         byte[] pdfAdmin = reportExportService.generateClassEpidemiologicalBulletinPdf(academicClass.getId(), adminUser);
         assertThat(new String(pdfProf, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
         assertThat(new String(pdfAdmin, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+        verify(classDashboardService, times(2)).buildClassDashboard(eq(academicClass), eq(List.of(submission)));
+        verify(classDashboardService, never()).getClassDashboard(any(), any());
 
         assertThatThrownBy(() -> reportExportService.generateClassEpidemiologicalBulletinPdf(academicClass.getId(), studentUser))
                 .isInstanceOf(AccessDeniedException.class);
