@@ -7,6 +7,8 @@ import br.ufs.sigea.academic.activity.dto.ActivityDetailDTO;
 import br.ufs.sigea.academic.activity.dto.ActivityResponseDTO;
 import br.ufs.sigea.academic.activity.dto.ActivityUpdateDTO;
 import br.ufs.sigea.academic.activity.dto.SubmissionResponseDTO;
+import br.ufs.sigea.academic.activity.mapper.ActivityMapper;
+import br.ufs.sigea.academic.activity.mapper.ActivitySubmissionMapper;
 import br.ufs.sigea.academic.activity.repository.ActivityRepository;
 import br.ufs.sigea.academic.activity.repository.ActivitySubmissionRepository;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
@@ -39,6 +41,8 @@ public class ActivityService {
     private final ActivityRepository activityRepository;
     private final AcademicClassRepository classRepository;
     private final ActivitySubmissionRepository submissionRepository;
+    private final ActivityMapper activityMapper;
+    private final ActivitySubmissionMapper submissionMapper;
 
     /**
      * Cria uma nova atividade com caso clínico na turma.
@@ -113,7 +117,7 @@ public class ActivityService {
                 throw new BusinessException(
                         "O prazo limite para entrega desta atividade já expirou. O acesso foi bloqueado.");
             }
-            studentSubmissionDTO = sub.map(this::toSubmissionResponseDTO).orElse(null);
+            studentSubmissionDTO = sub.map(submissionMapper::toResponseDTO).orElse(null);
         }
 
         return toDetailDTO(activity, studentSubmissionDTO);
@@ -157,61 +161,11 @@ public class ActivityService {
 
     public ActivityResponseDTO toResponseDTO(Activity a) {
         long subCount = submissionRepository.countByActivityId(a.getId());
-        boolean isExpired = Instant.now().isAfter(a.getDeadline());
-
-        return ActivityResponseDTO.builder()
-                .id(a.getId())
-                .classId(a.getAcademicClass().getId())
-                .className(a.getAcademicClass().getFormattedName())
-                .title(a.getTitle())
-                .description(a.getDescription())
-                .deadline(a.getDeadline())
-                .isExpired(isExpired)
-                .submissionCount((int) subCount)
-                .createdAt(a.getCreatedAt())
-                .build();
+        return activityMapper.toResponseDTO(a, (int) subCount);
     }
 
     public ActivityDetailDTO toDetailDTO(Activity a, SubmissionResponseDTO studentSubmission) {
         long subCount = submissionRepository.countByActivityId(a.getId());
-        boolean isExpired = Instant.now().isAfter(a.getDeadline());
-
-        return ActivityDetailDTO.builder()
-                .id(a.getId())
-                .classId(a.getAcademicClass().getId())
-                .className(a.getAcademicClass().getFormattedName())
-                .title(a.getTitle())
-                .description(a.getDescription())
-                .clinicalCaseData(a.getClinicalCaseData())
-                .deadline(a.getDeadline())
-                .isExpired(isExpired)
-                .submissionCount((int) subCount)
-                .createdAt(a.getCreatedAt())
-                .studentSubmission(studentSubmission)
-                .build();
-    }
-
-    private SubmissionResponseDTO toSubmissionResponseDTO(ActivitySubmission s) {
-        Instant deadline = s.getActivity().getDeadline();
-        return SubmissionResponseDTO.builder()
-                .id(s.getId())
-                .activityId(s.getActivity().getId())
-                .activityTitle(s.getActivity().getTitle())
-                .activityDeadline(deadline)
-                .isActivityExpired(Instant.now().isAfter(deadline))
-                .studentId(s.getStudent().getId())
-                .studentName(s.getStudent().getFullName())
-                .studentEmail(s.getStudent().getEmail())
-                .studentRegistrationNumber(s.getStudent().getRegistrationNumber())
-                .identifiedTriggers(s.getIdentifiedTriggers())
-                .qualityToolsData(s.getQualityToolsData())
-                .submissionDate(s.getSubmissionDate())
-                .grade(s.getGrade())
-                .professorFeedback(s.getProfessorFeedback())
-                .gradedAt(s.getGradedAt())
-                .isGraded(s.isGraded())
-                .isDraft(Boolean.TRUE.equals(s.getIsDraft()))
-                .version(s.getVersion())
-                .build();
+        return activityMapper.toDetailDTO(a, (int) subCount, studentSubmission);
     }
 }

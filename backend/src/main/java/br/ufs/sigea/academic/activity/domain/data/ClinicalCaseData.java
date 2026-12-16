@@ -1,6 +1,8 @@
 package br.ufs.sigea.academic.activity.domain.data;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,6 +21,16 @@ import java.util.List;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ClinicalCaseData implements Serializable {
+
+    /** Versão atual do schema JSONB de casos clínicos. */
+    public static final int CURRENT_SCHEMA_VERSION = 1;
+
+    /**
+     * Versão do schema JSONB para controle de retrocompatibilidade na desserialização.
+     */
+    @Builder.Default
+    @JsonSetter(nulls = Nulls.SKIP)
+    private Integer schemaVersion = CURRENT_SCHEMA_VERSION;
 
     private String patientName;
     private Integer age;
@@ -45,4 +57,22 @@ public class ClinicalCaseData implements Serializable {
 
     @Builder.Default
     private List<ProcedureData> procedures = new ArrayList<>();
+
+    /**
+     * Retorna a versão do schema JSONB, assumindo {@link #CURRENT_SCHEMA_VERSION} quando ausente ou nula.
+     *
+     * @return Versão do schema do prontuário simulado
+     */
+    public Integer getSchemaVersion() {
+        return schemaVersion != null ? schemaVersion : CURRENT_SCHEMA_VERSION;
+    }
+
+    /**
+     * Define a versão do schema JSONB, preservando {@link #CURRENT_SCHEMA_VERSION} caso nulo seja informado.
+     *
+     * @param schemaVersion Versão do schema
+     */
+    public void setSchemaVersion(Integer schemaVersion) {
+        this.schemaVersion = schemaVersion != null ? schemaVersion : CURRENT_SCHEMA_VERSION;
+    }
 }

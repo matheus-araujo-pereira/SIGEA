@@ -26,3 +26,6 @@ services:
         sync: false
       - key: CORS_ALLOWED_ORIGINS
         value: "*"
+      # Opcional: lista separada por vírgula de domínios institucionais aceitos (ex.: @academico.ufs.br,@ufs.br,@ebserh.gov.br)
+      - key: ALLOWED_EMAIL_DOMAINS
+        value: "@academico.ufs.br"

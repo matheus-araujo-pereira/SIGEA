@@ -302,4 +302,45 @@ class AcademicDomainAndDtoTest {
         );
         assertThat(withoutEvidence.getClinicalJustification()).isNull();
     }
+
+    @Test
+    @DisplayName("Deve garantir retrocompatibilidade de schemaVersion em ClinicalCaseData e QualityToolsData")
+    void testJsonbSchemaVersionCompatibility() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+
+        // 1. ClinicalCaseData legado sem campo ou com schemaVersion null -> padrão 1
+        ClinicalCaseData caseWithoutVersion = mapper.readValue("{\"patientName\":\"Maria\"}", ClinicalCaseData.class);
+        assertThat(caseWithoutVersion.getSchemaVersion()).isEqualTo(ClinicalCaseData.CURRENT_SCHEMA_VERSION);
+
+        ClinicalCaseData caseNullVersion = mapper.readValue("{\"patientName\":\"Maria\",\"schemaVersion\":null}", ClinicalCaseData.class);
+        assertThat(caseNullVersion.getSchemaVersion()).isEqualTo(1);
+
+        ClinicalCaseData caseExplicitVersion = mapper.readValue("{\"patientName\":\"Maria\",\"schemaVersion\":2}", ClinicalCaseData.class);
+        assertThat(caseExplicitVersion.getSchemaVersion()).isEqualTo(2);
+
+        // Cobertura direta de getter/setter/builder com nulo e valor explícito
+        ClinicalCaseData caseBuilderNull = ClinicalCaseData.builder().schemaVersion(null).build();
+        assertThat(caseBuilderNull.getSchemaVersion()).isEqualTo(1);
+        caseBuilderNull.setSchemaVersion(3);
+        assertThat(caseBuilderNull.getSchemaVersion()).isEqualTo(3);
+        caseBuilderNull.setSchemaVersion(null);
+        assertThat(caseBuilderNull.getSchemaVersion()).isEqualTo(1);
+
+        // 2. QualityToolsData legado sem campo ou com schemaVersion null -> padrão 1
+        QualityToolsData qtWithoutVersion = mapper.readValue("{\"brainstormingNotes\":[\"Ideia\"]}", QualityToolsData.class);
+        assertThat(qtWithoutVersion.getSchemaVersion()).isEqualTo(QualityToolsData.CURRENT_SCHEMA_VERSION);
+
+        QualityToolsData qtNullVersion = mapper.readValue("{\"schemaVersion\":null}", QualityToolsData.class);
+        assertThat(qtNullVersion.getSchemaVersion()).isEqualTo(1);
+
+        QualityToolsData qtExplicitVersion = mapper.readValue("{\"schemaVersion\":2}", QualityToolsData.class);
+        assertThat(qtExplicitVersion.getSchemaVersion()).isEqualTo(2);
+
+        QualityToolsData qtBuilderNull = QualityToolsData.builder().schemaVersion(null).build();
+        assertThat(qtBuilderNull.getSchemaVersion()).isEqualTo(1);
+        qtBuilderNull.setSchemaVersion(3);
+        assertThat(qtBuilderNull.getSchemaVersion()).isEqualTo(3);
+        qtBuilderNull.setSchemaVersion(null);
+        assertThat(qtBuilderNull.getSchemaVersion()).isEqualTo(1);
+    }
 }

@@ -6,6 +6,7 @@ import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
 import br.ufs.sigea.academic.activity.dto.SubmissionCreateDTO;
 import br.ufs.sigea.academic.activity.dto.SubmissionGradeDTO;
 import br.ufs.sigea.academic.activity.dto.SubmissionResponseDTO;
+import br.ufs.sigea.academic.activity.mapper.ActivitySubmissionMapper;
 import br.ufs.sigea.academic.activity.repository.ActivityRepository;
 import br.ufs.sigea.academic.activity.repository.ActivitySubmissionRepository;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
@@ -40,6 +41,7 @@ public class ActivitySubmissionService {
 
     private final ActivitySubmissionRepository submissionRepository;
     private final ActivityRepository activityRepository;
+    private final ActivitySubmissionMapper submissionMapper;
 
     /**
      * Registra ou atualiza a submissão de uma atividade pelo estudante matriculado.
@@ -224,28 +226,13 @@ public class ActivitySubmissionService {
         }
     }
 
+    /**
+     * Converte uma submissão em DTO de resposta através do mapper MapStruct.
+     *
+     * @param s Entidade da submissão
+     * @return DTO de resposta
+     */
     public SubmissionResponseDTO toDTO(ActivitySubmission s) {
-        Instant deadline = s.getActivity().getDeadline();
-        boolean isActivityExpired = deadline != null && Instant.now().isAfter(deadline);
-        return SubmissionResponseDTO.builder()
-                .id(s.getId())
-                .activityId(s.getActivity().getId())
-                .activityTitle(s.getActivity().getTitle())
-                .activityDeadline(deadline)
-                .isActivityExpired(isActivityExpired)
-                .studentId(s.getStudent().getId())
-                .studentName(s.getStudent().getFullName())
-                .studentEmail(s.getStudent().getEmail())
-                .studentRegistrationNumber(s.getStudent().getRegistrationNumber())
-                .identifiedTriggers(s.getIdentifiedTriggers())
-                .qualityToolsData(s.getQualityToolsData())
-                .submissionDate(s.getSubmissionDate())
-                .grade(s.getGrade())
-                .professorFeedback(s.getProfessorFeedback())
-                .gradedAt(s.getGradedAt())
-                .isGraded(s.isGraded())
-                .isDraft(Boolean.TRUE.equals(s.getIsDraft()))
-                .version(s.getVersion())
-                .build();
+        return submissionMapper.toResponseDTO(s);
     }
 }
