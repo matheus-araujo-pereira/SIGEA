@@ -99,6 +99,25 @@ describe('errorInterceptor', () => {
     );
   });
 
+  it('deve tratar 409 de conflito de versão com mensagem do servidor e fallback', () => {
+    http.post('/api/academic/activities/a1/submissions', {}).subscribe({ error: () => {} });
+
+    const req1 = httpMock.expectOne('/api/academic/activities/a1/submissions');
+    req1.flush({ message: 'Versão desatualizada' }, { status: 409, statusText: 'Conflict' });
+
+    expect(toastServiceMock.warning).toHaveBeenCalledWith('Conflito de Versão', 'Versão desatualizada');
+
+    http.post('/api/academic/activities/a1/submissions', {}).subscribe({ error: () => {} });
+
+    const req2 = httpMock.expectOne('/api/academic/activities/a1/submissions');
+    req2.flush({}, { status: 409, statusText: 'Conflict' });
+
+    expect(toastServiceMock.warning).toHaveBeenCalledWith(
+      'Conflito de Versão',
+      'Este registro foi atualizado em outra aba ou sessão. Recarregue os dados antes de salvar novamente.'
+    );
+  });
+
   it('deve tratar 400 com lista de fieldErrors', () => {
     http.post('/api/users', {}).subscribe({ error: () => {} });
 

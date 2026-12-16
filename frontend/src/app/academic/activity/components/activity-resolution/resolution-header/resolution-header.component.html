@@ -1,15 +1,15 @@
-    <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4 sticky top-4 z-30">
-      <div class="flex items-center gap-3">
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 sticky top-20 z-10">
+      <div class="flex items-start sm:items-center gap-3 min-w-0">
         <button
           type="button"
           (click)="goBack.emit()"
-          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors shadow-xs"
+          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors shadow-xs shrink-0"
         >
           Voltar
         </button>
-        <div>
+        <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-sm font-black text-slate-900 truncate max-w-md">
+            <h2 class="text-sm font-black text-slate-900 truncate max-w-full sm:max-w-md">
               {{ activity?.title || 'Resolução de Atividade' }}
             </h2>
 
@@ -22,6 +22,11 @@
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 Salvo automaticamente
+              </span>
+            } @else if (!isReadOnly && autoSaveStatus === 'CONFLICT') {
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                Conflito de versão
               </span>
             } @else if (!isReadOnly && autoSaveStatus === 'ERROR') {
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
@@ -36,7 +41,7 @@
       </div>
 
       <!-- Cronômetro IHI de 20 minutos (1.200 segundos) -->
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
         @if (!isReadOnly) {
           <div
             class="px-4 py-2 rounded-2xl border flex items-center gap-2 font-mono transition-colors shadow-2xs"
@@ -64,7 +69,8 @@
           <button
             type="button"
             (click)="submit.emit()"
-            class="px-4 py-2 rounded-xl bg-clinical-600 hover:bg-clinical-700 text-white font-bold text-xs shadow-sm transition-all"
+            [disabled]="hasVersionConflict"
+            class="px-4 py-2 rounded-xl bg-clinical-600 hover:bg-clinical-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs shadow-sm transition-all"
           >
             Submeter Resposta
           </button>

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ApiResponse } from '../../../common/models/api-response.model';
 import { PageResponse } from '../../../common/models/page.model';
@@ -92,14 +92,25 @@ export class ActivityService {
   }
 
   /**
-   * Submete a resolução da auditoria clínica realizada pelo estudante.
+   * Submete a resolução da auditoria clínica realizada pelo estudante (rascunho ou envio definitivo),
+   * propagando o campo `version` quando presente para controle de concorrência otimista (HTTP 409).
    *
    * @param activityId Identificador da atividade.
-   * @param dto Dados da resolução com gatilhos identificados e ferramentas da qualidade.
-   * @returns Observable com a submissão registrada.
+   * @param dto Dados da resolução com gatilhos identificados, ferramentas da qualidade e versão esperada.
+   * @param silentError Quando verdadeiro, suprime o toast automático do interceptor global para tratamento local.
+   * @returns Observable com a submissão registrada e sua versão atualizada.
    */
-  submitActivity(activityId: string, dto: SubmissionCreateDTO): Observable<ApiResponse<SubmissionResponseDTO>> {
-    return this.http.post<ApiResponse<SubmissionResponseDTO>>(`${this.baseUrl}/activities/${activityId}/submissions`, dto);
+  submitActivity(
+    activityId: string,
+    dto: SubmissionCreateDTO,
+    silentError = false
+  ): Observable<ApiResponse<SubmissionResponseDTO>> {
+    const options = silentError ? { headers: new HttpHeaders({ 'X-Silent-Error': 'true' }) } : undefined;
+    return this.http.post<ApiResponse<SubmissionResponseDTO>>(
+      `${this.baseUrl}/activities/${activityId}/submissions`,
+      dto,
+      options
+    );
   }
 
   /**

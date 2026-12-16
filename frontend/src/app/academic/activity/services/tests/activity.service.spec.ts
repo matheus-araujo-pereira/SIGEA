@@ -125,19 +125,32 @@ describe('ActivityService', () => {
     req.flush({ success: true });
   });
 
-  it('deve submeter atividade', () => {
+  it('deve submeter atividade propagando version e opcionalmente silenciando erro global', () => {
     const dto: SubmissionCreateDTO = {
       identifiedTriggers: [],
       qualityToolsData: {},
+      isDraft: true,
+      version: 2,
     };
 
     service.submitActivity('act-1', dto).subscribe((res) => {
       expect(res.data.id).toBe('sub-1');
+      expect(res.data.version).toBe(3);
     });
 
     const req = httpMock.expectOne('/api/academic/activities/act-1/submissions');
     expect(req.request.method).toBe('POST');
-    req.flush({ success: true, data: mockSubmission });
+    expect(req.request.body.version).toBe(2);
+    expect(req.request.headers.has('X-Silent-Error')).toBe(false);
+    req.flush({ success: true, data: { ...mockSubmission, version: 3 } });
+
+    service.submitActivity('act-1', dto, true).subscribe((res) => {
+      expect(res.data.version).toBe(4);
+    });
+
+    const silentReq = httpMock.expectOne('/api/academic/activities/act-1/submissions');
+    expect(silentReq.request.headers.get('X-Silent-Error')).toBe('true');
+    silentReq.flush({ success: true, data: { ...mockSubmission, version: 4 } });
   });
 
   it('deve listar submissões de uma atividade', () => {

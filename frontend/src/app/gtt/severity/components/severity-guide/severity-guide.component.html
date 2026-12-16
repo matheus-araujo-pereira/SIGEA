@@ -1,6 +1,6 @@
 <div class="space-y-8">
   <!-- Cabeçalho Educacional -->
-  <div class="bg-gradient-to-r from-clinical-900 via-clinical-800 to-slate-900 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden">
+  <div class="bg-gradient-to-r from-clinical-900 via-clinical-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
     <div class="absolute -right-10 -bottom-10 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
     <div class="relative z-10 max-w-3xl">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-200 text-xs font-semibold mb-3 border border-blue-400/20">
@@ -28,7 +28,7 @@
       <span>Algoritmo de Raciocínio Clínico para Auditoria GTT</span>
     </h2>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
       <!-- Passo 1 -->
       <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
         <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center text-[11px] mb-2">1</span>
@@ -70,7 +70,7 @@
   <!-- Barra de Controle: Filtros e Abas -->
   <div class="flex flex-col md:flex-row items-center justify-between gap-4">
     <!-- Abas de Filtro Rápido -->
-    <div class="flex items-center p-1 bg-slate-100 rounded-xl w-full md:w-auto">
+    <div class="flex flex-wrap sm:flex-nowrap items-center p-1 bg-slate-100 rounded-xl w-full md:w-auto gap-1">
       <button
         type="button"
         (click)="selectedTab.set('ALL')"
@@ -127,7 +127,7 @@
     <!-- Seção: Sem Dano Real (A a D) -->
     @if (showNoHarmGroup()) {
       <div class="space-y-4">
-        <div class="flex items-center gap-3 pb-2 border-b border-emerald-100">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 pb-2 border-b border-emerald-100">
           <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
           <h3 class="text-lg font-black text-slate-800">
             Categorias Sem Dano Real ao Paciente (A a D)
@@ -167,7 +167,7 @@
     <!-- Seção: Com Dano Real (E a I) -->
     @if (showHarmGroup()) {
       <div class="space-y-4">
-        <div class="flex items-center gap-3 pb-2 border-b border-rose-200">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 pb-2 border-b border-rose-200">
           <span class="w-3 h-3 rounded-full bg-rose-600"></span>
           <h3 class="text-lg font-black text-slate-900">
             Categorias com Dano Real ao Paciente (E a I)
