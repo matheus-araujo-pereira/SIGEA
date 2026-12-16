@@ -7,6 +7,7 @@ import br.ufs.sigea.academic.sus.dto.SusClassSummaryDTO;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationCreateDTO;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationResponseDTO;
 import br.ufs.sigea.academic.sus.dto.SusGeneralSummaryDTO;
+import br.ufs.sigea.academic.sus.mapper.SusEvaluationMapper;
 import br.ufs.sigea.academic.sus.repository.SusAdjectiveCountProjection;
 import br.ufs.sigea.academic.sus.repository.SusEvaluationRepository;
 import br.ufs.sigea.academic.sus.repository.SusGeneralMetricsProjection;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -54,6 +56,9 @@ class SusEvaluationServiceTest {
 
     @Spy
     private SusStatisticsCalculator statisticsCalculator = new SusStatisticsCalculator();
+
+    @Spy
+    private SusEvaluationMapper susEvaluationMapper = Mappers.getMapper(SusEvaluationMapper.class);
 
     @InjectMocks
     private SusEvaluationService service;

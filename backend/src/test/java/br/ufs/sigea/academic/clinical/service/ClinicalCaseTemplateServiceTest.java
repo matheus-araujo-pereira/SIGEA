@@ -5,6 +5,7 @@ import br.ufs.sigea.academic.clinical.domain.ClinicalCaseTemplate;
 import br.ufs.sigea.academic.clinical.dto.ClinicalCaseTemplateCreateDTO;
 import br.ufs.sigea.academic.clinical.dto.ClinicalCaseTemplateResponseDTO;
 import br.ufs.sigea.academic.clinical.dto.ClinicalCaseTemplateUpdateDTO;
+import br.ufs.sigea.academic.clinical.mapper.ClinicalCaseTemplateMapper;
 import br.ufs.sigea.academic.clinical.repository.ClinicalCaseTemplateRepository;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
@@ -14,8 +15,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
@@ -34,6 +37,9 @@ class ClinicalCaseTemplateServiceTest {
 
     @Mock
     private ClinicalCaseTemplateRepository repository;
+
+    @Spy
+    private ClinicalCaseTemplateMapper templateMapper = Mappers.getMapper(ClinicalCaseTemplateMapper.class);
 
     @InjectMocks
     private ClinicalCaseTemplateService service;

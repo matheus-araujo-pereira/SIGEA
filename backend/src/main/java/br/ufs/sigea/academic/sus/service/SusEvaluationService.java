@@ -8,6 +8,7 @@ import br.ufs.sigea.academic.sus.dto.SusEvaluationCreateDTO;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationPreviewDTO;
 import br.ufs.sigea.academic.sus.dto.SusEvaluationResponseDTO;
 import br.ufs.sigea.academic.sus.dto.SusGeneralSummaryDTO;
+import br.ufs.sigea.academic.sus.mapper.SusEvaluationMapper;
 import br.ufs.sigea.academic.sus.repository.SusEvaluationRepository;
 import br.ufs.sigea.academic.sus.repository.SusGeneralMetricsProjection;
 import br.ufs.sigea.common.exception.BusinessException;
@@ -39,6 +40,7 @@ public class SusEvaluationService {
     private final UserRepository userRepository;
     private final AcademicClassRepository academicClassRepository;
     private final SusStatisticsCalculator statisticsCalculator;
+    private final SusEvaluationMapper susEvaluationMapper;
 
     /**
      * Submete uma nova avaliação da Escala SUS para o estudante autenticado.
@@ -77,30 +79,13 @@ public class SusEvaluationService {
         String acceptability = statisticsCalculator.calculateAcceptability(score);
         String gradeLevel = statisticsCalculator.calculateGradeLevel(score);
 
-        SusEvaluation evaluation = SusEvaluation.builder()
-                .student(student)
-                .academicClass(academicClass)
-                .q1(dto.getQ1())
-                .q2(dto.getQ2())
-                .q3(dto.getQ3())
-                .q4(dto.getQ4())
-                .q5(dto.getQ5())
-                .q6(dto.getQ6())
-                .q7(dto.getQ7())
-                .q8(dto.getQ8())
-                .q9(dto.getQ9())
-                .q10(dto.getQ10())
-                .score(score)
-                .adjectiveRating(adjective)
-                .acceptability(acceptability)
-                .gradeLevel(gradeLevel)
-                .suggestions(dto.getSuggestions())
-                .build();
+        SusEvaluation evaluation = susEvaluationMapper.toEntity(
+                dto, student, academicClass, score, adjective, acceptability, gradeLevel);
 
         SusEvaluation saved = susEvaluationRepository.save(evaluation);
         log.info("Avaliação SUS registrada com sucesso. ID: {}, Escore: {}", saved.getId(), score);
 
-        return toResponseDTO(saved);
+        return susEvaluationMapper.toResponseDTO(saved);
     }
 
     /**
@@ -114,10 +99,10 @@ public class SusEvaluationService {
     public Optional<SusEvaluationResponseDTO> getMyEvaluation(UUID studentId, UUID academicClassId) {
         if (academicClassId != null) {
             return susEvaluationRepository.findByStudentIdAndAcademicClassId(studentId, academicClassId)
-                    .map(this::toResponseDTO);
+                    .map(susEvaluationMapper::toResponseDTO);
         }
         return susEvaluationRepository.findByStudentIdAndAcademicClassIsNull(studentId)
-                .map(this::toResponseDTO);
+                .map(susEvaluationMapper::toResponseDTO);
     }
 
     /**
@@ -129,7 +114,7 @@ public class SusEvaluationService {
     @Transactional(readOnly = true)
     public List<SusEvaluationResponseDTO> getMyEvaluations(UUID studentId) {
         return susEvaluationRepository.findByStudentIdWithDetails(studentId).stream()
-                .map(this::toResponseDTO)
+                .map(susEvaluationMapper::toResponseDTO)
                 .toList();
     }
 
@@ -174,7 +159,7 @@ public class SusEvaluationService {
         List<Double> questionAverages = statisticsCalculator.calculateQuestionAverages(evaluations);
 
         List<SusEvaluationResponseDTO> responseList = evaluations.stream()
-                .map(this::toResponseDTO)
+                .map(susEvaluationMapper::toResponseDTO)
                 .toList();
 
         return SusClassSummaryDTO.builder()
@@ -309,33 +294,5 @@ public class SusEvaluationService {
         }
 
         return csv.toByteArray();
-    }
-
-    private SusEvaluationResponseDTO toResponseDTO(SusEvaluation e) {
-        return SusEvaluationResponseDTO.builder()
-                .id(e.getId())
-                .studentId(e.getStudent().getId())
-                .studentName(e.getStudent().getFullName())
-                .studentEmail(e.getStudent().getEmail())
-                .studentRegistration(e.getStudent().getRegistrationNumber())
-                .academicClassId(e.getAcademicClass() != null ? e.getAcademicClass().getId() : null)
-                .className(e.getAcademicClass() != null ? e.getAcademicClass().getFormattedName() : null)
-                .q1(e.getQ1())
-                .q2(e.getQ2())
-                .q3(e.getQ3())
-                .q4(e.getQ4())
-                .q5(e.getQ5())
-                .q6(e.getQ6())
-                .q7(e.getQ7())
-                .q8(e.getQ8())
-                .q9(e.getQ9())
-                .q10(e.getQ10())
-                .score(e.getScore())
-                .adjectiveRating(e.getAdjectiveRating())
-                .acceptability(e.getAcceptability())
-                .gradeLevel(e.getGradeLevel())
-                .suggestions(e.getSuggestions())
-                .createdAt(e.getCreatedAt())
-                .build();
     }
 }

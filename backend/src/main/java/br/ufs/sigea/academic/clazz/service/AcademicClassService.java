@@ -7,7 +7,7 @@ import br.ufs.sigea.academic.clazz.dto.AcademicClassCreateDTO;
 import br.ufs.sigea.academic.clazz.dto.AcademicClassDetailDTO;
 import br.ufs.sigea.academic.clazz.dto.AcademicClassResponseDTO;
 import br.ufs.sigea.academic.clazz.dto.AcademicClassUpdateDTO;
-import br.ufs.sigea.academic.clazz.dto.ClassStudentSummaryDTO;
+import br.ufs.sigea.academic.clazz.mapper.AcademicClassMapper;
 import br.ufs.sigea.academic.clazz.repository.AcademicClassRepository;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
@@ -25,7 +25,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Serviço de regras de negócio para gestão de Turmas Acadêmicas no SIGEA.
@@ -39,6 +38,7 @@ public class AcademicClassService {
     private final UserRepository userRepository;
     private final ActivityRepository activityRepository;
     private final ActivitySubmissionRepository submissionRepository;
+    private final AcademicClassMapper classMapper;
 
     /**
      * Lista turmas com filtros administrativos e paginação.
@@ -217,51 +217,11 @@ public class AcademicClassService {
 
     private AcademicClassResponseDTO toResponseDTO(AcademicClass c) {
         long actCount = activityRepository.countByAcademicClassId(c.getId());
-        int studentCount = (c.getStudents() != null) ? c.getStudents().size() : 0;
-
-        return AcademicClassResponseDTO.builder()
-                .id(c.getId())
-                .subjectName(c.getSubjectName())
-                .classCode(c.getClassCode())
-                .academicPeriod(c.getAcademicPeriod())
-                .formattedName(c.getFormattedName())
-                .professorId(c.getProfessor().getId())
-                .professorName(c.getProfessor().getFullName())
-                .professorEmail(c.getProfessor().getEmail())
-                .isClosed(c.getIsClosed())
-                .studentCount(studentCount)
-                .activityCount((int) actCount)
-                .createdAt(c.getCreatedAt())
-                .build();
+        return classMapper.toResponseDTO(c, (int) actCount);
     }
 
     private AcademicClassDetailDTO toDetailDTO(AcademicClass c) {
         long actCount = activityRepository.countByAcademicClassId(c.getId());
-        List<ClassStudentSummaryDTO> students = (c.getStudents() != null)
-                ? c.getStudents().stream()
-                .map(s -> ClassStudentSummaryDTO.builder()
-                        .id(s.getId())
-                        .fullName(s.getFullName())
-                        .email(s.getEmail())
-                        .registrationNumber(s.getRegistrationNumber())
-                        .build())
-                .collect(Collectors.toList())
-                : List.of();
-
-        return AcademicClassDetailDTO.builder()
-                .id(c.getId())
-                .subjectName(c.getSubjectName())
-                .classCode(c.getClassCode())
-                .academicPeriod(c.getAcademicPeriod())
-                .formattedName(c.getFormattedName())
-                .professorId(c.getProfessor().getId())
-                .professorName(c.getProfessor().getFullName())
-                .professorEmail(c.getProfessor().getEmail())
-                .isClosed(c.getIsClosed())
-                .studentCount(students.size())
-                .activityCount((int) actCount)
-                .createdAt(c.getCreatedAt())
-                .students(students)
-                .build();
+        return classMapper.toDetailDTO(c, (int) actCount);
     }
 }

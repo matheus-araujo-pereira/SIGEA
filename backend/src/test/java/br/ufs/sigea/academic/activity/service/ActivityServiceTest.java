@@ -7,6 +7,8 @@ import br.ufs.sigea.academic.activity.dto.ActivityCreateDTO;
 import br.ufs.sigea.academic.activity.dto.ActivityDetailDTO;
 import br.ufs.sigea.academic.activity.dto.ActivityResponseDTO;
 import br.ufs.sigea.academic.activity.dto.ActivityUpdateDTO;
+import br.ufs.sigea.academic.activity.mapper.ActivityMapper;
+import br.ufs.sigea.academic.activity.mapper.ActivitySubmissionMapper;
 import br.ufs.sigea.academic.activity.repository.ActivityRepository;
 import br.ufs.sigea.academic.activity.repository.ActivitySubmissionRepository;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
@@ -19,8 +21,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -52,6 +56,12 @@ class ActivityServiceTest {
 
     @Mock
     private ActivitySubmissionRepository submissionRepository;
+
+    @Spy
+    private ActivityMapper activityMapper = Mappers.getMapper(ActivityMapper.class);
+
+    @Spy
+    private ActivitySubmissionMapper submissionMapper = Mappers.getMapper(ActivitySubmissionMapper.class);
 
     @InjectMocks
     private ActivityService activityService;

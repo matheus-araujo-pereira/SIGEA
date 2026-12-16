@@ -7,6 +7,7 @@ import br.ufs.sigea.academic.clazz.dto.AcademicClassCreateDTO;
 import br.ufs.sigea.academic.clazz.dto.AcademicClassDetailDTO;
 import br.ufs.sigea.academic.clazz.dto.AcademicClassResponseDTO;
 import br.ufs.sigea.academic.clazz.dto.AcademicClassUpdateDTO;
+import br.ufs.sigea.academic.clazz.mapper.AcademicClassMapper;
 import br.ufs.sigea.academic.clazz.repository.AcademicClassRepository;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
@@ -17,8 +18,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -53,6 +56,9 @@ class AcademicClassServiceTest {
 
     @Mock
     private ActivitySubmissionRepository submissionRepository;
+
+    @Spy
+    private AcademicClassMapper classMapper = Mappers.getMapper(AcademicClassMapper.class);
 
     @InjectMocks
     private AcademicClassService classService;
