@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -80,6 +81,14 @@ public class ActivitySubmission {
     @Builder.Default
     @Column(name = "is_draft", nullable = false)
     private Boolean isDraft = false;
+
+    /**
+     * Versão de controle de concorrência otimista (Optimistic Locking) para prevenir
+     * sobrescritas simultâneas durante o auto-save de rascunhos.
+     */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
 
     @PrePersist
     public void prePersist() {

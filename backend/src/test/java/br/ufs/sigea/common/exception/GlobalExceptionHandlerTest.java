@@ -1,6 +1,7 @@
 package br.ufs.sigea.common.exception;
 
 import br.ufs.sigea.common.dto.ErrorResponse;
+import jakarta.persistence.OptimisticLockException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,7 @@ import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -111,6 +113,39 @@ class GlobalExceptionHandlerTest {
 
         assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
         assertEquals("Você não possui permissão para executar esta ação.", response.getBody().getMessage());
+    }
+
+    @Test
+    @DisplayName("Deve tratar ConflictException retornando status 409")
+    void shouldHandleConflictException() {
+        ConflictException ex = new ConflictException("Conflito de versão detectado.");
+        ResponseEntity<ErrorResponse> response = exceptionHandler.handleConflictException(ex, request);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertEquals(409, response.getBody().getStatus());
+        assertEquals("Conflito", response.getBody().getError());
+        assertEquals("Conflito de versão detectado.", response.getBody().getMessage());
+    }
+
+    @Test
+    @DisplayName("Deve tratar ObjectOptimisticLockingFailureException e OptimisticLockException retornando status 409")
+    void shouldHandleOptimisticLockingFailure() {
+        ObjectOptimisticLockingFailureException springEx =
+                new ObjectOptimisticLockingFailureException(Object.class, "id-1");
+        ResponseEntity<ErrorResponse> springResponse =
+                exceptionHandler.handleOptimisticLockingFailure(springEx, request);
+
+        assertEquals(HttpStatus.CONFLICT, springResponse.getStatusCode());
+        assertEquals(409, springResponse.getBody().getStatus());
+        assertEquals("Conflito de Concorrência", springResponse.getBody().getError());
+        assertTrue(springResponse.getBody().getMessage().contains("modificado simultaneamente"));
+
+        OptimisticLockException jpaEx = new OptimisticLockException("Versão desatualizada");
+        ResponseEntity<ErrorResponse> jpaResponse =
+                exceptionHandler.handleOptimisticLockingFailure(jpaEx, request);
+
+        assertEquals(HttpStatus.CONFLICT, jpaResponse.getStatusCode());
+        assertEquals(409, jpaResponse.getBody().getStatus());
     }
 
     @Test

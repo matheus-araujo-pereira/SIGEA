@@ -211,6 +211,7 @@ public class ActivityService {
                 .gradedAt(s.getGradedAt())
                 .isGraded(s.isGraded())
                 .isDraft(Boolean.TRUE.equals(s.getIsDraft()))
+                .version(s.getVersion())
                 .build();
     }
 }

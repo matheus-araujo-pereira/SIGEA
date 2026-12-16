@@ -11,6 +11,7 @@ import br.ufs.sigea.academic.activity.repository.ActivityRepository;
 import br.ufs.sigea.academic.activity.repository.ActivitySubmissionRepository;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
 import br.ufs.sigea.common.exception.BusinessException;
+import br.ufs.sigea.common.exception.ConflictException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
 import br.ufs.sigea.user.domain.User;
 import br.ufs.sigea.user.domain.UserRole;
@@ -21,10 +22,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
@@ -140,9 +143,10 @@ class ActivitySubmissionServiceTest {
                 when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
                 when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
                                 .thenReturn(Optional.empty());
-                when(submissionRepository.save(any(ActivitySubmission.class))).thenAnswer(inv -> {
+                when(submissionRepository.saveAndFlush(any(ActivitySubmission.class))).thenAnswer(inv -> {
                         ActivitySubmission s = inv.getArgument(0);
                         s.setId(submissionId);
+                        s.setVersion(0L);
                         return s;
                 });
 
@@ -151,13 +155,15 @@ class ActivitySubmissionServiceTest {
                 assertThat(result).isNotNull();
                 assertThat(result.getId()).isEqualTo(submissionId);
                 assertThat(result.getIsDraft()).isFalse();
-                verify(submissionRepository).save(any(ActivitySubmission.class));
+                assertThat(result.getVersion()).isEqualTo(0L);
+                verify(submissionRepository).saveAndFlush(any(ActivitySubmission.class));
         }
 
         @Test
         @DisplayName("Deve atualizar rascunho não corrigido para nova submissão ou rascunho")
         void shouldUpdateUnGradedSubmission() {
                 sampleSubmission.setIsDraft(true);
+                sampleSubmission.setVersion(1L);
                 SubmissionCreateDTO dto = SubmissionCreateDTO.builder()
                                 .identifiedTriggers(List.of(IdentifiedTriggerData.builder()
                                                 .triggerCode("C2")
@@ -166,18 +172,20 @@ class ActivitySubmissionServiceTest {
                                                 .build()))
                                 .qualityToolsData(new QualityToolsData())
                                 .isDraft(false)
+                                .version(1L)
                                 .build();
 
                 when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
                 when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
                                 .thenReturn(Optional.of(sampleSubmission));
-                when(submissionRepository.save(any(ActivitySubmission.class))).thenReturn(sampleSubmission);
+                when(submissionRepository.saveAndFlush(any(ActivitySubmission.class))).thenReturn(sampleSubmission);
 
                 SubmissionResponseDTO result = submissionService.submitActivity(activityId, dto, student);
 
                 assertThat(result).isNotNull();
                 assertThat(sampleSubmission.getIdentifiedTriggers()).hasSize(1);
                 assertThat(sampleSubmission.getIsDraft()).isFalse();
+                assertThat(result.getVersion()).isEqualTo(1L);
         }
 
         @Test
@@ -228,7 +236,7 @@ class ActivitySubmissionServiceTest {
                 when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
                 when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
                                 .thenReturn(Optional.empty());
-                when(submissionRepository.save(any(ActivitySubmission.class))).thenAnswer(inv -> {
+                when(submissionRepository.saveAndFlush(any(ActivitySubmission.class))).thenAnswer(inv -> {
                         ActivitySubmission s = inv.getArgument(0);
                         s.setId(submissionId);
                         return s;
@@ -381,7 +389,7 @@ class ActivitySubmissionServiceTest {
                                 .build();
 
                 when(submissionRepository.findById(submissionId)).thenReturn(Optional.of(sampleSubmission));
-                when(submissionRepository.save(sampleSubmission)).thenReturn(sampleSubmission);
+                when(submissionRepository.saveAndFlush(sampleSubmission)).thenReturn(sampleSubmission);
 
                 SubmissionResponseDTO result = submissionService.gradeSubmission(submissionId, dto, professor);
 
@@ -399,7 +407,7 @@ class ActivitySubmissionServiceTest {
                                 .build();
 
                 when(submissionRepository.findById(submissionId)).thenReturn(Optional.of(sampleSubmission));
-                when(submissionRepository.save(sampleSubmission)).thenReturn(sampleSubmission);
+                when(submissionRepository.saveAndFlush(sampleSubmission)).thenReturn(sampleSubmission);
 
                 SubmissionResponseDTO result = submissionService.gradeSubmission(submissionId, dto, professor);
 
@@ -434,7 +442,7 @@ class ActivitySubmissionServiceTest {
         void shouldAllowAdminToGrade() {
                 SubmissionGradeDTO dto = SubmissionGradeDTO.builder().grade(new BigDecimal("8.00")).build();
                 when(submissionRepository.findById(submissionId)).thenReturn(Optional.of(sampleSubmission));
-                when(submissionRepository.save(sampleSubmission)).thenReturn(sampleSubmission);
+                when(submissionRepository.saveAndFlush(sampleSubmission)).thenReturn(sampleSubmission);
 
                 SubmissionResponseDTO result = submissionService.gradeSubmission(submissionId, dto, admin);
                 assertThat(result).isNotNull();
@@ -611,5 +619,71 @@ class ActivitySubmissionServiceTest {
                 SubmissionResponseDTO nullDeadlineDto = submissionService.toDTO(sampleSubmission);
                 assertThat(nullDeadlineDto.getIsActivityExpired()).isFalse();
                 assertThat(nullDeadlineDto.getActivityDeadline()).isNull();
+        }
+
+        @Test
+        @DisplayName("Deve lançar ConflictException quando a versão enviada divergir da versão persistida do rascunho")
+        void shouldThrowConflictWhenDraftVersionDiverges() {
+                sampleSubmission.setIsDraft(true);
+                sampleSubmission.setVersion(2L);
+
+                SubmissionCreateDTO staleDto = SubmissionCreateDTO.builder()
+                                .identifiedTriggers(List.of())
+                                .qualityToolsData(new QualityToolsData())
+                                .isDraft(true)
+                                .version(1L)
+                                .build();
+
+                when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
+                when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
+                                .thenReturn(Optional.of(sampleSubmission));
+
+                assertThatThrownBy(() -> submissionService.submitActivity(activityId, staleDto, student))
+                                .isInstanceOf(ConflictException.class)
+                                .hasMessageContaining("Conflito de versão detectado");
+        }
+
+        @Test
+        @DisplayName("Deve lançar ConflictException na condição de corrida de criação simultânea (UNIQUE activity_id, student_id)")
+        void shouldThrowConflictOnSimultaneousDraftCreationRaceCondition() {
+                SubmissionCreateDTO dto = SubmissionCreateDTO.builder()
+                                .identifiedTriggers(List.of())
+                                .qualityToolsData(new QualityToolsData())
+                                .isDraft(true)
+                                .build();
+
+                when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
+                when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
+                                .thenReturn(Optional.empty());
+                when(submissionRepository.saveAndFlush(any(ActivitySubmission.class)))
+                                .thenThrow(new DataIntegrityViolationException("uk_activity_student"));
+
+                assertThatThrownBy(() -> submissionService.submitActivity(activityId, dto, student))
+                                .isInstanceOf(ConflictException.class)
+                                .hasMessageContaining("Conflito ao salvar a submissão")
+                                .hasCauseInstanceOf(DataIntegrityViolationException.class);
+        }
+
+        @Test
+        @DisplayName("Deve propagar ObjectOptimisticLockingFailureException para tratamento 409 no handler global")
+        void shouldPropagateOptimisticLockingFailureException() {
+                sampleSubmission.setIsDraft(true);
+                sampleSubmission.setVersion(1L);
+
+                SubmissionCreateDTO dto = SubmissionCreateDTO.builder()
+                                .identifiedTriggers(List.of())
+                                .qualityToolsData(new QualityToolsData())
+                                .isDraft(true)
+                                .version(1L)
+                                .build();
+
+                when(activityRepository.findByIdWithClass(activityId)).thenReturn(Optional.of(sampleActivity));
+                when(submissionRepository.findByActivityIdAndStudentId(activityId, studentId))
+                                .thenReturn(Optional.of(sampleSubmission));
+                when(submissionRepository.saveAndFlush(any(ActivitySubmission.class)))
+                                .thenThrow(new ObjectOptimisticLockingFailureException(ActivitySubmission.class, submissionId));
+
+                assertThatThrownBy(() -> submissionService.submitActivity(activityId, dto, student))
+                                .isInstanceOf(ObjectOptimisticLockingFailureException.class);
         }
 }

@@ -10,11 +10,13 @@ import br.ufs.sigea.academic.activity.repository.ActivityRepository;
 import br.ufs.sigea.academic.activity.repository.ActivitySubmissionRepository;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
 import br.ufs.sigea.common.exception.BusinessException;
+import br.ufs.sigea.common.exception.ConflictException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
 import br.ufs.sigea.user.domain.User;
 import br.ufs.sigea.user.domain.UserRole;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -82,6 +84,10 @@ public class ActivitySubmissionService {
                 throw new BusinessException(
                         "Esta atividade já foi submetida definitivamente e não permite novas edições.");
             }
+            if (dto.getVersion() != null && !dto.getVersion().equals(submission.getVersion())) {
+                throw new ConflictException(
+                        "Conflito de versão detectado: o rascunho foi atualizado em outra aba ou sessão. Recarregue a atividade antes de salvar novamente.");
+            }
             validateTriggerEvidenceIfFinal(dto.getIdentifiedTriggers(), draftMode);
             submission.setIdentifiedTriggers(dto.getIdentifiedTriggers());
             submission.setQualityToolsData(dto.getQualityToolsData());
@@ -103,7 +109,16 @@ public class ActivitySubmissionService {
                     currentStudent.getEmail(), draftMode);
         }
 
-        ActivitySubmission saved = submissionRepository.save(submission);
+        ActivitySubmission saved;
+        try {
+            saved = submissionRepository.saveAndFlush(submission);
+        } catch (DataIntegrityViolationException ex) {
+            log.warn("Conflito de criação simultânea de submissão: atividade={}, aluno={}",
+                    activityId, currentStudent.getEmail(), ex);
+            throw new ConflictException(
+                    "Conflito ao salvar a submissão: já existe um registro criado simultaneamente para esta atividade. Recarregue a página e tente novamente.",
+                    ex);
+        }
         return toDTO(saved);
     }
 
@@ -139,7 +154,7 @@ public class ActivitySubmissionService {
         submission.setProfessorFeedback(dto.getProfessorFeedback() != null ? dto.getProfessorFeedback().trim() : null);
         submission.setGradedAt(Instant.now());
 
-        ActivitySubmission saved = submissionRepository.save(submission);
+        ActivitySubmission saved = submissionRepository.saveAndFlush(submission);
         log.info("Submissão {} avaliada com nota {} pelo professor {}", submissionId, grade,
                 currentProfessor.getEmail());
         return toDTO(saved);
@@ -230,6 +245,7 @@ public class ActivitySubmissionService {
                 .gradedAt(s.getGradedAt())
                 .isGraded(s.isGraded())
                 .isDraft(Boolean.TRUE.equals(s.getIsDraft()))
+                .version(s.getVersion())
                 .build();
     }
 }

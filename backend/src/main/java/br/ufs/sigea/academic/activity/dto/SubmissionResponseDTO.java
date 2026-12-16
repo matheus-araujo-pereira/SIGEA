@@ -41,4 +41,9 @@ public class SubmissionResponseDTO {
     private Instant gradedAt;
     private Boolean isGraded;
     private Boolean isDraft;
+
+    /**
+     * Versão atual de controle de concorrência otimista da submissão.
+     */
+    private Long version;
 }
