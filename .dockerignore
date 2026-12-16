@@ -6,7 +6,8 @@ frontend/dist/
 .git/
 .github/
 docs/
-database/
+infra/
+projeto_departamental/
 *.md
 .idea/
 .vscode/

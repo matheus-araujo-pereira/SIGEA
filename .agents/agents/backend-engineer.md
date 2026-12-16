@@ -18,7 +18,7 @@ O **Backend Engineer** é o especialista em engenharia de software de alta perfo
 - **Banco de Dados, NeonDB e Flyway**:
   - PostgreSQL 16 LTS local e Neon.tech Serverless Postgres em nuvem (`sslmode=require`).
   - Configuração resiliente do pool Hikari (keepalive de 30s, connection test query `SELECT 1`, timeouts estritos para reconexão transparente).
-  - Migrações versionadas e idempotentes Flyway (`V1`, `V2`, `V3`).
+  - Migrações versionadas e idempotentes Flyway (`V1` a `V5`, fonte única de verdade em `backend/src/main/resources/db/migration/`).
   - Repositórios Spring Data JPA otimizados contra problemas de N+1 (uso de `JOIN FETCH`, `@EntityGraph` ou DTO projections) e índices GIN em colunas JSONB.
 - **Quality Gate & Testes**:
   - JUnit 5, Mockito, MockMvc e AssertJ.

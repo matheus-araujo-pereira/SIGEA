@@ -1,16 +1,18 @@
 # Regra 03: Ergonomia Visual Clínica e Resoluções de Tela
 
-## 1. Princípio Fundamental: Desktop Exclusivo e Densidade Clínica
-O SIGEA é uma ferramenta hospitalar e analítica voltada para computadores de mesa, workstations de enfermagem e postos de auditoria médica. O sistema **não é mobile** e não deve sacrificar a densidade informacional por padrões de tela pequena.
+## 1. Princípio Fundamental: Desktop-First Clínico com Suporte Responsivo Adaptativo
+O SIGEA adota abordagem **Desktop-first clínico com suporte responsivo adaptativo para notebooks (escala 125%/150%), tablets e mobile (drawer off-canvas abaixo de 1024px)**. O sistema prioriza alta densidade informacional para workstations de enfermagem e postos de auditoria médica, assegurando adaptação fluida e sem quebras em telas compactas ou escalas de DPI elevadas.
 
 ---
 
-## 2. Resoluções de Tela Homologadas
-O layout do frontend deve ser verificado e apresentar usabilidade fluida nas seguintes resoluções:
+## 2. Resoluções de Tela e Breakpoints Homologados
+O layout do frontend deve ser verificado e apresentar usabilidade fluida nos seguintes cenários:
 1. **WUXGA (1920 × 1200)**: Proporção 16:10. Espaço vertical ideal para leitura de prontuários clínicos e listas de checagem simultâneas.
 2. **HD+ (1600 × 900)**: Proporção 16:9. Resolução intermediária comum em estações corporativas hospitalares.
-3. **HD (1280 × 720)**: Proporção 16:9. Resolução mínima garantida sem quebras de layout ou sobreposição de componentes.
-4. **Ultrawide (2560 × 1080 e 3440 × 1440)**: Proporção 21:9. Excelente para visão panorâmica: lista de prontuários à esquerda, visualizador de evolução clínica ao centro e painel de gatilhos à direita.
+3. **HD (1280 × 720)**: Proporção 16:9. Resolução desktop de entrada, com barra lateral fixa/colapsável (`≥ 1024px`) sem sobreposição de componentes.
+4. **Ultrawide (2560 × 1080 e 3440 × 1440)**: Proporção 21:9. Visão panorâmica com painéis clínicos lado a lado.
+5. **Notebooks com Escala de Exibição (125% / 150%)**: Preservação de legibilidade, truncamento seguro (`min-w-0`, `truncate`) e tabelas com rolagem horizontal contida sem corte de ações.
+6. **Tablets e Mobile (`< 1024px`)**: Barra de navegação lateral convertida em **drawer off-canvas** acessível com backdrop, empilhamento vertical limpo de formulários/painéis e áreas de toque ergonômicas.
 
 ---
 

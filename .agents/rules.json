@@ -20,7 +20,7 @@
       "id": "ergonomia-desktop",
       "path": ".agents/rules/03_ergonomia_desktop.md",
       "always_on": true,
-      "description": "Ergonomia Visual Hospitalar Desktop (WUXGA, HD+, HD, Ultrawide 21:9, 10 itens/página, paleta clínica)"
+      "description": "Ergonomia Visual Hospitalar Desktop-First Responsiva (Desktop, Notebooks 125%/150%, Tablets e Mobile com drawer < 1024px, 10 itens/página, paleta clínica)"
     },
     {
       "id": "regras-negocio-institucionais",
@@ -52,7 +52,7 @@
       "id": "frontend-engineer",
       "name": "Frontend Engineer",
       "path": ".agents/agents/frontend-engineer.md",
-      "specialty": "Angular 18+, Signals, TailwindCSS, ergonomia desktop hospitalar e Jest"
+      "specialty": "Angular 18+, Signals, TailwindCSS puro + HTML5/SVG acessível, ergonomia desktop-first responsiva e Jest"
     },
     {
       "id": "dcomp-academic",

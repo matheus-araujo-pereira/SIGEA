@@ -123,7 +123,7 @@
     {
       "label": "Docker: Subir Containers Locais (PostgreSQL 16)",
       "type": "shell",
-      "command": "docker compose -f config/docker/docker-compose.yml up -d",
+      "command": "docker compose -f infra/docker/docker-compose.yml up -d",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -136,7 +136,7 @@
     {
       "label": "Docker: Parar Containers Locais",
       "type": "shell",
-      "command": "docker compose -f config/docker/docker-compose.yml down",
+      "command": "docker compose -f infra/docker/docker-compose.yml down",
       "options": {
         "cwd": "${workspaceFolder}"
       },

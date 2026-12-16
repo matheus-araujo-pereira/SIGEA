@@ -24,6 +24,7 @@ frontend/dist/
 frontend/.angular/
 frontend/.angular/cache/
 frontend/coverage/
+frontend/documentation/
 frontend/.env
 frontend/.env.*
 *.tsbuildinfo
@@ -52,7 +53,6 @@ frontend/.env.*
 *.loq
 
 # ── PostgreSQL / Docker ─────────────────────────────────────
-database/dados/
 *.env
 .env
 
@@ -74,6 +74,3 @@ frontend/test-results/
 frontend/playwright-report/
 backend/target/surefire-reports/
 backend/target/site/
-
-# ── Ambiente local (scripts/dev.sh) ─────────────────────────
-.dev/
