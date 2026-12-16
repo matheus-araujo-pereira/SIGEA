@@ -546,4 +546,126 @@ describe('ActivityResolutionComponent', () => {
     component.scheduleAutoSave();
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/academic/student/activities']);
   });
+
+  it('deve propagar e atualizar version no auto-save e no envio definitivo', fakeAsync(() => {
+    activityServiceSpy.getActivityById.mockReturnValue(of({
+      success: true,
+      message: 'OK',
+      data: {
+        ...mockActivity,
+        studentSubmission: {
+          ...mockActivity.studentSubmission!,
+          isDraft: true,
+          version: 2,
+          identifiedTriggers: [
+            { triggerCode: 'M1', triggerName: 'Naloxona', clinicalJustification: 'Evidência válida', isHarm: true, harmSeverityLetter: 'E' },
+          ],
+        },
+      },
+    } as any));
+
+    component.activityId = 'a1';
+    component.loadActivity('a1');
+    expect(component.submissionVersion()).toBe(2);
+
+    activityServiceSpy.submitActivity.mockReturnValue(of({
+      success: true,
+      message: 'OK',
+      data: { ...mockActivity.studentSubmission!, isDraft: true, version: 3 },
+    } as any));
+
+    component.scheduleAutoSave();
+    tick(1000);
+
+    expect(activityServiceSpy.submitActivity).toHaveBeenCalledWith(
+      'a1',
+      expect.objectContaining({ isDraft: true, version: 2 }),
+      true
+    );
+    expect(component.submissionVersion()).toBe(3);
+    expect(component.autoSaveStatus()).toBe('SAVED');
+
+    activityServiceSpy.submitActivity.mockReturnValue(of({
+      success: true,
+      message: 'OK',
+      data: { ...mockActivity.studentSubmission!, isDraft: false, version: 4 },
+    } as any));
+
+    component.submitResolution();
+
+    expect(activityServiceSpy.submitActivity).toHaveBeenLastCalledWith(
+      'a1',
+      expect.objectContaining({ isDraft: false, version: 3 }),
+      true
+    );
+    expect(component.submissionVersion()).toBe(4);
+  }));
+
+  it('deve pausar auto-saves ao receber HTTP 409, exibir aviso e permitir recarregar rascunho atualizado', fakeAsync(() => {
+    component.activityId = 'a1';
+    component.isReadOnly.set(false);
+    component.submissionVersion.set(1);
+
+    // HTTP 409 durante auto-save com mensagem do servidor
+    activityServiceSpy.submitActivity.mockReturnValue(
+      throwError(() => ({ status: 409, error: { message: 'Conflito de versão: rascunho atualizado em outra aba.' } }))
+    );
+
+    component.scheduleAutoSave();
+    tick(1000);
+
+    expect(component.hasVersionConflict()).toBe(true);
+    expect(component.autoSaveStatus()).toBe('CONFLICT');
+    expect(component.conflictMessage()).toBe('Conflito de versão: rascunho atualizado em outra aba.');
+    expect(toastSpy.warning).toHaveBeenCalledWith(
+      'Conflito de Versão',
+      'Conflito de versão: rascunho atualizado em outra aba.'
+    );
+
+    // Novos auto-saves, confirmSubmit e submitResolution devem permanecer bloqueados
+    activityServiceSpy.submitActivity.mockClear();
+    component.scheduleAutoSave();
+    tick(1000);
+    (component as any).persistDraftToBackend();
+    component.confirmSubmit();
+    component.submitResolution();
+    expect(component.isConfirmSubmitOpen()).toBe(false);
+    expect(activityServiceSpy.submitActivity).not.toHaveBeenCalled();
+
+    // Recarregar rascunho atualizado limpa conflito, remove rascunho local obsoleto e busca versão nova
+    localStorage.setItem('sigea_activity_draft_a1', JSON.stringify({ identifiedTriggers: [] }));
+    activityServiceSpy.getActivityById.mockReturnValue(of({
+      success: true,
+      message: 'OK',
+      data: {
+        ...mockActivity,
+        studentSubmission: {
+          ...mockActivity.studentSubmission!,
+          isDraft: true,
+          version: 5,
+          identifiedTriggers: [
+            { triggerCode: 'M1', triggerName: 'Naloxona', clinicalJustification: 'Atualizada no servidor', isHarm: true, harmSeverityLetter: 'E' },
+          ],
+        },
+      },
+    } as any));
+
+    component.reloadLatestDraft();
+    expect(localStorage.getItem('sigea_activity_draft_a1')).toBeNull();
+    expect(component.hasVersionConflict()).toBe(false);
+    expect(component.submissionVersion()).toBe(5);
+
+    // HTTP 409 durante envio definitivo (sem mensagem do servidor -> fallback)
+    activityServiceSpy.submitActivity.mockReturnValue(throwError(() => ({ status: 409 })));
+    component.submitResolution();
+    expect(component.hasVersionConflict()).toBe(true);
+    expect(component.autoSaveStatus()).toBe('CONFLICT');
+    expect(component.conflictMessage()).toContain('versão mais recente');
+
+    // reloadLatestDraft sem activityId não deve disparar requisição
+    activityServiceSpy.getActivityById.mockClear();
+    component.activityId = null;
+    component.reloadLatestDraft();
+    expect(activityServiceSpy.getActivityById).not.toHaveBeenCalled();
+  }));
 });

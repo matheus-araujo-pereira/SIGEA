@@ -49,4 +49,14 @@ public interface AcademicClassRepository extends JpaRepository<AcademicClass, UU
 
     @Query("SELECT c FROM AcademicClass c LEFT JOIN FETCH c.students LEFT JOIN FETCH c.professor WHERE c.id = :id")
     Optional<AcademicClass> findByIdWithStudents(@Param("id") UUID id);
+
+    /**
+     * Conta diretamente no banco de dados o total de discentes matriculados em uma turma,
+     * evitando o carregamento lazy da coleção de entidades de estudantes.
+     *
+     * @param classId Identificador da turma acadêmica
+     * @return Quantidade de discentes matriculados
+     */
+    @Query("SELECT COUNT(s) FROM AcademicClass c JOIN c.students s WHERE c.id = :classId")
+    long countStudentsByClassId(@Param("classId") UUID classId);
 }

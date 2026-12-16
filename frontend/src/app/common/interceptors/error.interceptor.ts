@@ -51,6 +51,12 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         case 404:
           toastService.warning('Não Encontrado', error.error?.message || 'O recurso solicitado não foi localizado.');
           break;
+        case 409:
+          toastService.warning(
+            'Conflito de Versão',
+            error.error?.message || 'Este registro foi atualizado em outra aba ou sessão. Recarregue os dados antes de salvar novamente.'
+          );
+          break;
         case 400:
           toastService.error('Erro de Validação', errorMessage);
           break;

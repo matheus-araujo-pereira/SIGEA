@@ -31,6 +31,7 @@ public class AuthService {
     private final JwtTokenService jwtTokenService;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
+    private final AuthUserCacheService authUserCacheService;
 
     /**
      * Autentica o usuário com suas credenciais e retorna o token JWT.
@@ -95,6 +96,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(dto.getNewPassword()));
         user.setMustChangePassword(false);
         User savedUser = userRepository.save(user);
+        authUserCacheService.evictByEmail(savedUser.getEmail());
 
         log.info("Senha de primeiro acesso alterada com sucesso para o usuário id={}", userId);
 
@@ -131,6 +133,7 @@ public class AuthService {
 
         user.setPasswordHash(passwordEncoder.encode(dto.getNewPassword()));
         userRepository.save(user);
+        authUserCacheService.evictByEmail(user.getEmail());
         log.info("Senha alterada com sucesso pelo próprio usuário id={}", userId);
     }
 }

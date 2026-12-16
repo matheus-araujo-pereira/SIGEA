@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { NavigationEnd, Router, provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
 import { AppShellComponent } from '../app-shell.component';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { User } from '../../../../user/models/user.model';
@@ -7,6 +8,7 @@ import { User } from '../../../../user/models/user.model';
 describe('AppShellComponent', () => {
   let component: AppShellComponent;
   let fixture: ComponentFixture<AppShellComponent>;
+  let router: Router;
   let authServiceMock: {
     currentUser: jest.Mock;
     isAdmin: jest.Mock;
@@ -43,6 +45,7 @@ describe('AppShellComponent', () => {
       ],
     }).compileComponents();
 
+    router = TestBed.inject(Router);
     fixture = TestBed.createComponent(AppShellComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -52,7 +55,7 @@ describe('AppShellComponent', () => {
     localStorage.clear();
   });
 
-  it('deve alternar estado de colapso da sidebar e persistir no localStorage', () => {
+  it('deve alternar estado de colapso da sidebar desktop e persistir no localStorage', () => {
     expect(component.isCollapsed()).toBe(false);
 
     component.toggleCollapse();
@@ -88,18 +91,21 @@ describe('AppShellComponent', () => {
     expect(component.getRoleBadgeClasses()).toContain('slate');
   });
 
-  it('deve abrir modal de logout e confirmar logout', () => {
+  it('deve abrir modal de logout fechando o drawer mobile e confirmar logout', () => {
     expect(component.showLogoutDialog()).toBe(false);
+    component.toggleMobileMenu();
+    expect(component.isMobileMenuOpen()).toBe(true);
 
     component.openLogoutDialog();
     expect(component.showLogoutDialog()).toBe(true);
+    expect(component.isMobileMenuOpen()).toBe(false);
 
     component.onLogoutConfirm();
     expect(component.showLogoutDialog()).toBe(false);
     expect(authServiceMock.logout).toHaveBeenCalled();
   });
 
-  it('deve alternar a renderização do rodapé da sidebar entre expandido e colapsado', () => {
+  it('deve alternar a renderização da sidebar entre expandido e colapsado em desktop (>= lg)', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(component.isCollapsed()).toBe(false);
     expect(compiled.textContent).toContain('UFS • DCOMP • DEN');
@@ -109,10 +115,68 @@ describe('AppShellComponent', () => {
     fixture.detectChanges();
 
     expect(component.isCollapsed()).toBe(true);
+    expect(component.isCompactSidebar()).toBe(true);
+
     const sidebar = compiled.querySelector('aside');
-    expect(sidebar?.classList.contains('w-20')).toBe(true);
+    expect(sidebar?.classList.contains('lg:w-20')).toBe(true);
+
+    const mainWrapper = compiled.querySelector('header')?.parentElement;
+    expect(mainWrapper?.classList.contains('pl-0')).toBe(true);
+    expect(mainWrapper?.classList.contains('lg:pl-20')).toBe(true);
 
     const footerLogoutBtn = sidebar?.querySelector('button[title="Encerrar sessão"]');
     expect(footerLogoutBtn).toBeTruthy();
+  });
+
+  it('deve abrir e fechar o drawer off-canvas mobile com backdrop, aria-expanded e Escape', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const menuBtn = compiled.querySelector('button[aria-controls="sigea-sidebar"]') as HTMLButtonElement;
+    expect(menuBtn).toBeTruthy();
+    expect(menuBtn.getAttribute('aria-expanded')).toBe('false');
+
+    // Escape com drawer fechado não deve alterar estado
+    component.onEscapeKey();
+    expect(component.isMobileMenuOpen()).toBe(false);
+
+    // Abrir drawer via clique
+    menuBtn.click();
+    fixture.detectChanges();
+
+    expect(component.isMobileMenuOpen()).toBe(true);
+    expect(menuBtn.getAttribute('aria-expanded')).toBe('true');
+    const sidebar = compiled.querySelector('aside');
+    expect(sidebar?.classList.contains('translate-x-0')).toBe(true);
+
+    // Mesmo se desktop estava colapsado, drawer mobile exibe rótulos completos
+    component.toggleCollapse();
+    fixture.detectChanges();
+    expect(component.isCompactSidebar()).toBe(false);
+    expect(compiled.textContent).toContain('UFS • DCOMP • DEN');
+
+    // Fechar ao clicar no backdrop
+    const backdrop = compiled.querySelector('div[aria-hidden="true"]') as HTMLElement;
+    expect(backdrop).toBeTruthy();
+    backdrop.click();
+    fixture.detectChanges();
+    expect(component.isMobileMenuOpen()).toBe(false);
+
+    // Reabrir e fechar pressionando Escape
+    component.toggleMobileMenu();
+    fixture.detectChanges();
+    expect(component.isMobileMenuOpen()).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(component.isMobileMenuOpen()).toBe(false);
+  });
+
+  it('deve fechar o drawer off-canvas automaticamente ao concluir navegação de rota', () => {
+    component.toggleMobileMenu();
+    expect(component.isMobileMenuOpen()).toBe(true);
+
+    const eventsSubject = (router as unknown as { events: Subject<unknown> }).events;
+    eventsSubject.next(new NavigationEnd(1, '/gtt/modules', '/gtt/modules'));
+
+    expect(component.isMobileMenuOpen()).toBe(false);
   });
 });

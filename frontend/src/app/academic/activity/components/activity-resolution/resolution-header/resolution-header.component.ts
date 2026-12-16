@@ -35,7 +35,12 @@ export class ResolutionHeaderComponent {
   /**
    * Status atual do salvamento automático de rascunho.
    */
-  @Input() autoSaveStatus: 'IDLE' | 'SAVING' | 'SAVED' | 'ERROR' = 'IDLE';
+  @Input() autoSaveStatus: 'IDLE' | 'SAVING' | 'SAVED' | 'ERROR' | 'CONFLICT' = 'IDLE';
+
+  /**
+   * Indica se houve conflito de concorrência otimista (HTTP 409) bloqueando novos envios até recarregar.
+   */
+  @Input() hasVersionConflict = false;
 
   /**
    * Indica se a atividade já foi submetida definitivamente e encontra-se em modo somente leitura.

@@ -14,7 +14,7 @@ O workspace SIGEA conta com 5 agentes inteligentes especializados, configurados 
 | Agente | Identificador | Especialidade e Foco de Atuação |
 | :--- | :--- | :--- |
 | **Backend Engineer** | `backend-engineer` | Java 21 LTS, Spring Boot 3.3.6, Spring Security 6 JWT, PostgreSQL 16 / NeonDB Serverless, Flyway e 100% JaCoCo. |
-| **Frontend Engineer** | `frontend-engineer` | Angular 18+, Standalone Components, Signals, componentes nativos instalados (@angular/material e HTML5 semântico), TailwindCSS puro sem classes ad-hoc e 100% Jest. |
+| **Frontend Engineer** | `frontend-engineer` | Angular 18+, Standalone Components, Signals, TailwindCSS puro + HTML5/SVG acessível (zero CSS ad-hoc) e 100% Jest. |
 | **Clinical GTT Auditor** | `clinical-gtt-auditor` | Metodologia IHI Global Trigger Tool (6 módulos e 53 gatilhos oficiais: C1-C15, M1-M13, S1-S11, I1-I4, P1-P8, E1-E2), NCC MERP (A-I), 3 taxas epidemiológicas e bioética CEP/UFS. |
 | **DCOMP Academic** | `dcomp-academic` | Integridade acadêmica e conformidade com a monografia entregue e aprovada na UFS (`projeto_departamental/` intocado). |
 | **DevOps & Homologation** | `devops-homologation` | Docker/Podman, Neon.tech PostgreSQL Serverless com SSL, Web Service Render (Java 21), Vercel SPA e CI/CD. |
@@ -58,5 +58,5 @@ O workspace SIGEA conta com 5 agentes inteligentes especializados, configurados 
 
 1. **Intocabilidade do Projeto Departamental**: O diretório `projeto_departamental/` é somente-leitura. Todo o código do software deve espelhar fielmente o que foi homologado perante o DCOMP/UFS.
 2. **Quality Gate 100%**: Backend com 100% JaCoCo (linhas e branches) e Frontend com 100% Jest. Zero testes pulados ou desabilitados.
-3. **Ergonomia Desktop e Componentes Nativos**: Foco exclusivo em estações de trabalho clínicas de mesa (1280×720 a Ultrawide 3440×1440), paginação de 10 registros por página, sem CSS customizado inventado e com componentes nativos instalados.
+3. **Ergonomia Desktop-First Responsiva e TailwindCSS Puro**: Desktop-first clínico (1280×720 a Ultrawide 3440×1440) com suporte responsivo adaptativo para notebooks (escala 125%/150%), tablets e mobile (drawer off-canvas abaixo de 1024px), paginação de 10 registros por página e interface em TailwindCSS puro + HTML5/SVG acessível (sem CSS customizado ad-hoc).
 4. **Deploy Triplo Homologado**: NeonDB (banco relacional com JSONB e SSL), Render (serviço backend) e Vercel (SPA Angular com proxy de API).

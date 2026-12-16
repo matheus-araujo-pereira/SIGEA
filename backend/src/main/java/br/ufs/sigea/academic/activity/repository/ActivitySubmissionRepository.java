@@ -40,6 +40,17 @@ public interface ActivitySubmissionRepository extends JpaRepository<ActivitySubm
     @Query("SELECT s FROM ActivitySubmission s WHERE s.activity.academicClass.id = :classId ORDER BY s.submissionDate ASC")
     List<ActivitySubmission> findByClassIdWithDetails(@Param("classId") UUID classId);
 
+    /**
+     * Busca apenas submissões efetivamente enviadas ({@code isDraft = false}) de uma turma,
+     * excluindo rascunhos de auto-save dos indicadores epidemiológicos e relatórios.
+     *
+     * @param classId Identificador da turma acadêmica
+     * @return Lista de submissões definitivas ordenadas por data de submissão
+     */
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"student", "activity", "activity.academicClass"})
+    @Query("SELECT s FROM ActivitySubmission s WHERE s.activity.academicClass.id = :classId AND s.isDraft = false ORDER BY s.submissionDate ASC")
+    List<ActivitySubmission> findFinalByClassIdWithDetails(@Param("classId") UUID classId);
+
     @Query("SELECT s FROM ActivitySubmission s WHERE s.activity.academicClass.id = :classId")
     List<ActivitySubmission> findByClassId(@Param("classId") UUID classId);
 

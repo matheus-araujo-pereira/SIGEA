@@ -32,4 +32,10 @@ public class SubmissionCreateDTO {
      * ou a submissão definitiva da atividade ({@code false} ou nulo).
      */
     private Boolean isDraft;
+
+    /**
+     * Versão esperada da submissão para controle de concorrência otimista (opcional).
+     * Quando informada em atualizações de rascunho, deve coincidir com a versão atual persistida.
+     */
+    private Long version;
 }

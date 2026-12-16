@@ -1,5 +1,6 @@
 package br.ufs.sigea.user.service;
 
+import br.ufs.sigea.auth.service.AuthUserCacheService;
 import br.ufs.sigea.common.dto.PageResponse;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
@@ -62,6 +63,9 @@ class UserServiceTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private AuthUserCacheService authUserCacheService;
 
     @Spy
     private UserMapper userMapper = Mappers.getMapper(UserMapper.class);
@@ -277,6 +281,29 @@ class UserServiceTest {
         assertNotNull(response);
         assertEquals("Aluno Nome Atualizado", studentUser.getFullName());
         assertEquals("aluno.novo@academico.ufs.br", studentUser.getEmail());
+        verify(authUserCacheService).evictByEmail("aluno@academico.ufs.br");
+        verify(authUserCacheService).evictByEmail("aluno.novo@academico.ufs.br");
+    }
+
+    @Test
+    @DisplayName("Deve atualizar usuário mantendo o mesmo e-mail e evictar cache uma única vez")
+    void shouldUpdateUserKeepingSameEmailAndEvictOnce() {
+        UserUpdateDTO dto = UserUpdateDTO.builder()
+                .fullName("Aluno Mesmo Email")
+                .email("aluno@academico.ufs.br")
+                .role(UserRole.STUDENT)
+                .registrationNumber("20261001")
+                .build();
+
+        when(userRepository.findById(studentId)).thenReturn(Optional.of(studentUser));
+        when(userRepository.existsByEmailIgnoreCaseAndIdNot("aluno@academico.ufs.br", studentId)).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenReturn(studentUser);
+
+        UserResponseDTO response = userService.updateUser(studentId, dto);
+
+        assertNotNull(response);
+        assertEquals("Aluno Mesmo Email", studentUser.getFullName());
+        verify(authUserCacheService).evictByEmail("aluno@academico.ufs.br");
     }
 
     @Test
@@ -345,6 +372,7 @@ class UserServiceTest {
 
         assertNotNull(response);
         assertFalse(studentUser.getIsActive());
+        verify(authUserCacheService).evictByEmail("aluno@academico.ufs.br");
     }
 
     @Test
@@ -377,6 +405,7 @@ class UserServiceTest {
         userService.deleteUser(studentId, adminId);
 
         verify(userRepository).delete(studentUser);
+        verify(authUserCacheService).evictByEmail("aluno@academico.ufs.br");
     }
 
     @Test
@@ -482,6 +511,7 @@ class UserServiceTest {
 
         assertNotNull(response);
         assertEquals("Novo Nome Próprio", studentUser.getFullName());
+        verify(authUserCacheService).evictByEmail("aluno@academico.ufs.br");
     }
 
     @Test
@@ -501,5 +531,6 @@ class UserServiceTest {
         assertEquals(UserService.DEFAULT_PASSWORD, response.getProvisionalPassword());
         assertTrue(studentUser.getMustChangePassword());
         verify(userRepository).save(studentUser);
+        verify(authUserCacheService).evictByEmail("aluno@academico.ufs.br");
     }
 }

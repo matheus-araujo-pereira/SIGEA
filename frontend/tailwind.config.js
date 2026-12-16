@@ -5,15 +5,15 @@ module.exports = {
   ],
   theme: {
     screens: {
-      'hd': '1280px',
-      'hd-plus': '1600px',
-      'wuxga': '1920px',
-      'ultrawide': '2560px',
       'sm': '640px',
       'md': '768px',
       'lg': '1024px',
       'xl': '1280px',
+      'hd': '1280px',
       '2xl': '1536px',
+      'hd-plus': '1600px',
+      'wuxga': '1920px',
+      'ultrawide': '2560px',
     },
     extend: {
       boxShadow: {

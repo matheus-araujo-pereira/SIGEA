@@ -16,21 +16,21 @@ Este guia padroniza o ciclo de vida de deploy e teste integrado dos ambientes do
 
 Para testar a aplicação de ponta a ponta com banco PostgreSQL 16 local:
 
-1. Inicie todos os containers em segundo plano:
+1. Copie o modelo de variáveis de ambiente e inicie o banco PostgreSQL 16 em segundo plano:
    ```bash
-   docker compose -f config/docker/docker-compose.yml up --build -d
+   cp -n infra/docker/.env.example infra/docker/.env
+   podman compose -f infra/docker/docker-compose.yml up -d
+   # ou: docker compose -f infra/docker/docker-compose.yml up -d
    ```
-2. Acompanhe os logs dos serviços:
-   - Backend: `docker compose -f config/docker/docker-compose.yml logs -f sigea-backend`
-   - Frontend: `docker compose -f config/docker/docker-compose.yml logs -f sigea-frontend`
-   - Banco: `docker compose -f config/docker/docker-compose.yml logs -f sigea-db`
-3. Validação dos endpoints locais:
-   - Frontend: `http://localhost:80`
+2. Acompanhe os logs do container do banco:
+   - Banco (`postgres`): `podman compose -f infra/docker/docker-compose.yml logs -f postgres`
+3. Inicie a API (`cd backend && ./mvnw spring-boot:run`) e a SPA (`cd frontend && npm start`) e valide os endpoints locais:
+   - Frontend: `http://localhost:4200`
    - Backend API: `http://localhost:8080/api`
    - Healthcheck: `http://localhost:8080/actuator/health`
-4. Encerramento do ambiente:
+4. Encerramento do banco local:
    ```bash
-   docker compose -f config/docker/docker-compose.yml down
+   podman compose -f infra/docker/docker-compose.yml down
    ```
 
 ---
@@ -41,6 +41,7 @@ Para testar a aplicação de ponta a ponta com banco PostgreSQL 16 local:
   - PostgreSQL Serverless 16.
   - Parâmetro obrigatório na connection string: `?sslmode=require`.
 - **Backend (Render.com)**:
+  - Manifesto IaC declarativo em `infra/deploy/render.yaml` (configurado com `rootDir: backend` e `dockerfilePath: ./Dockerfile`, utilizando `backend/Dockerfile` e `backend/.dockerignore`).
   - Build Command: `./mvnw clean package -DskipTests`
   - Start Command: `java -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -jar target/*.jar`
   - Variáveis de ambiente:
@@ -53,5 +54,5 @@ Para testar a aplicação de ponta a ponta com banco PostgreSQL 16 local:
   - Framework Preset: Angular
   - Root Directory: `frontend`
   - Build Command: `npm run build`
-  - Output Directory: `dist/sigea-frontend/browser`
-  - O arquivo `config/deploy/vercel.json` gerencia o roteamento e proxy para o backend no Render.
+  - Output Directory: `dist/frontend/browser`
+  - O arquivo `frontend/vercel.json` gerencia o roteamento SPA e o proxy reverso `/api/*` para o backend no Render.

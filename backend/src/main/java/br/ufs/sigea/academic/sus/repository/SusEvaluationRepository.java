@@ -47,4 +47,27 @@ public interface SusEvaluationRepository extends JpaRepository<SusEvaluation, UU
 
     @Query("SELECT COUNT(s) FROM SusEvaluation s WHERE s.academicClass.id = :classId")
     long countByAcademicClassId(@Param("classId") UUID classId);
+
+    /**
+     * Calcula diretamente no banco de dados o total de avaliações, a média global de escore
+     * e as médias das 10 questões da Escala SUS sem carregar entidades em memória.
+     *
+     * @return Projeção agregada com métricas globais da Escala SUS
+     */
+    @Query("SELECT COUNT(s) AS totalEvaluations, " +
+           "AVG(s.score) AS averageScore, " +
+           "AVG(s.q1) AS avgQ1, AVG(s.q2) AS avgQ2, AVG(s.q3) AS avgQ3, AVG(s.q4) AS avgQ4, AVG(s.q5) AS avgQ5, " +
+           "AVG(s.q6) AS avgQ6, AVG(s.q7) AS avgQ7, AVG(s.q8) AS avgQ8, AVG(s.q9) AS avgQ9, AVG(s.q10) AS avgQ10 " +
+           "FROM SusEvaluation s")
+    SusGeneralMetricsProjection findGeneralAggregateMetrics();
+
+    /**
+     * Conta diretamente no banco de dados a quantidade de avaliações SUS agrupadas por
+     * classificação adjetiva.
+     *
+     * @return Lista de projeções contendo a classificação adjetiva e sua contagem
+     */
+    @Query("SELECT s.adjectiveRating AS adjectiveRating, COUNT(s) AS count " +
+           "FROM SusEvaluation s GROUP BY s.adjectiveRating")
+    List<SusAdjectiveCountProjection> countByAdjectiveRating();
 }

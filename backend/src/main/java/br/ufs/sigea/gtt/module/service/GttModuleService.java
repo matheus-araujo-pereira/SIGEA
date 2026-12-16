@@ -1,5 +1,6 @@
 package br.ufs.sigea.gtt.module.service;
 
+import br.ufs.sigea.common.config.CacheConfig;
 import br.ufs.sigea.common.dto.PageResponse;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
@@ -13,6 +14,8 @@ import br.ufs.sigea.gtt.module.repository.GttModuleRepository;
 import br.ufs.sigea.gtt.trigger.repository.GttTriggerRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -60,6 +63,7 @@ public class GttModuleService {
      *
      * @return Lista de módulos com a contagem de gatilhos vinculados
      */
+    @Cacheable(cacheNames = CacheConfig.GTT_MODULES_CATALOG, key = "'all'")
     @Transactional(readOnly = true)
     public List<GttModuleResponseDTO> getCatalog() {
         return moduleRepository.findAllByIsActiveTrueOrderByCodeAsc().stream()
@@ -93,6 +97,7 @@ public class GttModuleService {
      * @return DTO do módulo criado
      * @throws BusinessException se o código já estiver cadastrado
      */
+    @CacheEvict(cacheNames = {CacheConfig.GTT_MODULES_CATALOG, CacheConfig.GTT_TRIGGERS_CATALOG}, allEntries = true)
     @Transactional
     public GttModuleResponseDTO createModule(GttModuleCreateDTO dto) {
         String normalizedCode = dto.getCode().trim().toUpperCase();
@@ -125,6 +130,7 @@ public class GttModuleService {
      * @throws ResourceNotFoundException se o módulo não existir
      * @throws BusinessException         se o novo código colidir com outro módulo
      */
+    @CacheEvict(cacheNames = {CacheConfig.GTT_MODULES_CATALOG, CacheConfig.GTT_TRIGGERS_CATALOG}, allEntries = true)
     @Transactional
     public GttModuleResponseDTO updateModule(UUID id, GttModuleUpdateDTO dto) {
         GttModule module = findModuleOrThrow(id);
@@ -156,6 +162,7 @@ public class GttModuleService {
      * @param dto DTO com o novo status
      * @return DTO atualizado
      */
+    @CacheEvict(cacheNames = {CacheConfig.GTT_MODULES_CATALOG, CacheConfig.GTT_TRIGGERS_CATALOG}, allEntries = true)
     @Transactional
     public GttModuleResponseDTO updateStatus(UUID id, GttModuleStatusUpdateDTO dto) {
         GttModule module = findModuleOrThrow(id);
@@ -176,6 +183,7 @@ public class GttModuleService {
      * @throws ResourceNotFoundException se o módulo não existir
      * @throws BusinessException         se houver gatilhos vinculados ao módulo
      */
+    @CacheEvict(cacheNames = {CacheConfig.GTT_MODULES_CATALOG, CacheConfig.GTT_TRIGGERS_CATALOG}, allEntries = true)
     @Transactional
     public void deleteModule(UUID id) {
         GttModule module = findModuleOrThrow(id);

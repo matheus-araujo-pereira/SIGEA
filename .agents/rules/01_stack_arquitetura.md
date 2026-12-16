@@ -30,8 +30,8 @@
   - Uso estrito de **Reactive Forms** (`FormGroup`, `FormControl`, `FormBuilder`).
   - Validações síncronas e assíncronas com mensagens de erro claras e amigáveis ao usuário.
 - **Estilização e Componentes Visuais**:
-  - Angular Material para componentes estruturais e dialogs.
-  - **TailwindCSS** para utilitários de espaçamento, tipografia, grid flexível e controle de cores da paleta institucional.
+  - **TailwindCSS puro** para layout, espaçamento, tipografia, grid responsivo e controle de cores da paleta clínica institucional (zero CSS customizado ad-hoc).
+  - **HTML5 semântico + ícones SVG acessíveis** (com atributos ARIA apropriados) para componentes estruturais, diálogos, tabelas e controles interativos.
 - **Comunicação HTTP**:
   - Uso de `HttpClient` com interceptores funcionais (`HttpInterceptorFn`) para injeção automática do Bearer token JWT e captura de erros HTTP com exibição de toasts.
   - Modelos fortemente tipados em TypeScript espelhando exatamente os DTOs do backend.

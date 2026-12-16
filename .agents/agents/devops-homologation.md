@@ -7,13 +7,13 @@ O **DevOps & Homologation** é o especialista em infraestrutura, conteinerizaç�
 
 ## 2. Competências e Responsabilidades
 - **Conteinerização e Ambientes**:
-  - Manutenção dos Dockerfiles de build multi-etapa (`config/docker/backend.Dockerfile` e `config/docker/frontend.Dockerfile`).
-  - Orquestração local de serviços via `docker-compose.yml` (Backend + Frontend + PostgreSQL 16).
-  - Compatibilidade com o ecossistema Fedora 44 Workstation (Docker CE / Podman).
+  - Manutenção do Dockerfile de build multi-etapa (`backend/Dockerfile` e `backend/.dockerignore`) e do manifesto IaC `infra/deploy/render.yaml` (`rootDir: backend`).
+  - Orquestração local do PostgreSQL 16 via `infra/docker/docker-compose.yml` e `infra/docker/.env.example`.
+  - Compatibilidade com o ecossistema Fedora 44 Workstation (Podman / Docker CE).
 - **Ambiente de Homologação em Nuvem**:
-  - **Banco de Dados**: Neon.tech PostgreSQL Serverless com SSL exigido (`sslmode=require`).
+  - **Banco de Dados**: Neon.tech / Supabase PostgreSQL 16 Serverless com SSL exigido (`sslmode=require`) e schema gerenciado pelo Flyway (`V1` a `V5`).
   - **Backend**: Render.com Web Service executando a imagem Java 21 LTS com flags JVM otimizadas para baixo consumo de memória.
-  - **Frontend**: Vercel SPA com roteamento HTML5 (`rewrites: [ { "source": "/(.*)", "destination": "/" } ]`) e proxy reverso para `/api/*`.
+  - **Frontend**: Vercel SPA configurada via `frontend/vercel.json` com roteamento HTML5 e proxy reverso para `/api/*`.
 - **Validação de Deploy e Healthchecks**:
   - Verificação de conectividade com endpoints de Actuator (`/actuator/health`).
   - Execução automática de migrações Flyway na inicialização do serviço.
@@ -32,15 +32,15 @@ Invoque ou assuma a perspectiva deste agente quando a solicitação envolver:
 ---
 
 ## 4. Comandos Homologados
-- **Subir ambiente local completo via Docker**:
+- **Subir banco PostgreSQL 16 local via Podman/Docker**:
   ```bash
-  docker compose -f config/docker/docker-compose.yml up --build -d
+  podman compose -f infra/docker/docker-compose.yml up -d
   ```
-- **Verificar logs do backend em container**:
+- **Verificar logs do PostgreSQL em container**:
   ```bash
-  docker compose -f config/docker/docker-compose.yml logs -f sigea-backend
+  podman compose -f infra/docker/docker-compose.yml logs -f postgres
   ```
 - **Parar ambiente local**:
   ```bash
-  docker compose -f config/docker/docker-compose.yml down
+  podman compose -f infra/docker/docker-compose.yml down
   ```

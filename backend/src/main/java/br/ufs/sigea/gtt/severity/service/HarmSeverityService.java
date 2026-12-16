@@ -1,5 +1,6 @@
 package br.ufs.sigea.gtt.severity.service;
 
+import br.ufs.sigea.common.config.CacheConfig;
 import br.ufs.sigea.common.dto.PageResponse;
 import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
@@ -12,6 +13,8 @@ import br.ufs.sigea.gtt.severity.mapper.HarmSeverityMapper;
 import br.ufs.sigea.gtt.severity.repository.HarmSeverityRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -52,6 +55,7 @@ public class HarmSeverityService {
      *
      * @return Lista ordenada de categorias
      */
+    @Cacheable(cacheNames = CacheConfig.HARM_SEVERITIES_GUIDE, key = "'all'")
     @Transactional(readOnly = true)
     public List<HarmSeverityResponseDTO> getGuide() {
         return severityRepository.findAllByIsActiveTrueOrderByCategoryLetterAsc().stream()
@@ -79,6 +83,7 @@ public class HarmSeverityService {
      * @return DTO da categoria criada
      * @throws BusinessException se a letra da categoria já estiver cadastrada
      */
+    @CacheEvict(cacheNames = CacheConfig.HARM_SEVERITIES_GUIDE, allEntries = true)
     @Transactional
     public HarmSeverityResponseDTO createSeverity(HarmSeverityCreateDTO dto) {
         String normalizedLetter = dto.getCategoryLetter().trim().toUpperCase();
@@ -108,6 +113,7 @@ public class HarmSeverityService {
      * @throws ResourceNotFoundException se não existir
      * @throws BusinessException         se houver colisão na letra identificadora
      */
+    @CacheEvict(cacheNames = CacheConfig.HARM_SEVERITIES_GUIDE, allEntries = true)
     @Transactional
     public HarmSeverityResponseDTO updateSeverity(UUID id, HarmSeverityUpdateDTO dto) {
         HarmSeverity severity = findSeverityOrThrow(id);
@@ -136,6 +142,7 @@ public class HarmSeverityService {
      * @param dto Novo status
      * @return DTO atualizado
      */
+    @CacheEvict(cacheNames = CacheConfig.HARM_SEVERITIES_GUIDE, allEntries = true)
     @Transactional
     public HarmSeverityResponseDTO updateStatus(UUID id, HarmSeverityStatusUpdateDTO dto) {
         HarmSeverity severity = findSeverityOrThrow(id);
@@ -152,6 +159,7 @@ public class HarmSeverityService {
      *
      * @param id ID da gravidade
      */
+    @CacheEvict(cacheNames = CacheConfig.HARM_SEVERITIES_GUIDE, allEntries = true)
     @Transactional
     public void deleteSeverity(UUID id) {
         HarmSeverity severity = findSeverityOrThrow(id);

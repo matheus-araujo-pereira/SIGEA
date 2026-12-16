@@ -113,8 +113,12 @@ class AcademicDomainAndDtoTest {
 
         ActivitySubmission built = ActivitySubmission.builder()
                 .grade(BigDecimal.TEN)
+                .version(3L)
                 .build();
         assertThat(built.getGrade()).isEqualTo(BigDecimal.TEN);
+        assertThat(built.getVersion()).isEqualTo(3L);
+        built.setVersion(4L);
+        assertThat(built.getVersion()).isEqualTo(4L);
     }
 
     @Test

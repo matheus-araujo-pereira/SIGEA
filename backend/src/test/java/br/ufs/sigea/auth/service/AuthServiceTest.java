@@ -47,6 +47,9 @@ class AuthServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private AuthUserCacheService authUserCacheService;
+
     @Spy
     private UserMapper userMapper = Mappers.getMapper(UserMapper.class);
 
@@ -150,6 +153,7 @@ class AuthServiceTest {
         assertEquals("new.jwt.token", response.getToken());
         assertFalse(testUser.getMustChangePassword());
         assertEquals("new-hash", testUser.getPasswordHash());
+        verify(authUserCacheService).evictByEmail("admin@academico.ufs.br");
     }
 
     @Test
@@ -210,6 +214,7 @@ class AuthServiceTest {
         authService.changePassword(userId, dto);
 
         verify(userRepository).save(testUser);
+        verify(authUserCacheService).evictByEmail("admin@academico.ufs.br");
         assertEquals("updated-hash", testUser.getPasswordHash());
     }
 

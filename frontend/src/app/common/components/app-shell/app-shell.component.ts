@@ -1,12 +1,16 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from '../../../auth/services/auth.service';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 
 /**
- * Shell estrutural da aplicação hospitalar SIGEA com menu retrátil ergonômico,
- * contenção para monitores Ultrawide (21:9) e cabeçalho de perfil de usuário.
+ * Shell estrutural da aplicação hospitalar SIGEA com abordagem Desktop-first:
+ * sidebar fixa retrátil em telas >= 1024px (lg), drawer off-canvas acessível com
+ * backdrop em telas < 1024px (notebooks escalados, tablets e mobile), contenção
+ * para monitores Ultrawide (21:9) e cabeçalho de perfil de usuário.
  */
 @Component({
   selector: 'app-shell',
@@ -19,6 +23,7 @@ export class AppShellComponent {
    * Instância injetada do serviço de autenticação e sessão.
    */
   readonly authService = inject(AuthService);
+
   /** Instância injetada do roteador SPA */
   private readonly router = inject(Router);
 
@@ -26,9 +31,20 @@ export class AppShellComponent {
   private readonly STORAGE_KEY = 'sigea_sidebar_collapsed';
 
   /**
-   * Signal reativo indicando se a barra lateral de navegação está colapsada.
+   * Signal reativo indicando se a barra lateral de navegação está colapsada em desktop (>= 1024px).
    */
   readonly isCollapsed = signal<boolean>(localStorage.getItem(this.STORAGE_KEY) === 'true');
+
+  /**
+   * Signal reativo indicando se o drawer off-canvas está aberto em telas compactas (< 1024px).
+   */
+  readonly isMobileMenuOpen = signal<boolean>(false);
+
+  /**
+   * Estado derivado indicando se a barra lateral deve renderizar no modo compacto (apenas ícones).
+   * Quando o drawer mobile/tablet está aberto, os rótulos permanecem sempre visíveis.
+   */
+  readonly isCompactSidebar = computed<boolean>(() => this.isCollapsed() && !this.isMobileMenuOpen());
 
   /**
    * Signal reativo controlando a exibição do modal de confirmação de logout.
@@ -36,7 +52,33 @@ export class AppShellComponent {
   readonly showLogoutDialog = signal<boolean>(false);
 
   /**
-   * Alterna a visibilidade e largura da barra lateral (expandida ou recolhida)
+   * Inicializa o shell fechando automaticamente o drawer mobile/tablet ao concluir navegações de rota.
+   */
+  constructor() {
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => {
+        this.closeMobileMenu();
+      });
+  }
+
+  /**
+   * Fecha o drawer off-canvas ao pressionar a tecla Escape.
+   *
+   * @returns void
+   */
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.isMobileMenuOpen()) {
+      this.closeMobileMenu();
+    }
+  }
+
+  /**
+   * Alterna a visibilidade e largura da barra lateral desktop (expandida ou recolhida)
    * e persiste o estado na preferência do usuário via localStorage.
    *
    * @returns void
@@ -45,6 +87,24 @@ export class AppShellComponent {
     const nextState = !this.isCollapsed();
     this.isCollapsed.set(nextState);
     localStorage.setItem(this.STORAGE_KEY, String(nextState));
+  }
+
+  /**
+   * Alterna a abertura do drawer off-canvas em telas menores que 1024px.
+   *
+   * @returns void
+   */
+  toggleMobileMenu(): void {
+    this.isMobileMenuOpen.update((open) => !open);
+  }
+
+  /**
+   * Fecha o drawer off-canvas em telas menores que 1024px.
+   *
+   * @returns void
+   */
+  closeMobileMenu(): void {
+    this.isMobileMenuOpen.set(false);
   }
 
   /**
@@ -81,11 +141,12 @@ export class AppShellComponent {
   }
 
   /**
-   * Abre o modal de confirmação para encerramento de sessão.
+   * Abre o modal de confirmação para encerramento de sessão e fecha o drawer mobile se aberto.
    *
    * @returns void
    */
   openLogoutDialog(): void {
+    this.closeMobileMenu();
     this.showLogoutDialog.set(true);
   }
 
