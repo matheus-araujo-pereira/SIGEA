@@ -2,9 +2,9 @@ name: SIGEA Quality Gate
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "release/**" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "release/**" ]
   workflow_dispatch:
 
 concurrency:
@@ -42,6 +42,29 @@ jobs:
           name: backend-jacoco-report
           path: backend/target/site/jacoco/
           retention-days: 7
+
+  backend-integration-tests:
+    name: Backend Integration (PostgreSQL 16 / Flyway V1–V6 / Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 LTS (Eclipse Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Grant Execute Permission to Maven Wrapper
+        run: chmod +x backend/mvnw
+
+      - name: Run PostgreSQL 16 Integration Tests (Testcontainers)
+        working-directory: backend
+        run: ./mvnw verify -Pintegration-tests -B
 
   frontend-quality-gate:
     name: Frontend (Angular 18 / Jest 100% / Compodoc)
