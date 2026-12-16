@@ -37,6 +37,7 @@ public interface ClinicalCaseTemplateMapper {
      */
     @Mapping(target = "isSystemTemplate", expression = "java(template.isSystemTemplate())")
     @Mapping(target = "createdByName", expression = "java(resolveCreatedByName(template))")
+    @Mapping(target = "expectedTriggers", source = "expectedTriggers")
     ClinicalCaseTemplateResponseDTO toResponseDTO(ClinicalCaseTemplate template);
 
     /**
@@ -53,6 +54,7 @@ public interface ClinicalCaseTemplateMapper {
     @Mapping(target = "primaryTriggerCode", expression = "java(dto.getPrimaryTriggerCode().trim().toUpperCase())")
     @Mapping(target = "expectedSeverity", expression = "java(dto.getExpectedSeverity().trim().toUpperCase())")
     @Mapping(target = "clinicalCaseData", source = "dto.clinicalCaseData")
+    @Mapping(target = "expectedTriggers", source = "dto.expectedTriggers")
     @Mapping(target = "isSystemTemplate", constant = "false")
     @Mapping(target = "createdBy", source = "createdBy")
     @Mapping(target = "createdAt", ignore = true)
@@ -72,6 +74,7 @@ public interface ClinicalCaseTemplateMapper {
     @Mapping(target = "primaryTriggerCode", expression = "java(dto.getPrimaryTriggerCode().trim().toUpperCase())")
     @Mapping(target = "expectedSeverity", expression = "java(dto.getExpectedSeverity().trim().toUpperCase())")
     @Mapping(target = "clinicalCaseData", source = "clinicalCaseData")
+    @Mapping(target = "expectedTriggers", source = "expectedTriggers")
     @Mapping(target = "systemTemplate", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "createdAt", ignore = true)

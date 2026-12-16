@@ -4,7 +4,7 @@
  * @module ClinicalCaseTemplateModel
  */
 
-import { ClinicalCaseData } from '../../activity/models/activity.model';
+import { ClinicalCaseData, ExpectedTriggerData } from '../../activity/models/activity.model';
 
 /**
  * Representa um Modelo de Caso Clínico Simulado pré-configurado no catálogo para reutilização docente.
@@ -24,6 +24,8 @@ export interface ClinicalCaseTemplateResponseDTO {
   expectedSeverity: string;
   /** Dados estruturados do prontuário simulado */
   clinicalCaseData: ClinicalCaseData;
+  /** Gabarito padrão-ouro IHI-GTT (visível exclusivamente para ADMIN e PROFESSOR) */
+  expectedTriggers?: ExpectedTriggerData[];
   /** Indica se é um template canônico do sistema SIGEA */
   isSystemTemplate: boolean;
   /** Nome do autor criador do modelo */
@@ -50,6 +52,8 @@ export interface ClinicalCaseTemplateCreateDTO {
   expectedSeverity: string;
   /** Estrutura completa do prontuário simulado */
   clinicalCaseData: ClinicalCaseData;
+  /** Gabarito clínico padrão-ouro opcional */
+  expectedTriggers?: ExpectedTriggerData[];
 }
 
 /**
@@ -68,4 +72,6 @@ export interface ClinicalCaseTemplateUpdateDTO {
   expectedSeverity: string;
   /** Prontuário simulado atualizado */
   clinicalCaseData: ClinicalCaseData;
+  /** Gabarito clínico padrão-ouro opcional */
+  expectedTriggers?: ExpectedTriggerData[];
 }

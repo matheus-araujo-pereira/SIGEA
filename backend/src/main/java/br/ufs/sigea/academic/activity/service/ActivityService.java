@@ -43,6 +43,7 @@ public class ActivityService {
     private final ActivitySubmissionRepository submissionRepository;
     private final ActivityMapper activityMapper;
     private final ActivitySubmissionMapper submissionMapper;
+    private final DiagnosticConcordanceCalculator concordanceCalculator;
 
     /**
      * Cria uma nova atividade com caso clínico na turma.
@@ -68,6 +69,7 @@ public class ActivityService {
                 .title(dto.getTitle().trim())
                 .description(dto.getDescription().trim())
                 .clinicalCaseData(dto.getClinicalCaseData())
+                .expectedTriggers(concordanceCalculator.normalizeExpectedTriggers(dto.getExpectedTriggers()))
                 .deadline(dto.getDeadline())
                 .build();
 
@@ -90,6 +92,7 @@ public class ActivityService {
         activity.setTitle(dto.getTitle().trim());
         activity.setDescription(dto.getDescription().trim());
         activity.setClinicalCaseData(dto.getClinicalCaseData());
+        activity.setExpectedTriggers(concordanceCalculator.normalizeExpectedTriggers(dto.getExpectedTriggers()));
         activity.setDeadline(dto.getDeadline());
 
         Activity updated = activityRepository.save(activity);
@@ -120,7 +123,13 @@ public class ActivityService {
             studentSubmissionDTO = sub.map(submissionMapper::toResponseDTO).orElse(null);
         }
 
-        return toDetailDTO(activity, studentSubmissionDTO);
+        ActivityDetailDTO detail = toDetailDTO(activity, studentSubmissionDTO);
+        boolean canViewGoldStandard = currentUser != null
+                && (currentUser.getRole() == UserRole.ADMIN || currentUser.getRole() == UserRole.PROFESSOR);
+        if (!canViewGoldStandard) {
+            detail.setExpectedTriggers(null);
+        }
+        return detail;
     }
 
     /**

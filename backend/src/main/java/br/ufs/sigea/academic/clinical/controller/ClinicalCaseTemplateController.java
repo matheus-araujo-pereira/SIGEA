@@ -49,9 +49,10 @@ public class ClinicalCaseTemplateController {
     @Operation(summary = "Listar modelos de casos clínicos", description = "Retorna lista de modelos de casos clínicos com filtro opcional por módulo GTT.")
     public ResponseEntity<ApiResponse<List<ClinicalCaseTemplateResponseDTO>>> listTemplates(
             @Parameter(description = "Código do módulo GTT (C, M, S, I, P, E)")
-            @RequestParam(name = "moduleCode", required = false) String moduleCode
+            @RequestParam(name = "moduleCode", required = false) String moduleCode,
+            @AuthenticationPrincipal User currentUser
     ) {
-        List<ClinicalCaseTemplateResponseDTO> templates = service.listTemplates(moduleCode);
+        List<ClinicalCaseTemplateResponseDTO> templates = service.listTemplates(moduleCode, currentUser);
         return ResponseEntity.ok(ApiResponse.ok(templates, "Modelos de casos clínicos listados com sucesso."));
     }
 
@@ -62,9 +63,10 @@ public class ClinicalCaseTemplateController {
     @PreAuthorize("hasAnyRole('ADMIN', 'PROFESSOR', 'STUDENT')")
     @Operation(summary = "Buscar modelo por ID", description = "Retorna o prontuário simulado completo e metadados de um modelo específico.")
     public ResponseEntity<ApiResponse<ClinicalCaseTemplateResponseDTO>> getTemplateById(
-            @PathVariable UUID id
+            @PathVariable UUID id,
+            @AuthenticationPrincipal User currentUser
     ) {
-        ClinicalCaseTemplateResponseDTO dto = service.getTemplateById(id);
+        ClinicalCaseTemplateResponseDTO dto = service.getTemplateById(id, currentUser);
         return ResponseEntity.ok(ApiResponse.ok(dto, "Modelo de caso clínico recuperado com sucesso."));
     }
 

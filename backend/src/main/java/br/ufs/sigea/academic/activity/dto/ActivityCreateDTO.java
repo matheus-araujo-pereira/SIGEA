@@ -1,6 +1,8 @@
 package br.ufs.sigea.academic.activity.dto;
 
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -11,6 +13,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -38,4 +41,7 @@ public class ActivityCreateDTO {
     @NotNull(message = "A data/hora limite para entrega (deadline) é obrigatória")
     @Future(message = "O prazo de entrega deve ser uma data futura")
     private Instant deadline;
+
+    @Valid
+    private List<ExpectedTriggerData> expectedTriggers;
 }

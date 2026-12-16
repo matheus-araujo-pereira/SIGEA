@@ -1,6 +1,8 @@
 package br.ufs.sigea.academic.clinical.dto;
 
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -8,6 +10,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -40,6 +43,10 @@ public class ClinicalCaseTemplateResponseDTO {
 
     @Schema(description = "Prontuário simulado completo estruturado")
     private ClinicalCaseData clinicalCaseData;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(description = "Gabarito clínico padrão-ouro IHI-GTT (exposto exclusivamente a docentes e administradores)")
+    private List<ExpectedTriggerData> expectedTriggers;
 
     @Schema(description = "Indica se é um modelo oficial canônico do sistema", example = "true")
     private boolean isSystemTemplate;

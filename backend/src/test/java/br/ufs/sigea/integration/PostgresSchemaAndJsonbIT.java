@@ -3,10 +3,14 @@ package br.ufs.sigea.integration;
 import br.ufs.sigea.academic.activity.domain.Activity;
 import br.ufs.sigea.academic.activity.domain.ActivitySubmission;
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.QualityToolsData;
+import br.ufs.sigea.academic.activity.dto.ActivityCreateDTO;
+import br.ufs.sigea.academic.activity.dto.SubmissionCreateDTO;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
 import br.ufs.sigea.academic.clinical.domain.ClinicalCaseTemplate;
+import br.ufs.sigea.academic.clinical.dto.ClinicalCaseTemplateCreateDTO;
 import br.ufs.sigea.academic.clinical.repository.ClinicalCaseTemplateRepository;
 import br.ufs.sigea.gtt.module.domain.GttModule;
 import br.ufs.sigea.gtt.module.repository.GttModuleRepository;
@@ -15,12 +19,18 @@ import br.ufs.sigea.gtt.severity.repository.HarmSeverityRepository;
 import br.ufs.sigea.gtt.trigger.domain.GttTrigger;
 import br.ufs.sigea.gtt.trigger.repository.GttTriggerRepository;
 import br.ufs.sigea.user.domain.User;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,8 +59,8 @@ class PostgresSchemaAndJsonbIT extends AbstractPostgresIntegrationTest {
     private ClinicalCaseTemplateRepository clinicalCaseTemplateRepository;
 
     @Test
-    @DisplayName("Deve executar migrations Flyway V1–V6 limpas e validar 6 módulos, 53 gatilhos IHI-GTT, 9 gravidades NCC MERP e 6 templates clínicos")
-    void shouldApplyFlywayMigrationsV1ToV6AndSeedCanonicalGttBaseline() {
+    @DisplayName("Deve executar migrations Flyway V1–V7 limpas e validar 6 módulos, 53 gatilhos IHI-GTT, 9 gravidades NCC MERP e 6 templates clínicos")
+    void shouldApplyFlywayMigrationsV1ToV7AndSeedCanonicalGttBaseline() {
         List<String> appliedVersions = jdbcTemplate.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success = true AND version IS NOT NULL ORDER BY installed_rank",
                 String.class
@@ -61,7 +71,7 @@ class PostgresSchemaAndJsonbIT extends AbstractPostgresIntegrationTest {
         );
 
         assertThat(failedMigrations).isZero();
-        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6");
+        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7");
 
         List<GttModule> modules = gttModuleRepository.findAll();
         assertThat(modules).hasSize(6);
@@ -304,6 +314,180 @@ class PostgresSchemaAndJsonbIT extends AbstractPostgresIntegrationTest {
         } finally {
             submissionRepository.deleteById(submission.getId());
             activityRepository.deleteById(activity.getId());
+            academicClassRepository.deleteById(academicClass.getId());
+            userRepository.deleteById(student.getId());
+            userRepository.deleteById(professor.getId());
+        }
+    }
+
+    @Test
+    @DisplayName("Deve persistir gabarito padrão-ouro (V7) no PostgreSQL 16, isolá-lo de STUDENT e calcular concordância para PROFESSOR")
+    void shouldPersistV7GoldStandardAndIsolateExpectedTriggersFromStudent() {
+        User professor = persistProfessor("prof.gold");
+        User student = persistStudent("aluno.gold");
+        AcademicClass academicClass = persistClass(professor, Set.of(student));
+        UUID createdTemplateId = null;
+        UUID createdActivityId = null;
+        UUID createdSubmissionId = null;
+
+        try {
+            // 1. Docente cria template com gabarito padrão-ouro
+            ClinicalCaseTemplateCreateDTO templateDto = ClinicalCaseTemplateCreateDTO.builder()
+                    .title("Template Gabarito V7 " + shortId())
+                    .description("Validação de isolamento do gabarito")
+                    .moduleCode("M")
+                    .primaryTriggerCode("M5")
+                    .expectedSeverity("F")
+                    .clinicalCaseData(buildSampleClinicalCase("Paciente Template V7", 5))
+                    .expectedTriggers(List.of(
+                            ExpectedTriggerData.builder()
+                                    .triggerCode("m5")
+                                    .expectedSeverityCode("f")
+                                    .clinicalRationale("Elevação de creatinina > 2x")
+                                    .build(),
+                            ExpectedTriggerData.builder()
+                                    .triggerCode("c7")
+                                    .expectedSeverityCode("e")
+                                    .clinicalRationale("Queda com dano leve")
+                                    .build()
+                    ))
+                    .build();
+
+            ResponseEntity<JsonNode> templateResp = restTemplate.exchange(
+                    "/api/academic/clinical-cases/templates",
+                    HttpMethod.POST,
+                    new HttpEntity<>(templateDto, bearerHeaders(professor)),
+                    JsonNode.class
+            );
+            assertThat(templateResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            createdTemplateId = UUID.fromString(templateResp.getBody().path("data").path("id").asText());
+            assertThat(templateResp.getBody().path("data").path("expectedTriggers")).hasSize(2);
+
+            // STUDENT consulta o mesmo template -> expectedTriggers omitido
+            ResponseEntity<JsonNode> studentTemplateResp = restTemplate.exchange(
+                    "/api/academic/clinical-cases/templates/" + createdTemplateId,
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearerHeaders(student)),
+                    JsonNode.class
+            );
+            assertThat(studentTemplateResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(studentTemplateResp.getBody().path("data").has("expectedTriggers")).isFalse();
+
+            // 2. Docente cria atividade com gabarito padrão-ouro
+            ActivityCreateDTO activityDto = ActivityCreateDTO.builder()
+                    .classId(academicClass.getId())
+                    .title("Atividade Gabarito V7 " + shortId())
+                    .description("Instruções da atividade com gabarito")
+                    .clinicalCaseData(buildSampleClinicalCase("Paciente Atividade V7", 6))
+                    .deadline(Instant.now().plus(5, ChronoUnit.DAYS))
+                    .expectedTriggers(templateDto.getExpectedTriggers())
+                    .build();
+
+            ResponseEntity<JsonNode> profActivityResp = restTemplate.exchange(
+                    "/api/academic/activities",
+                    HttpMethod.POST,
+                    new HttpEntity<>(activityDto, bearerHeaders(professor)),
+                    JsonNode.class
+            );
+            assertThat(profActivityResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            createdActivityId = UUID.fromString(profActivityResp.getBody().path("data").path("id").asText());
+            assertThat(profActivityResp.getBody().path("data").path("expectedTriggers")).hasSize(2);
+
+            // Valida persistência JSONB nativa na coluna V7 do PostgreSQL 16
+            Integer pgCount = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM activities
+                    WHERE id = ?
+                      AND expected_triggers @> '[{"triggerCode": "M5", "expectedSeverityCode": "F"}]'::jsonb
+                    """,
+                    Integer.class,
+                    createdActivityId
+            );
+            assertThat(pgCount).isEqualTo(1);
+
+            // STUDENT consulta a atividade -> expectedTriggers jamais exposto
+            ResponseEntity<JsonNode> studentActivityResp = restTemplate.exchange(
+                    "/api/academic/activities/" + createdActivityId,
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearerHeaders(student)),
+                    JsonNode.class
+            );
+            assertThat(studentActivityResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(studentActivityResp.getBody().path("data").has("expectedTriggers")).isFalse();
+
+            // 3. STUDENT envia submissão (1 acerto M5/F, 1 extra S1/E, 1 omissão C7)
+            SubmissionCreateDTO submissionDto = SubmissionCreateDTO.builder()
+                    .identifiedTriggers(List.of(
+                            IdentifiedTriggerData.builder()
+                                    .triggerCode("M5")
+                                    .moduleCode("M")
+                                    .triggerName("Elevação de creatinina")
+                                    .isHarm(true)
+                                    .harmSeverityLetter("F")
+                                    .clinicalJustification("Creatinina subiu após vancomicina.")
+                                    .build(),
+                            IdentifiedTriggerData.builder()
+                                    .triggerCode("S1")
+                                    .moduleCode("S")
+                                    .triggerName("Retorno à cirurgia")
+                                    .isHarm(true)
+                                    .harmSeverityLetter("E")
+                                    .clinicalJustification("Suspeita adicional.")
+                                    .build()
+                    ))
+                    .qualityToolsData(buildCompleteSixQualityTools())
+                    .isDraft(false)
+                    .build();
+
+            ResponseEntity<JsonNode> submitResp = restTemplate.exchange(
+                    "/api/academic/activities/" + createdActivityId + "/submissions",
+                    HttpMethod.POST,
+                    new HttpEntity<>(submissionDto, bearerHeaders(student)),
+                    JsonNode.class
+            );
+            assertThat(submitResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            createdSubmissionId = UUID.fromString(submitResp.getBody().path("data").path("id").asText());
+            assertThat(submitResp.getBody().path("data").has("diagnosticConcordance")).isFalse();
+
+            // STUDENT consulta submissão -> diagnosticConcordance omitido
+            ResponseEntity<JsonNode> studentSubResp = restTemplate.exchange(
+                    "/api/academic/submissions/" + createdSubmissionId,
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearerHeaders(student)),
+                    JsonNode.class
+            );
+            assertThat(studentSubResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(studentSubResp.getBody().path("data").has("diagnosticConcordance")).isFalse();
+
+            // PROFESSOR consulta submissão -> diagnosticConcordance completo calculado
+            ResponseEntity<JsonNode> profSubResp = restTemplate.exchange(
+                    "/api/academic/submissions/" + createdSubmissionId,
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearerHeaders(professor)),
+                    JsonNode.class
+            );
+            assertThat(profSubResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            JsonNode concordance = profSubResp.getBody().path("data").path("diagnosticConcordance");
+            assertThat(concordance.isMissingNode()).isFalse();
+            assertThat(concordance.path("truePositiveCount").asInt()).isEqualTo(1);
+            assertThat(concordance.path("falsePositiveCount").asInt()).isEqualTo(1);
+            assertThat(concordance.path("falseNegativeCount").asInt()).isEqualTo(1);
+            assertThat(concordance.path("severityMatchCount").asInt()).isEqualTo(1);
+            assertThat(concordance.path("severityConcordancePercent").asDouble()).isEqualTo(100.0);
+            assertThat(concordance.path("precisionPercent").asDouble()).isEqualTo(50.0);
+            assertThat(concordance.path("recallPercent").asDouble()).isEqualTo(50.0);
+            assertThat(concordance.path("f1ScorePercent").asDouble()).isEqualTo(50.0);
+        } finally {
+            if (createdSubmissionId != null) {
+                submissionRepository.deleteById(createdSubmissionId);
+            }
+            if (createdActivityId != null) {
+                activityRepository.deleteById(createdActivityId);
+            }
+            if (createdTemplateId != null) {
+                clinicalCaseTemplateRepository.deleteById(createdTemplateId);
+            }
             academicClassRepository.deleteById(academicClass.getId());
             userRepository.deleteById(student.getId());
             userRepository.deleteById(professor.getId());

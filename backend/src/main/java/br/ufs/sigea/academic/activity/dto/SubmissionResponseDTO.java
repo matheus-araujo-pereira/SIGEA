@@ -2,6 +2,7 @@ package br.ufs.sigea.academic.activity.dto;
 
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.QualityToolsData;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -46,4 +47,10 @@ public class SubmissionResponseDTO {
      * Versão atual de controle de concorrência otimista da submissão.
      */
     private Long version;
+
+    /**
+     * Análise de concordância diagnóstica com o gabarito padrão-ouro (exposta apenas a ADMIN e PROFESSOR).
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private DiagnosticConcordanceDTO diagnosticConcordance;
 }

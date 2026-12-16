@@ -6,9 +6,13 @@ import { ActivityService } from '../../services/activity.service';
 import { AcademicClassService } from '../../../clazz/services/academic-class.service';
 import { ToastService } from '../../../../common/services/toast.service';
 import { AcademicClassResponseDTO } from '../../../clazz/models/academic-class.model';
-import { ClinicalCaseData } from '../../models/activity.model';
+import { ClinicalCaseData, ExpectedTriggerData } from '../../models/activity.model';
 import { ClinicalCaseTemplateService } from '../../../clinical/services/clinical-case-template.service';
 import { ClinicalCaseTemplateResponseDTO } from '../../../clinical/models/clinical-case-template.model';
+import { GttTriggerService } from '../../../../gtt/trigger/services/gtt-trigger.service';
+import { GttTrigger } from '../../../../gtt/trigger/models/gtt-trigger.model';
+import { HarmSeverityService } from '../../../../gtt/severity/services/harm-severity.service';
+import { HarmSeverity } from '../../../../gtt/severity/models/harm-severity.model';
 import { TemplateSelectorComponent } from './template-selector/template-selector.component';
 import { ActivityInfoFormComponent } from './activity-info-form/activity-info-form.component';
 import { PatientDemographicsFormComponent } from './patient-demographics-form/patient-demographics-form.component';
@@ -16,6 +20,7 @@ import { EvolutionNotesEditorComponent } from './evolution-notes-editor/evolutio
 import { PrescriptionsEditorComponent } from './prescriptions-editor/prescriptions-editor.component';
 import { LabExamsEditorComponent } from './lab-exams-editor/lab-exams-editor.component';
 import { ProceduresEditorComponent } from './procedures-editor/procedures-editor.component';
+import { ExpectedTriggersEditorComponent } from './expected-triggers-editor/expected-triggers-editor.component';
 
 /**
  * Componente orquestrador para criação e edição de Atividades Avaliativas com Prontuário Simulado estruturado.
@@ -33,7 +38,8 @@ import { ProceduresEditorComponent } from './procedures-editor/procedures-editor
     EvolutionNotesEditorComponent,
     PrescriptionsEditorComponent,
     LabExamsEditorComponent,
-    ProceduresEditorComponent
+    ProceduresEditorComponent,
+    ExpectedTriggersEditorComponent
   ],
   templateUrl: './activity-form.component.html'
 })
@@ -50,6 +56,10 @@ export class ActivityFormComponent implements OnInit {
   private readonly classService = inject(AcademicClassService);
   /** Serviço de integração com o catálogo de casos clínicos */
   private readonly templateService = inject(ClinicalCaseTemplateService);
+  /** Serviço de consulta ao catálogo de 53 gatilhos IHI-GTT */
+  private readonly triggerService = inject(GttTriggerService);
+  /** Serviço de consulta ao guia NCC MERP (A a I) */
+  private readonly severityService = inject(HarmSeverityService);
   /** Serviço de exibição de mensagens toast */
   private readonly toast = inject(ToastService);
 
@@ -77,6 +87,21 @@ export class ActivityFormComponent implements OnInit {
    * Indicador de persistência em andamento.
    */
   readonly isSaving = signal(false);
+
+  /**
+   * Gatilhos IHI-GTT disponíveis para montagem do gabarito padrão-ouro.
+   */
+  readonly availableTriggers = signal<GttTrigger[]>([]);
+
+  /**
+   * Categorias NCC MERP disponíveis para o gabarito padrão-ouro.
+   */
+  readonly availableSeverities = signal<HarmSeverity[]>([]);
+
+  /**
+   * Controla a expansão da seção opcional de Gabarito Clínico.
+   */
+  readonly isGoldStandardExpanded = signal(false);
 
   /**
    * Identificador da atividade em caso de edição.
@@ -109,6 +134,7 @@ export class ActivityFormComponent implements OnInit {
       labExams: this.fb.array([]),
       procedures: this.fb.array([]),
     }),
+    expectedTriggers: this.fb.array([]),
   });
 
   /**
@@ -154,6 +180,13 @@ export class ActivityFormComponent implements OnInit {
   }
 
   /**
+   * Acesso tipado ao FormArray do gabarito padrão-ouro opcional.
+   */
+  get expectedTriggersArray(): FormArray {
+    return this.form.get('expectedTriggers') as FormArray;
+  }
+
+  /**
    * Ciclo de inicialização: recupera parâmetros de rota, carrega turmas, templates e atividade se aplicável.
    */
   ngOnInit(): void {
@@ -166,10 +199,25 @@ export class ActivityFormComponent implements OnInit {
 
     this.loadClasses();
     this.loadTemplates();
+    this.loadGoldStandardCatalogs();
 
     if (this.activityId) {
       this.loadActivity(this.activityId);
     }
+  }
+
+  /**
+   * Carrega os catálogos de gatilhos IHI-GTT e gravidades NCC MERP para o editor do gabarito.
+   */
+  loadGoldStandardCatalogs(): void {
+    this.triggerService.getCatalog().subscribe({
+      next: (res) => this.availableTriggers.set(res.data),
+      error: () => this.availableTriggers.set([]),
+    });
+    this.severityService.getGuide().subscribe({
+      next: (res) => this.availableSeverities.set(res.data),
+      error: () => this.availableSeverities.set([]),
+    });
   }
 
   /**
@@ -252,6 +300,17 @@ export class ActivityFormComponent implements OnInit {
       const { procedureName, description, date } = this.extractProcedure(pr);
       this.addProcedure(procedureName, description, date);
     });
+
+    this.expectedTriggersArray.clear();
+    if (tpl.expectedTriggers && tpl.expectedTriggers.length > 0) {
+      tpl.expectedTriggers.forEach((et) =>
+        this.addExpectedTrigger(et.triggerCode, et.expectedSeverityCode, et.clinicalRationale || '')
+      );
+      this.isGoldStandardExpanded.set(true);
+    } else if (tpl.primaryTriggerCode && tpl.expectedSeverity) {
+      this.addExpectedTrigger(tpl.primaryTriggerCode, tpl.expectedSeverity, '');
+      this.isGoldStandardExpanded.set(true);
+    }
 
     this.toast.success(`Modelo "${tpl.title}" aplicado ao prontuário com sucesso!`);
   }
@@ -356,6 +415,14 @@ export class ActivityFormComponent implements OnInit {
           this.proceduresArray.clear();
           cc.procedures?.forEach((pr) => this.addProcedure(pr.procedureName, pr.description, pr.date));
         }
+
+        this.expectedTriggersArray.clear();
+        if (a.expectedTriggers && a.expectedTriggers.length > 0) {
+          a.expectedTriggers.forEach((et) =>
+            this.addExpectedTrigger(et.triggerCode, et.expectedSeverityCode, et.clinicalRationale || '')
+          );
+          this.isGoldStandardExpanded.set(true);
+        }
       },
       error: () => this.toast.error('Erro ao carregar atividade.'),
     });
@@ -445,6 +512,48 @@ export class ActivityFormComponent implements OnInit {
   }
 
   /**
+   * Alterna a visibilidade do painel recolhível de Gabarito Clínico Padrão-Ouro.
+   */
+  toggleGoldStandard(): void {
+    this.isGoldStandardExpanded.update((v) => !v);
+  }
+
+  /**
+   * Adiciona um gatilho esperado ao gabarito padrão-ouro da atividade.
+   */
+  addExpectedTrigger(triggerCode = '', expectedSeverityCode = '', clinicalRationale = ''): void {
+    this.expectedTriggersArray.push(
+      this.fb.group({
+        triggerCode: [triggerCode],
+        expectedSeverityCode: [expectedSeverityCode],
+        clinicalRationale: [clinicalRationale],
+      })
+    );
+  }
+
+  /**
+   * Remove um gatilho esperado do gabarito padrão-ouro por índice.
+   */
+  removeExpectedTrigger(index: number): void {
+    this.expectedTriggersArray.removeAt(index);
+  }
+
+  /**
+   * Constrói a lista normalizada de gatilhos esperados ou undefined quando vazia.
+   */
+  private buildExpectedTriggersPayload(): ExpectedTriggerData[] | undefined {
+    const raw = (this.form.value.expectedTriggers || []) as ExpectedTriggerData[];
+    const cleaned = raw
+      .filter((t) => !!t.triggerCode?.trim() && !!t.expectedSeverityCode?.trim())
+      .map((t) => ({
+        triggerCode: t.triggerCode.trim().toUpperCase(),
+        expectedSeverityCode: t.expectedSeverityCode.trim().toUpperCase(),
+        clinicalRationale: t.clinicalRationale?.trim() || undefined,
+      }));
+    return cleaned.length > 0 ? cleaned : undefined;
+  }
+
+  /**
    * Valida e submete a atividade para criação ou atualização na API.
    */
   onSubmit(): void {
@@ -472,6 +581,7 @@ export class ActivityFormComponent implements OnInit {
     };
 
     const deadlineInstant = new Date(v.deadline).toISOString();
+    const expectedTriggers = this.buildExpectedTriggersPayload();
 
     if (this.isEditMode && this.activityId) {
       this.activityService
@@ -480,6 +590,7 @@ export class ActivityFormComponent implements OnInit {
           description: v.description,
           clinicalCaseData,
           deadline: deadlineInstant,
+          expectedTriggers,
         })
         .subscribe({
           next: () => {
@@ -500,6 +611,7 @@ export class ActivityFormComponent implements OnInit {
           description: v.description,
           clinicalCaseData,
           deadline: deadlineInstant,
+          expectedTriggers,
         })
         .subscribe({
           next: () => {

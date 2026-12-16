@@ -63,6 +63,8 @@ export interface ProcedureData {
  * Totalmente fictício em conformidade com o parecer ético CEP/UFS.
  */
 export interface ClinicalCaseData {
+  /** Versão do schema JSONB para controle de retrocompatibilidade */
+  schemaVersion?: number;
   /** Nome fictício do paciente (ex: 'Givaldo Santos (Simulado)') */
   patientName: string;
   /** Idade em anos */
@@ -85,6 +87,66 @@ export interface ClinicalCaseData {
   labExams?: LabExamData[];
   /** Cirurgias e procedimentos invasivos executados */
   procedures?: ProcedureData[];
+}
+
+/**
+ * Item do Gabarito Clínico Opcional (Padrão-Ouro IHI-GTT) configurado por docentes.
+ */
+export interface ExpectedTriggerData {
+  /** Código padronizado do gatilho IHI-GTT esperado (ex: 'M5') */
+  triggerCode: string;
+  /** Categoria de gravidade NCC MERP esperada (ex: 'F') */
+  expectedSeverityCode: string;
+  /** Justificativa clínica de referência opcional para apoio à correção */
+  clinicalRationale?: string;
+}
+
+/**
+ * Item detalhado da comparação entre um gatilho submetido e o gabarito padrão-ouro.
+ */
+export interface TriggerConcordanceItemDTO {
+  /** Código do gatilho IHI-GTT */
+  triggerCode: string;
+  /** Gravidade NCC MERP esperada no gabarito (nulo em falsos positivos) */
+  expectedSeverityCode?: string | null;
+  /** Gravidade NCC MERP atribuída pelo discente (nulo em falsos negativos) */
+  submittedSeverityCode?: string | null;
+  /** Indica se a categoria de gravidade NCC MERP coincidiu */
+  severityMatched: boolean;
+  /** Justificativa clínica de referência registrada no gabarito */
+  clinicalRationale?: string | null;
+}
+
+/**
+ * Análise de concordância diagnóstica entre a submissão discente e o Gabarito Padrão-Ouro.
+ */
+export interface DiagnosticConcordanceDTO {
+  /** Total de gatilhos esperados no gabarito */
+  expectedCount: number;
+  /** Total de gatilhos distintos submetidos pelo discente */
+  submittedCount: number;
+  /** Quantidade de Verdadeiros Positivos (acertos) */
+  truePositiveCount: number;
+  /** Quantidade de Falsos Positivos (extras) */
+  falsePositiveCount: number;
+  /** Quantidade de Falsos Negativos (omitidos) */
+  falseNegativeCount: number;
+  /** Quantidade de acertos exatos na categoria de gravidade NCC MERP */
+  severityMatchCount: number;
+  /** Percentual de concordância na gravidade entre os acertos */
+  severityConcordancePercent: number;
+  /** Precisão percentual (TP / (TP + FP)) */
+  precisionPercent: number;
+  /** Sensibilidade/Recall percentual (TP / (TP + FN)) */
+  recallPercent: number;
+  /** F1-Score percentual */
+  f1ScorePercent: number;
+  /** Gatilhos corretamente identificados */
+  truePositives: TriggerConcordanceItemDTO[];
+  /** Gatilhos extras identificados pelo aluno */
+  falsePositives: TriggerConcordanceItemDTO[];
+  /** Gatilhos do gabarito omitidos pelo aluno */
+  falseNegatives: TriggerConcordanceItemDTO[];
 }
 
 /**
@@ -227,6 +289,8 @@ export interface SwotData {
  * Conjunto completo das Ferramentas da Qualidade anexadas à auditoria.
  */
 export interface QualityToolsData {
+  /** Versão do schema JSONB para controle de retrocompatibilidade */
+  schemaVersion?: number;
   /** Diagrama de Ishikawa */
   ishikawa?: IshikawaData;
   /** Itens da Matriz GUT */
@@ -285,6 +349,8 @@ export interface SubmissionResponseDTO {
   isDraft?: boolean;
   /** Versão atual da submissão para controle de concorrência otimista */
   version?: number;
+  /** Análise de concordância com o padrão-ouro (exposta exclusivamente a docentes e administradores) */
+  diagnosticConcordance?: DiagnosticConcordanceDTO | null;
 }
 
 /**
@@ -387,6 +453,8 @@ export interface ActivityDetailDTO {
   submissionCount: number;
   /** Data de criação */
   createdAt: string;
+  /** Gabarito padrão-ouro IHI-GTT (exposto apenas para ADMIN e PROFESSOR) */
+  expectedTriggers?: ExpectedTriggerData[];
   /** Submissão do estudante autenticado (se houver) */
   studentSubmission?: SubmissionResponseDTO;
 }
@@ -405,6 +473,8 @@ export interface ActivityCreateDTO {
   clinicalCaseData: ClinicalCaseData;
   /** Data e hora limite para submissão */
   deadline: string;
+  /** Gabarito clínico opcional (Padrão-Ouro IHI-GTT) */
+  expectedTriggers?: ExpectedTriggerData[];
 }
 
 /**
@@ -419,6 +489,8 @@ export interface ActivityUpdateDTO {
   clinicalCaseData: ClinicalCaseData;
   /** Novo prazo limite */
   deadline: string;
+  /** Gabarito clínico opcional (Padrão-Ouro IHI-GTT) */
+  expectedTriggers?: ExpectedTriggerData[];
 }
 
 /**

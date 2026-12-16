@@ -1,6 +1,8 @@
 package br.ufs.sigea.academic.activity.dto;
 
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -10,6 +12,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Payload para atualização de uma Atividade existente.
@@ -32,4 +35,7 @@ public class ActivityUpdateDTO {
 
     @NotNull(message = "A data/hora limite para entrega (deadline) é obrigatória")
     private Instant deadline;
+
+    @Valid
+    private List<ExpectedTriggerData> expectedTriggers;
 }

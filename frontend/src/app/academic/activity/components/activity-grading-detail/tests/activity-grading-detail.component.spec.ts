@@ -236,4 +236,37 @@ describe('ActivityGradingDetailComponent', () => {
       expect(reportServiceSpy.downloadSubmissionPdf).not.toHaveBeenCalled();
     });
   });
+
+  describe('Card de Concordância Diagnóstica com Padrão-Ouro', () => {
+    it('deve exibir card de concordância quando diagnosticConcordance estiver presente e omitir quando ausente', () => {
+      fixture.detectChanges();
+      component.isLoading.set(false);
+      component.submission.set({
+        ...mockSubmission,
+        diagnosticConcordance: {
+          expectedCount: 1,
+          submittedCount: 1,
+          truePositiveCount: 1,
+          falsePositiveCount: 0,
+          falseNegativeCount: 0,
+          severityMatchCount: 1,
+          severityConcordancePercent: 100,
+          precisionPercent: 100,
+          recallPercent: 100,
+          f1ScorePercent: 100,
+          truePositives: [
+            { triggerCode: 'M1', expectedSeverityCode: 'E', submittedSeverityCode: 'E', severityMatched: true }
+          ],
+          falsePositives: [],
+          falseNegatives: []
+        }
+      });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('app-grading-concordance-card')).toBeTruthy();
+
+      component.submission.set({ ...mockSubmission, diagnosticConcordance: null });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('app-grading-concordance-card')).toBeNull();
+    });
+  });
 });

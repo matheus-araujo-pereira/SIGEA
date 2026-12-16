@@ -30,5 +30,6 @@ public interface ActivitySubmissionMapper {
     @Mapping(target = "studentRegistrationNumber", source = "student.registrationNumber")
     @Mapping(target = "isGraded", expression = "java(submission.isGraded())")
     @Mapping(target = "isDraft", expression = "java(Boolean.TRUE.equals(submission.getIsDraft()))")
+    @Mapping(target = "diagnosticConcordance", ignore = true)
     SubmissionResponseDTO toResponseDTO(ActivitySubmission submission);
 }

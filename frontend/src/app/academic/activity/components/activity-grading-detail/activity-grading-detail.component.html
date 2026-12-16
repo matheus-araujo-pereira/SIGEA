@@ -44,6 +44,11 @@
           <!-- Dados do Estudante & Submissão -->
           <app-grading-student-card [submission]="sub" />
 
+          <!-- Análise de Concordância com o Padrão-Ouro (quando configurado na atividade) -->
+          @if (sub.diagnosticConcordance; as concordance) {
+            <app-grading-concordance-card [concordance]="concordance" />
+          }
+
           <!-- 1. Gatilhos Clínicos e Dano Identificados -->
           <app-grading-triggers-list [triggers]="sub.identifiedTriggers" />
 
