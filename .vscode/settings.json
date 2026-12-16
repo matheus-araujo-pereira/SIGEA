@@ -378,5 +378,10 @@
     "backend/target": false,
     "frontend/dist": false,
     "frontend/.angular": true
-  }
+  },
+  "containers.environment": {
+    "DOCKER_HOST": "unix:///run/user/1000/podman/podman.sock"
+  },
+  "containers.containerCommand": "podman",
+  "containers.composeCommand": "podman compose"
 }
