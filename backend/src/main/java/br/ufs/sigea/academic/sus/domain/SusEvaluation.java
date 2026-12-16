@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /**
  * Entidade que representa uma avaliação de usabilidade preenchida segundo a Escala SUS (System Usability Scale).
- * Segue a metodologia canônica de Brooke (1996) e classificação de Bangor, Kortum & Miller (2008).
+ * Segue a metodologia canônica de Brooke (1996) e classificação de Bangor, Kortum &amp; Miller (2008).
  */
 @Entity
 @Table(name = "sus_evaluations")

@@ -131,6 +131,8 @@ public class ClinicalCaseTemplateService {
                 && (currentUser.getRole() == UserRole.ADMIN || currentUser.getRole() == UserRole.PROFESSOR);
         if (!canViewGoldStandard) {
             dto.setExpectedTriggers(null);
+            dto.setPrimaryTriggerCode(null);
+            dto.setExpectedSeverity(null);
         }
         return dto;
     }

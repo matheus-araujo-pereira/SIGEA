@@ -372,6 +372,33 @@ class PostgresSchemaAndJsonbIT extends AbstractPostgresIntegrationTest {
             );
             assertThat(studentTemplateResp.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(studentTemplateResp.getBody().path("data").has("expectedTriggers")).isFalse();
+            assertThat(studentTemplateResp.getBody().path("data").has("primaryTriggerCode")).isFalse();
+            assertThat(studentTemplateResp.getBody().path("data").has("expectedSeverity")).isFalse();
+
+            // STUDENT lista templates -> nenhum item expõe gabarito nem campos legados
+            ResponseEntity<JsonNode> studentListResp = restTemplate.exchange(
+                    "/api/academic/clinical-cases/templates",
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearerHeaders(student)),
+                    JsonNode.class
+            );
+            assertThat(studentListResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            for (JsonNode item : studentListResp.getBody().path("data")) {
+                assertThat(item.has("expectedTriggers")).isFalse();
+                assertThat(item.has("primaryTriggerCode")).isFalse();
+                assertThat(item.has("expectedSeverity")).isFalse();
+            }
+
+            // PROFESSOR continua recebendo os campos legados e o gabarito
+            ResponseEntity<JsonNode> profTemplateResp = restTemplate.exchange(
+                    "/api/academic/clinical-cases/templates/" + createdTemplateId,
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearerHeaders(professor)),
+                    JsonNode.class
+            );
+            assertThat(profTemplateResp.getBody().path("data").path("primaryTriggerCode").asText()).isEqualTo("M5");
+            assertThat(profTemplateResp.getBody().path("data").path("expectedSeverity").asText()).isEqualTo("F");
+            assertThat(profTemplateResp.getBody().path("data").path("expectedTriggers")).hasSize(2);
 
             // 2. Docente cria atividade com gabarito padrão-ouro
             ActivityCreateDTO activityDto = ActivityCreateDTO.builder()

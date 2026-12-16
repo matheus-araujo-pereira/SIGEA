@@ -381,11 +381,21 @@ class ClinicalCaseTemplateServiceTest {
 
         ClinicalCaseTemplateResponseDTO studentView = service.getTemplateById(templateWithGoldStandard.getId(), studentUser);
         assertThat(studentView.getExpectedTriggers()).isNull();
+        assertThat(studentView.getPrimaryTriggerCode()).isNull();
+        assertThat(studentView.getExpectedSeverity()).isNull();
 
         ClinicalCaseTemplateResponseDTO anonymousView = service.getTemplateById(templateWithGoldStandard.getId(), null);
         assertThat(anonymousView.getExpectedTriggers()).isNull();
+        assertThat(anonymousView.getPrimaryTriggerCode()).isNull();
+        assertThat(anonymousView.getExpectedSeverity()).isNull();
 
         ClinicalCaseTemplateResponseDTO adminView = service.getTemplateById(templateWithGoldStandard.getId(), adminUser);
         assertThat(adminView.getExpectedTriggers()).hasSize(1);
+        assertThat(adminView.getPrimaryTriggerCode()).isEqualTo("M5");
+        assertThat(adminView.getExpectedSeverity()).isEqualTo("F");
+
+        ClinicalCaseTemplateResponseDTO profViewById = service.getTemplateById(templateWithGoldStandard.getId(), professorUser);
+        assertThat(profViewById.getPrimaryTriggerCode()).isEqualTo("M5");
+        assertThat(profViewById.getExpectedSeverity()).isEqualTo("F");
     }
 }
