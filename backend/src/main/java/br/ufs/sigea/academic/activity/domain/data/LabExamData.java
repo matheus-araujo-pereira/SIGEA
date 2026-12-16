@@ -1,5 +1,7 @@
 package br.ufs.sigea.academic.activity.domain.data;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,9 +16,13 @@ import java.io.Serializable;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class LabExamData implements Serializable {
     private String examName;
     private String result;
+
+    @JsonAlias("referenceRange")
     private String referenceValue;
+
     private String date;
 }
