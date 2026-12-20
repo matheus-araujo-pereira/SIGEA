@@ -16,7 +16,7 @@ import { GttModule } from '../../../module/models/gtt-module.model';
 import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
- * Guia clínico de gatilhos IHI-GTT em formato accordion expansível com busca e abas por módulo.
+ * Guia clínico de gatilhos IHI-GTT em grade responsiva de cards abertos com busca e filtros por módulo.
  */
 @Component({
   selector: 'app-trigger-guide',
@@ -34,12 +34,10 @@ export class TriggerGuideComponent implements OnInit {
   /** Rota ativa para capturar parâmetro de query opcional */
   private readonly route = inject(ActivatedRoute);
 
-  /** Lista reativa de todos os gatilhos carregados */
+  /** Lista reativa de todos os gatilhos carregados em ordem alfanumérica natural */
   readonly triggers = signal<GttTrigger[]>([]);
-  /** Lista reativa de módulos disponíveis */
+  /** Lista reativa de módulos disponíveis em ordem alfabética */
   readonly modules = signal<GttModule[]>([]);
-  /** Conjunto de IDs dos gatilhos com painel de diretrizes expandido */
-  readonly expandedIds = signal<Set<string>>(new Set());
   /** Indicador de carregamento em andamento */
   readonly isLoading = signal<boolean>(false);
 
@@ -61,20 +59,17 @@ export class TriggerGuideComponent implements OnInit {
   }
 
   /**
-   * Executa a busca em cascata de módulos e catálogo de gatilhos.
+   * Executa a busca em cascata de módulos e catálogo de gatilhos, garantindo ordenação alfabética e natural.
    */
   loadData(): void {
     this.isLoading.set(true);
     this.moduleService.getCatalog().subscribe({
       next: (modRes) => {
-        this.modules.set(modRes.data);
+        this.modules.set(this.sortModulesAlphabetically(modRes.data));
         this.triggerService.getCatalog().subscribe({
           next: (trigRes) => {
             this.isLoading.set(false);
-            this.triggers.set(trigRes.data);
-            if (trigRes.data.length > 0) {
-              this.expandedIds.set(new Set([trigRes.data[0].id]));
-            }
+            this.triggers.set(this.sortTriggersNaturally(trigRes.data));
           },
           error: () => this.isLoading.set(false),
         });
@@ -93,32 +88,57 @@ export class TriggerGuideComponent implements OnInit {
   }
 
   /**
-   * Alterna a expansão do painel de diretrizes de um gatilho.
+   * Retorna o rótulo limpo do chip de filtro do módulo sem duplicar código e nome.
    *
-   * @param id UUID do gatilho
+   * @param mod Módulo GTT
+   * @returns Rótulo amigável para exibição no chip
    */
-  toggleExpand(id: string): void {
-    const current = new Set(this.expandedIds());
-    if (current.has(id)) {
-      current.delete(id);
-    } else {
-      current.add(id);
+  getModuleChipLabel(mod: GttModule): string {
+    const normalized = mod.code.trim().toUpperCase();
+    if (normalized === 'UTI' || normalized === 'I') {
+      return 'Cuidados Intensivos';
     }
-    this.expandedIds.set(current);
+    if (normalized === 'URGENCIA' || normalized === 'E') {
+      return 'Urgência/PA';
+    }
+    return mod.name;
   }
 
   /**
-   * Verifica se o gatilho está expandido.
+   * Mapeia o código canônico do módulo para a mesma paleta de cores do Catálogo de Módulos GTT.
    *
-   * @param id UUID do gatilho
-   * @returns true se expandido
+   * @param code Código do módulo (C, M, S, I, P, E ou nome canônico)
+   * @returns String com classes Tailwind para fundo, texto e borda
    */
-  isExpanded(id: string): boolean {
-    return this.expandedIds().has(id);
+  getModuleColor(code: string): string {
+    const normalized = code.trim().toUpperCase();
+    switch (normalized) {
+      case 'C':
+      case 'CUIDADOS':
+        return 'bg-blue-50 text-blue-700 border border-blue-200';
+      case 'M':
+      case 'MEDICACAO':
+        return 'bg-amber-50 text-amber-700 border border-amber-200';
+      case 'S':
+      case 'CIRURGICO':
+        return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+      case 'I':
+      case 'UTI':
+        return 'bg-purple-50 text-purple-700 border border-purple-200';
+      case 'P':
+      case 'PERINATAL':
+        return 'bg-rose-50 text-rose-700 border border-rose-200';
+      case 'E':
+      case 'URGENCIA':
+        return 'bg-orange-50 text-orange-700 border border-orange-200';
+      default:
+        return 'bg-slate-50 text-slate-700 border border-slate-200';
+    }
   }
 
   /**
-   * Filtra a lista de gatilhos com base no módulo selecionado e no termo de busca.
+   * Filtra a lista de gatilhos com base no módulo selecionado e no termo de busca,
+   * preservando a ordenação natural alfanumérica por código.
    *
    * @returns Array de gatilhos que atendem aos filtros
    */
@@ -135,5 +155,41 @@ export class TriggerGuideComponent implements OnInit {
 
       return matchesModule && matchesQuery;
     });
+  }
+
+  /**
+   * Ordena módulos alfabeticamente pelo nome (locale pt-BR), com desempate por código.
+   */
+  private sortModulesAlphabetically(list: GttModule[]): GttModule[] {
+    return [...list].sort(
+      (a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.code.localeCompare(b.code, 'pt-BR')
+    );
+  }
+
+  /**
+   * Ordena gatilhos em ordem alfanumérica natural (prefixo de letras ASC, parte numérica inteira ASC, código ASC).
+   */
+  private sortTriggersNaturally(list: GttTrigger[]): GttTrigger[] {
+    return [...list].sort((a, b) => this.compareTriggerCodesNatural(a.code, b.code));
+  }
+
+  /**
+   * Compara dois códigos de gatilho em ordem alfanumérica natural (ex: C2 antes de C10).
+   */
+  private compareTriggerCodesNatural(codeA: string, codeB: string): number {
+    const prefixA = codeA.replace(/[0-9].*$/, '');
+    const prefixB = codeB.replace(/[0-9].*$/, '');
+    const prefixDiff = prefixA.localeCompare(prefixB, 'pt-BR');
+    if (prefixDiff !== 0) {
+      return prefixDiff;
+    }
+
+    const numA = parseInt(codeA.replace(/\D/g, ''), 10) || 0;
+    const numB = parseInt(codeB.replace(/\D/g, ''), 10) || 0;
+    if (numA !== numB) {
+      return numA - numB;
+    }
+
+    return codeA.localeCompare(codeB, 'pt-BR');
   }
 }

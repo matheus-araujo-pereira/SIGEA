@@ -21,26 +21,26 @@
       </svg>
     </div>
 
-    <!-- Abas Rápidas de Módulos -->
-    <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+    <!-- Chips Rápidos de Filtro por Módulo (flex-wrap sem corte horizontal) -->
+    <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
         (click)="selectModule('')"
-        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors"
+        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors"
         [ngClass]="selectedModuleId === '' ? 'bg-clinical-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
       >
-        Todos os Gatilhos ({{ triggers().length }})
+        Todos ({{ triggers().length }})
       </button>
 
       @for (mod of modules(); track mod.id) {
         <button
           type="button"
           (click)="selectModule(mod.id)"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors"
           [ngClass]="selectedModuleId === mod.id ? 'bg-clinical-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+          [title]="mod.name"
         >
-          <span class="font-black">{{ mod.code }}</span>
-          <span>• {{ mod.name }}</span>
+          {{ getModuleChipLabel(mod) }}
         </button>
       }
     </div>
@@ -58,60 +58,47 @@
       Nenhum gatilho localizado com os critérios informados.
     </div>
   } @else {
-    <!-- Lista Detalhada de Gatilhos com Accordion/Card Expansível -->
-    <div class="space-y-4">
+    <!-- Grade Responsiva de Cards Abertos dos Gatilhos Clínicos -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
       @for (trigger of filteredTriggers(); track trigger.id) {
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-clinical-300 transition-all p-5">
-          <div class="flex items-start justify-between gap-4">
-            <div class="flex items-start gap-3.5">
-              <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center font-black text-sm flex-shrink-0 mt-0.5">
+        <article class="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md hover:border-clinical-300 transition-all p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <!-- Cabeçalho do Card: Código em Destaque + Badge Colorido do Módulo -->
+            <div class="flex items-center justify-between gap-2">
+              <span
+                class="min-w-[44px] h-8 px-2.5 rounded-xl inline-flex items-center justify-center font-black text-xs tracking-wider uppercase shadow-2xs shrink-0"
+                [ngClass]="getModuleColor(trigger.moduleCode)"
+              >
                 {{ trigger.code }}
-              </div>
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                    Módulo {{ trigger.moduleCode }} - {{ trigger.moduleName }}
-                  </span>
-                </div>
-                <h3 class="text-base font-bold text-slate-900 mt-1">
-                  {{ trigger.name }}
-                </h3>
-              </div>
+              </span>
+              <span
+                class="text-[11px] font-bold px-2.5 py-1 rounded-full truncate"
+                [ngClass]="getModuleColor(trigger.moduleCode)"
+                [title]="trigger.moduleName"
+              >
+                {{ trigger.moduleName }}
+              </span>
             </div>
 
-            <button
-              type="button"
-              (click)="toggleExpand(trigger.id)"
-              class="p-2 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors"
-              [attr.aria-label]="isExpanded(trigger.id) ? 'Recolher detalhes' : 'Expandir detalhes'"
-            >
-              <svg
-                class="w-5 h-5 transition-transform duration-200"
-                [ngClass]="isExpanded(trigger.id) ? 'rotate-180' : ''"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
+            <!-- Título do Gatilho -->
+            <h3 class="text-sm font-bold text-slate-900 leading-snug">
+              {{ trigger.name }}
+            </h3>
           </div>
 
-          <!-- Conteúdo Expansível de Diretrizes de Investigação -->
-          @if (isExpanded(trigger.id)) {
-            <div class="mt-4 pt-4 border-t border-slate-100 animate-in fade-in duration-200">
-              <h4 class="text-xs font-bold text-clinical-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <svg class="w-4 h-4 text-clinical-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <span>Diretrizes e Investigação no Prontuário (IHI Global Trigger Tool)</span>
-              </h4>
-              <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-                {{ trigger.description }}
-              </p>
-            </div>
-          }
-        </div>
+          <!-- Orientação Clínica de Rastreamento Aberta -->
+          <div class="pt-3 border-t border-slate-100 space-y-1.5">
+            <span class="text-[10px] font-bold text-clinical-800 uppercase tracking-wider flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-clinical-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Orientação Clínica (IHI-GTT)</span>
+            </span>
+            <p class="text-xs text-slate-600 leading-relaxed bg-slate-50/90 p-3 rounded-xl border border-slate-100">
+              {{ trigger.description }}
+            </p>
+          </div>
+        </article>
       }
     </div>
   }

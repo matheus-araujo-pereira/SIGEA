@@ -50,9 +50,19 @@ describe('ModuleCatalogComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('deve carregar o catálogo de módulos com sucesso', () => {
+  it('deve carregar o catálogo de módulos ordenado alfabeticamente com desempate por código', () => {
+    moduleServiceMock.getCatalog.mockReturnValue(
+      of({
+        success: true,
+        data: [
+          mockModules[1],
+          { ...mockModules[0], id: 'mod-b', code: 'Z' },
+          mockModules[0],
+        ],
+      })
+    );
     fixture.detectChanges();
-    expect(component.modules().length).toBe(2);
+    expect(component.modules().map((m) => m.code)).toEqual(['C', 'Z', 'M']);
     expect(component.isLoading()).toBe(false);
     expect(moduleServiceMock.getCatalog).toHaveBeenCalled();
   });

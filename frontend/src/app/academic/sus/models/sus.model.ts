@@ -37,11 +37,11 @@ export const SUS_QUESTIONS: SusQuestion[] = [
  * Escala Likert padrão de 5 pontos (1 = Discordo Totalmente a 5 = Concordo Totalmente).
  */
 export const LIKERT_OPTIONS = [
-  { value: 1, label: 'Discordo Totalmente', shortLabel: '1' },
+  { value: 1, label: 'Discordo totalmente', shortLabel: '1' },
   { value: 2, label: 'Discordo', shortLabel: '2' },
   { value: 3, label: 'Neutro', shortLabel: '3' },
   { value: 4, label: 'Concordo', shortLabel: '4' },
-  { value: 5, label: 'Concordo Totalmente', shortLabel: '5' }
+  { value: 5, label: 'Concordo totalmente', shortLabel: '5' }
 ];
 
 /**

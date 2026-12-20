@@ -33,6 +33,10 @@ describe('SusScoreHeroComponent', () => {
     expect(compiled.textContent).toContain('24');
     expect(compiled.textContent).toContain('/ 30 alunos');
     expect(compiled.textContent).toContain('Taxa de resposta: 80.0%');
+    const bangorScale = compiled.querySelector('[data-testid="bangor-scale-labels"]');
+    expect(bangorScale?.innerHTML).toContain('left-[50%]');
+    expect(bangorScale?.innerHTML).toContain('left-[70%]');
+    expect(bangorScale?.innerHTML).toContain('left-[85%]');
   });
 
   it('deve formatar indicadores para modo geral institucional (sem turma)', () => {
