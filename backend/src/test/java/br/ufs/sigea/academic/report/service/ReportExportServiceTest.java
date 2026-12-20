@@ -3,6 +3,7 @@ package br.ufs.sigea.academic.report.service;
 import br.ufs.sigea.academic.activity.domain.Activity;
 import br.ufs.sigea.academic.activity.domain.ActivitySubmission;
 import br.ufs.sigea.academic.activity.domain.data.ClinicalCaseData;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.FiveWTwoHItemData;
 import br.ufs.sigea.academic.activity.domain.data.GutItemData;
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
@@ -11,6 +12,7 @@ import br.ufs.sigea.academic.activity.domain.data.PdcaData;
 import br.ufs.sigea.academic.activity.domain.data.QualityToolsData;
 import br.ufs.sigea.academic.activity.domain.data.SwotData;
 import br.ufs.sigea.academic.activity.repository.ActivitySubmissionRepository;
+import br.ufs.sigea.academic.activity.service.DiagnosticConcordanceCalculator;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
 import br.ufs.sigea.academic.clazz.repository.AcademicClassRepository;
 import br.ufs.sigea.academic.dashboard.dto.ClassDashboardDTO;
@@ -21,6 +23,8 @@ import br.ufs.sigea.common.exception.BusinessException;
 import br.ufs.sigea.common.exception.ResourceNotFoundException;
 import br.ufs.sigea.user.domain.User;
 import br.ufs.sigea.user.domain.UserRole;
+import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -75,9 +79,10 @@ class ReportExportServiceTest {
     @BeforeEach
     void setUp() {
         PdfLayoutHelper pdfLayoutHelper = new PdfLayoutHelper();
+        DiagnosticConcordanceCalculator concordanceCalculator = new DiagnosticConcordanceCalculator();
         SubmissionPdfBuilder submissionPdfBuilder = new SubmissionPdfBuilder(pdfLayoutHelper);
-        ClassBulletinPdfBuilder classBulletinPdfBuilder = new ClassBulletinPdfBuilder(pdfLayoutHelper);
-        ReportCsvExporter reportCsvExporter = new ReportCsvExporter();
+        ClassBulletinPdfBuilder classBulletinPdfBuilder = new ClassBulletinPdfBuilder(pdfLayoutHelper, concordanceCalculator);
+        ReportCsvExporter reportCsvExporter = new ReportCsvExporter(concordanceCalculator);
 
         reportExportService = new ReportExportService(
                 submissionRepository,
@@ -339,5 +344,53 @@ class ReportExportServiceTest {
         assertThatThrownBy(() -> reportExportService.generateSubmissionAuditPdf(mockSub.getId(), studentUser))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("Falha ao gerar relatório de auditoria em PDF");
+    }
+
+    @Test
+    @DisplayName("Deve exportar concordância diagnóstica no CSV e Boletim PDF quando atividade possuir gabarito")
+    void shouldExportConcordanceInCsvAndBulletinPdfWhenGoldStandardConfigured() throws Exception {
+        activity.setExpectedTriggers(List.of(
+                ExpectedTriggerData.builder()
+                        .triggerCode("M5")
+                        .expectedSeverityCode("F")
+                        .clinicalRationale("Nefrotoxicidade por vancomicina")
+                        .build()
+        ));
+
+        when(classRepository.findByIdWithStudents(academicClass.getId())).thenReturn(Optional.of(academicClass));
+        when(submissionRepository.findFinalByClassIdWithDetails(academicClass.getId()))
+                .thenReturn(List.of(submission));
+
+        ClassDashboardDTO dash = ClassDashboardDTO.builder()
+                .classId(academicClass.getId())
+                .className(academicClass.getFormattedName())
+                .professorName(professorUser.getFullName())
+                .academicPeriod("2026.1")
+                .isClosed(false)
+                .gttMetrics(GttMetricsDTO.builder()
+                        .totalAdmissions(1).totalPatientDays(5).totalAdverseEvents(1)
+                        .admissionsWithAdverseEvents(1).adverseEventsPer1000PatientDays(200.0)
+                        .adverseEventsPer100Admissions(100.0).percentAdmissionsWithAdverseEvents(100.0)
+                        .harmDistribution(Map.of("F", 1L)).build())
+                .pedagogicalMetrics(PedagogicalMetricsDTO.builder()
+                        .totalActivities(1).totalEnrolledStudents(10).totalSubmissions(1).build())
+                .build();
+        when(classDashboardService.buildClassDashboard(eq(academicClass), eq(List.of(submission)))).thenReturn(dash);
+
+        byte[] csvBytes = reportExportService.generateClassResearchCsv(academicClass.getId(), professorUser);
+        String csv = new String(csvBytes, StandardCharsets.UTF_8);
+        assertThat(csv).contains(",Sim,1,0,0,100.00,100.00,100.00,100.00");
+
+        byte[] pdfBytes = reportExportService.generateClassEpidemiologicalBulletinPdf(academicClass.getId(), professorUser);
+        StringBuilder pdfText = new StringBuilder();
+        try (PdfReader reader = new PdfReader(pdfBytes)) {
+            PdfTextExtractor extractor = new PdfTextExtractor(reader);
+            for (int page = 1; page <= reader.getNumberOfPages(); page++) {
+                pdfText.append(extractor.getTextFromPage(page)).append('\n');
+            }
+        }
+        assertThat(pdfText.toString())
+                .contains("6. CONCORDÂNCIA DIAGNÓSTICA FRENTE AO PADRÃO-OURO (IHI-GTT)")
+                .contains("100,00%");
     }
 }
