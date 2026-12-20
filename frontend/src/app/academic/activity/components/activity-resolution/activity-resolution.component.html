@@ -216,8 +216,8 @@
     [isOpen]="isConfirmSubmitOpen()"
     title="Confirmar Envio da Resolução"
     message="Tem certeza de que deseja submeter sua resolução da atividade? Após o envio, os dados não poderão ser editados e ficarão disponíveis para avaliação pedagógica do professor."
-    confirmButtonText="Sim, Submeter"
-    cancelButtonText="Revisar Prontuário"
+    confirmText="Sim, Submeter"
+    cancelText="Revisar Prontuário"
     (confirm)="submitResolution()"
     (cancel)="isConfirmSubmitOpen.set(false)"
   />

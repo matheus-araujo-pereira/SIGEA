@@ -9,6 +9,9 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:report": "playwright show-report",
     "docs:build": "compodoc -p tsconfig.doc.json -d documentation --theme material --name \"SIGEA Frontend Documentation\"",
     "docs:serve": "compodoc -p tsconfig.doc.json -d documentation -s -p 8081"
   },
@@ -30,6 +33,7 @@
     "@angular/cli": "^18.2.14",
     "@angular/compiler-cli": "^18.2.0",
     "@compodoc/compodoc": "^2.0.0",
+    "@playwright/test": "^1.66.1",
     "@types/jest": "^29.5.12",
     "@types/node": "^20.14.0",
     "autoprefixer": "^10.4.20",
