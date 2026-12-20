@@ -26,41 +26,44 @@ O ecossistema está organizado em um monorepo modular e desacoplado:
 
 ```
 SIGEA/
-├── backend/               # API RESTful Spring Boot 3.3.6 (Java 21 LTS + Flyway V1–V5)
-├── frontend/              # SPA Angular 18+ (Signals, Standalone Components, TailwindCSS)
-├── infra/                 # Compose local (PostgreSQL 16) e IaC de deploy (Render)
+├── backend/               # API RESTful Spring Boot 3.3.6 (Java 21 LTS + Flyway V1–V7)
+├── frontend/              # SPA Angular 18+ (Signals, TailwindCSS puro, Playwright E2E)
+├── infra/                 # Compose local (PostgreSQL 16), IaC Render e testes de carga k6
 ├── docs/                  # Guias técnicos, coleção Bruno, relatórios e referências oficiais
 │   ├── guias/             # Arquitetura, desenvolvimento local e homologação em nuvem
 │   ├── api/bruno/         # Coleção Bruno API Client (Local + Homologação)
 │   ├── referencias/       # PDFs normativos (IHI-GTT 2ª Ed. e Tema TCC)
-│   └── relatorios/        # Relatórios técnicos de acompanhamento (Marco M2)
+│   └── relatorios/        # Relatório Parcial (Marco M2) e registro-evolucao-m6.md
 └── projeto_departamental/ # Projeto Departamental aprovado em LaTeX (abnTeX2 DCOMP/UFS)
 ```
 
 ### 2.1 Backend (API RESTful)
-- **Runtime**: Java 21 LTS.
-- **Framework**: Spring Boot 3.3.x.
-- **Segurança**: Spring Security 6 com autenticação JWT stateless, filtro de expiração e criptografia BCrypt (custo 12).
-- **Persistência**: Spring Data JPA e Hibernate 6 sobre PostgreSQL 16 LTS.
-- **Migração e Versionamento**: Flyway Community Edition (`backend/src/main/resources/db/migration/`).
+- **Runtime**: Java 21 LTS containerizado com **Docker multi-stage e camadas extraídas** (`dependencies`, `spring-boot-loader`, `snapshot-dependencies`, `application`) + flags JVM otimizadas (`-XX:+UseSerialGC`, `-XX:TieredStopAtLevel=1`), reduzindo o cold start no Render Free de `~183,6s` para `~81,8s`.
+- **Framework**: Spring Boot 3.3.6 com Spring Boot Actuator (`/actuator/health`).
+- **Segurança & Observabilidade**: Spring Security 6 com autenticação JWT stateless em passagem única (apoiada por **cache Caffeine**), criptografia BCrypt (custo 12), filtro de **Correlation ID (`X-Request-Id`)** em MDC/logs estruturados, **Rate Limiting** com resposta `HTTP 429` e validação parametrizável de domínios institucionais (`ALLOWED_EMAIL_DOMAINS`, padrão `@academico.ufs.br`).
+- **Cache em Memória (Caffeine)**: Cache de baixa latência para catálogos GTT (módulos, gatilhos, gravidades) com invalidação automática em mutações administrativas e cache de resolução de identidade no filtro JWT.
+- **Mapeamento & SRP**: **MapStruct** padronizado em todo o módulo `academic/` e fatiamento por Responsabilidade Única (SRP) nos serviços de relatórios (`ReportExportService` → `SubmissionPdfBuilder`, `ClassBulletinPdfBuilder`, `ReportCsvExporter`, `PdfLayoutHelper`) e usabilidade (`SusEvaluationService` → `SusScoreCalculator`, `SusCsvExporter`).
+- **Concordância Diagnóstica (IHI-GTT)**: `DiagnosticConcordanceCalculator` confronta gatilhos submetidos contra o gabarito padrão-ouro (`expected_triggers`) produzindo VP, FP, FN, Precisão, Sensibilidade, F1-Score e Concordância de Gravidade NCC MERP — integrados na tela docente, no CSV de pesquisa da turma e na Seção 6 do Boletim Epidemiológico PDF.
+- **Persistência & Concorrência**: Spring Data JPA e Hibernate 6 sobre PostgreSQL 16 LTS, com controle de concorrência otimista (`@Version`, `HTTP 409 Conflict`) no auto-save de rascunhos.
+- **Migração e Versionamento**: Flyway Community Edition (`backend/src/main/resources/db/migration/V1..V7`).
 - **Validação de Entrada**: Bean Validation (`jakarta.validation.*`) com tratamento RFC 7807 (`ProblemDetail`).
 - **Documentação da API**: SpringDoc OpenAPI 3 / Swagger UI (`/swagger-ui.html`).
-- **Testes e Qualidade**: JUnit 5, Mockito, MockMvc e cobertura de 100% de linhas e branches via JaCoCo (`mvn clean verify`).
+- **Testes e Qualidade**: Pirâmide completa com JUnit 5 + Mockito + MockMvc (**100% LINE e BRANCH via JaCoCo**), Javadoc com 0 warnings e **Testes de Integração reais contra PostgreSQL 16 via Testcontainers** (`-Pintegration-tests`).
 
 ### 2.2 Frontend (Single-Page Application)
 - **Framework**: Angular 18+.
-- **Arquitetura Reativa**: Standalone Components, novos blocos de controle de fluxo (`@if`, `@for`, `@switch`) e Signals reativos.
-- **Estilização e Design System**: TailwindCSS puro configurado para paleta clínica hospitalar, combinado a HTML5 semântico e ícones SVG acessíveis (zero CSS ad-hoc ou bibliotecas pesadas de UI).
-- **Gerenciamento de Estado**: Signals locais e Services com comportamento reativo puro (sem dependência de RxJS boilerplate desnecessário).
-- **Testes Unitários**: Jest com 100% de cobertura de branches, funções e linhas (`npm test`).
+- **Arquitetura Reativa & Performance**: Standalone Components, novos blocos de controle de fluxo (`@if`, `@for`, `@switch`), Signals reativos, **Skeleton Loaders** acessíveis e carregamento sob demanda **`@defer (on viewport)`** nos cards dos dashboards epidemiológico e SUS.
+- **Estilização e Design System**: **100% TailwindCSS 3.4 puro** + HTML5 semântico e SVG acessível (remoção integral de Angular Material, CDK e Animations, reduzindo `styles.css` em `-56,3%` e o bundle inicial em `-67,20 kB`).
+- **Gerenciamento de Estado**: Signals locais e Services com comportamento reativo puro.
+- **Testes Automatizados**: **Jest** com **100%** de cobertura (branches, funções, linhas e statements) + suíte **E2E Playwright** (Chromium headless em Desktop `1280×720` e Mobile `375×812`).
 
 ### 2.3 Banco de Dados Relacional
-- **SGBD**: PostgreSQL 16 LTS (compatível com execução local via Podman/Docker e Neon.tech Serverless).
+- **SGBD**: PostgreSQL 16 LTS (compatível com execução local via Podman/Docker, Testcontainers e Supabase/Neon Serverless).
 - **Extensões**: `uuid-ossp` para geração de identificadores universais únicos (UUID v4).
 - **Indexação Otimizada**: Índices GIN (`jsonb_path_ops`) em colunas estruturadas (`activities.clinical_case_data`, `activity_submissions.identified_triggers`, `activity_submissions.quality_tools_data`, `clinical_case_templates.clinical_case_data`) para consultas de alta performance.
 - **Integridade Temporal**: Triggers automáticos PL/pgSQL acionando `update_modified_column()` em eventos `BEFORE UPDATE`.
-- **Resiliência Serverless (HikariCP)**: Pool configurado com `keepalive-time: 30s`, `connection-test-query: SELECT 1` e `max-lifetime: 10min` prevenindo desconexões durante o auto-suspend do NeonDB.
-- **Fonte Única de Verdade (Flyway)**: 10 tabelas relacionais versionadas exclusivamente pelas migrações Flyway `V1` a `V5` em `backend/src/main/resources/db/migration/` (schema inicial, seeds dos 6 módulos/53 gatilhos/9 gravidades/admins, templates clínicos, avaliações SUS, índices GIN/triggers e controle de rascunho `is_draft`).
+- **Resiliência Serverless (HikariCP)**: Pool configurado com `keepalive-time: 30s`, `connection-test-query: SELECT 1` e `max-lifetime: 10min` prevenindo desconexões em bancos serverless.
+- **Fonte Única de Verdade (Flyway `V1–V7`)**: 10 tabelas relacionais versionadas exclusivamente em `backend/src/main/resources/db/migration/`: `V1`–`V5` (schema, seeds dos 6 módulos/53 gatilhos/9 gravidades/admins, templates clínicos, SUS, índices GIN e `is_draft`), **`V6`** (coluna `version` para controle otimista `@Version` em `activity_submissions`) e **`V7`** (coluna JSONB `expected_triggers` para gabarito padrão-ouro IHI-GTT em `activities` e `clinical_case_templates`).
 
 ---
 
@@ -136,5 +139,7 @@ O SIGEA adota abordagem **Desktop-first clínico com suporte responsivo adaptati
 
 - [Guia de Desenvolvimento Local](desenvolvimento.md)
 - [Guia de Homologação em Nuvem e Testes Clínicos](homologacao.md)
+- [Registro Vivo de Evidências (Marco M6)](../relatorios/registro-evolucao-m6.md)
+- [Testes de Carga k6](../../infra/load-tests/README.md)
 - [Coleção Bruno da API REST](../api/bruno/)
 - [Manual Oficial IHI Global Trigger Tool (PDF)](../referencias/metodologia_global_trigger_tool.pdf)

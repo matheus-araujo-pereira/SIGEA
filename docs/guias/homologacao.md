@@ -16,8 +16,8 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
 | Camada | Provedor Gratuito | Especificação & Benefícios |
 | :--- | :--- | :--- |
 | **Banco de Dados** | **[Supabase / Neon / Aiven]** | PostgreSQL 16 LTS nativo, plano gratuito vitalício (Supabase), SSL obrigatório. |
-| **Backend API** | **[Render.com](https://render.com)** | Web Service Docker gratuito (512MB RAM, Java 21 LTS + Spring Boot 3.3). Build multi-stage otimizado com SerialGC. |
-| **Frontend SPA** | **[Vercel](https://vercel.com)** | Edge Hosting gratuito, CDN global ultrarrápida, SSL automático, com **Reverse Proxy** `/api/*` apontando para o Render (eliminando problemas de CORS no navegador). |
+| **Backend API** | **[Render.com](https://render.com)** | Web Service Docker gratuito (512MB RAM, Java 21 LTS + Spring Boot 3.3). **Build multi-stage com camadas extraídas + flags JVM** (cold start reduzido de `~183,6s` para `~81,8s`), cache Caffeine, Correlation ID (`X-Request-Id`), Rate Limiting (`HTTP 429`) e `/actuator/health`. |
+| **Frontend SPA** | **[Vercel](https://vercel.com)** | Edge Hosting gratuito, CDN global ultrarrápida, SSL automático, bundle 100% TailwindCSS puro (`-56,3%` em `styles.css`), Skeleton Loaders, `@defer (on viewport)` e **Reverse Proxy** `/api/*` apontando para o Render (eliminando CORS). |
 
 ---
 
@@ -61,7 +61,7 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
    * Copie o **Host**, **Database** (`neondb`), **Username** e **Password**.
 
 > [!NOTE]
-> Não é necessário rodar scripts SQL manualmente. Assim que o backend iniciar pela primeira vez conectado ao Supabase, Aiven ou Neon, o **Flyway** (`backend/src/main/resources/db/migration/`) executará automaticamente as migrações (`V1` a `V5`), criando as 10 tabelas relacionais, aplicando índices GIN para documentos JSONB, configurando triggers automáticos e inserindo os 6 módulos, 53 gatilhos, 9 gravidades, templates clínicos e os 2 administradores oficiais.
+> Não é necessário rodar scripts SQL manualmente. Assim que o backend iniciar pela primeira vez conectado ao Supabase, Aiven ou Neon, o **Flyway** (`backend/src/main/resources/db/migration/`) executará automaticamente as migrações (`V1` a `V7`), criando as 10 tabelas relacionais, índices GIN para JSONB, triggers automáticos, controle de versão otimista (`V6`), gabarito padrão-ouro `expected_triggers` (`V7`), 6 módulos, 53 gatilhos, 9 gravidades, templates clínicos e os 2 administradores oficiais.
 
 ---
 
@@ -88,8 +88,9 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
    * `DB_USER`: Usuário do Neon
    * `DB_PASSWORD`: Senha do Neon
    * `JWT_SECRET`: Chave secreta de pelo menos 32 caracteres (ex.: `sigea-secret-key-ufs-computacao-enfermagem-2026-very-secure-key-32chars`)
-   * `JAVA_TOOL_OPTIONS`: `-XX:+UseSerialGC -Xss512k -XX:MaxRAMPercentage=75.0` (otimização para o limite de 512MB do plano gratuito).
-6. Clique em **Create Web Service**. Aguarde a conclusão do build Docker (cerca de 3 a 5 minutos).
+   * `ALLOWED_EMAIL_DOMAINS`: `academico.ufs.br` (lista separada por vírgula para domínios institucionais permitidos)
+   * `JAVA_TOOL_OPTIONS`: `-XX:+UseSerialGC -Xss512k -XX:MaxRAMPercentage=75.0 -XX:TieredStopAtLevel=1` (otimização de memória e cold start para o limite de 512MB do plano gratuito).
+6. Clique em **Create Web Service**. Aguarde a conclusão do build Docker (cerca de 3 a 5 minutos) e valide `GET /actuator/health` (`{"status":"UP"}`).
 7. Copie a URL pública gerada pelo Render (ex.: `https://sigea-backend-xyz.onrender.com`).
 
 ---
@@ -201,7 +202,7 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
    * **Taxa de EAs por 100 admissões**.
    * **Percentual de Admissões com Dano**.
    * Gráficos de distribuição dos eventos por Categoria de Dano (E a I) e Módulos GTT.
-3. Teste o botão de **Exportar Relatório em CSV**.
+3. Teste os botões de **Exportar Relatório em CSV** (incluindo as 8 colunas de concordância diagnóstica frente ao gabarito padrão-ouro quando configurado) e **Boletim Epidemiológico em PDF** (incluindo a Seção 6 de Concordância Diagnóstica quando houver gabarito).
 
 ---
 
@@ -234,4 +235,6 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
 
 - [Arquitetura Sistêmica](arquitetura.md)
 - [Guia de Desenvolvimento Local](desenvolvimento.md)
+- [Registro Vivo de Evidências (Marco M6)](../relatorios/registro-evolucao-m6.md)
+- [Testes de Carga k6](../../infra/load-tests/README.md)
 - [Coleção Bruno (Local & Homologação)](../api/bruno/)
