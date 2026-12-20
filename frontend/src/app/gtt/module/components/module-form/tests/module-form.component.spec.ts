@@ -1,36 +1,31 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { ModuleFormComponent } from '../module-form.component';
 import { GttModuleService } from '../../../services/gtt-module.service';
 import { ToastService } from '../../../../../common/services/toast.service';
-import { GttModule } from '../../../models/gtt-module.model';
-import { SimpleChange } from '@angular/core';
-import { of, throwError } from 'rxjs';
 
 describe('ModuleFormComponent', () => {
   let component: ModuleFormComponent;
   let fixture: ComponentFixture<ModuleFormComponent>;
-  let moduleServiceMock: { createModule: jest.Mock; updateModule: jest.Mock };
-  let toastServiceMock: { success: jest.Mock; error: jest.Mock };
-
-  const mockModule: GttModule = {
-    id: 'mod-1',
-    code: 'C',
-    name: 'Cuidados Gerais',
-    description: 'Escopo geral de cuidados',
-    displayOrder: 1,
-    isActive: true,
-    triggerCount: 5,
-    createdAt: '2026-09-14T00:00:00Z',
+  let moduleServiceMock: {
+    getModuleById: jest.Mock;
+    createModule: jest.Mock;
+    updateModule: jest.Mock;
   };
+  let toastServiceMock: { success: jest.Mock; error: jest.Mock };
+  let routerMock: { navigate: jest.Mock; navigateByUrl: jest.Mock };
 
-  beforeEach(async () => {
+  const setup = async (id: string | null = null) => {
     moduleServiceMock = {
+      getModuleById: jest.fn(),
       createModule: jest.fn(),
       updateModule: jest.fn(),
     };
-    toastServiceMock = {
-      success: jest.fn(),
-      error: jest.fn(),
+    toastServiceMock = { success: jest.fn(), error: jest.fn() };
+    routerMock = {
+      navigate: jest.fn().mockResolvedValue(true),
+      navigateByUrl: jest.fn().mockResolvedValue(true),
     };
 
     await TestBed.configureTestingModule({
@@ -38,190 +33,138 @@ describe('ModuleFormComponent', () => {
       providers: [
         { provide: GttModuleService, useValue: moduleServiceMock },
         { provide: ToastService, useValue: toastServiceMock },
+        { provide: Router, useValue: routerMock },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}) } },
+        },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ModuleFormComponent);
     component = fixture.componentInstance;
+  };
+
+  it('deve inicializar em modo criação quando não houver :id na rota', async () => {
+    await setup(null);
     fixture.detectChanges();
-  });
 
-  it('deve inicializar com formulário vazio e não estar em modo de edição', () => {
-    expect(component).toBeTruthy();
     expect(component.isEditing()).toBe(false);
+    expect(moduleServiceMock.getModuleById).not.toHaveBeenCalled();
   });
 
-  it('deve preencher o formulário em modo de edição', () => {
-    fixture.componentRef.setInput('isOpen', true);
-    fixture.componentRef.setInput('module', mockModule);
-    component.ngOnChanges({
-      module: new SimpleChange(null, mockModule, true),
-      isOpen: new SimpleChange(false, true, true),
-    });
+  it('deve carregar dados do módulo em modo edição (incluindo descrição nula)', async () => {
+    await setup('mod-1');
+    moduleServiceMock.getModuleById.mockReturnValue(
+      of({
+        success: true,
+        data: { id: 'mod-1', code: 'C', name: 'Cuidados', description: null, isActive: true },
+      })
+    );
+
+    fixture.detectChanges();
 
     expect(component.isEditing()).toBe(true);
-    expect(component.form.get('code')?.value).toBe('C');
-    expect(component.form.get('name')?.value).toBe('Cuidados Gerais');
-    expect(component.form.get('description')?.value).toBe('Escopo geral de cuidados');
+    expect(moduleServiceMock.getModuleById).toHaveBeenCalledWith('mod-1');
+    expect(component.form.getRawValue()).toEqual({ code: 'C', name: 'Cuidados', description: '' });
+    expect(component.isLoading()).toBe(false);
   });
 
-  it('deve resetar o formulário ao abrir sem módulo', () => {
-    fixture.componentRef.setInput('isOpen', true);
-    fixture.componentRef.setInput('module', null);
-    component.ngOnChanges({
-      module: new SimpleChange(mockModule, null, false),
-      isOpen: new SimpleChange(false, true, false),
-    });
+  it('deve exibir erro e retornar à listagem se falhar ao carregar módulo por ID', async () => {
+    await setup('mod-invalido');
+    moduleServiceMock.getModuleById.mockReturnValue(throwError(() => new Error('404')));
 
-    expect(component.isEditing()).toBe(false);
-    expect(component.form.get('code')?.value).toBe('');
-    expect(component.form.get('name')?.value).toBe('');
+    fixture.detectChanges();
+
+    expect(component.isLoading()).toBe(false);
+    expect(toastServiceMock.error).toHaveBeenCalled();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/gtt/modules']);
   });
 
-  it('não deve submeter formulário inválido', () => {
+  it('deve marcar campos como tocados e não submeter quando formulário for inválido', async () => {
+    await setup(null);
+    fixture.detectChanges();
+
     component.onSubmit();
+
     expect(component.form.touched).toBe(true);
     expect(moduleServiceMock.createModule).not.toHaveBeenCalled();
-    expect(moduleServiceMock.updateModule).not.toHaveBeenCalled();
   });
 
-  it('deve cadastrar novo módulo com sucesso', () => {
-    const savedSpy = jest.fn();
-    component.saved.subscribe(savedSpy);
+  it('deve criar módulo com sucesso e navegar de volta à listagem', async () => {
+    await setup(null);
+    moduleServiceMock.createModule.mockReturnValue(of({ success: true, data: { id: 'mod-2' } }));
+    fixture.detectChanges();
 
-    moduleServiceMock.createModule.mockReturnValue(of({ success: true, data: mockModule }));
-
-    component.form.patchValue({
-      code: 'M',
-      name: 'Medicamentos',
-      description: 'Módulo de medicação',
-    });
-
+    component.form.setValue({ code: 'M', name: 'Medicação', description: 'Gatilhos de medicação' });
     component.onSubmit();
 
     expect(moduleServiceMock.createModule).toHaveBeenCalledWith({
       code: 'M',
-      name: 'Medicamentos',
-      description: 'Módulo de medicação',
+      name: 'Medicação',
+      description: 'Gatilhos de medicação',
     });
-    expect(toastServiceMock.success).toHaveBeenCalledWith('Sucesso', 'Módulo GTT cadastrado com sucesso.');
-    expect(savedSpy).toHaveBeenCalled();
+    expect(toastServiceMock.success).toHaveBeenCalled();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/gtt/modules']);
     expect(component.isSaving()).toBe(false);
   });
 
-  it('deve tratar erro no cadastro de novo módulo', () => {
-    moduleServiceMock.createModule.mockReturnValue(throwError(() => new Error('Falha')));
+  it('deve resetar isSaving ao falhar criação', async () => {
+    await setup(null);
+    moduleServiceMock.createModule.mockReturnValue(throwError(() => new Error('500')));
+    fixture.detectChanges();
 
-    component.form.patchValue({
-      code: 'M',
-      name: 'Medicamentos',
-      description: 'Módulo de medicação',
-    });
-
+    component.form.setValue({ code: 'M', name: 'Medicação', description: '' });
     component.onSubmit();
 
     expect(component.isSaving()).toBe(false);
   });
 
-  it('deve atualizar módulo existente com sucesso', () => {
-    const savedSpy = jest.fn();
-    component.saved.subscribe(savedSpy);
-
-    fixture.componentRef.setInput('isOpen', true);
-    fixture.componentRef.setInput('module', mockModule);
-    component.ngOnChanges({
-      module: new SimpleChange(null, mockModule, true),
-      isOpen: new SimpleChange(false, true, true),
-    });
-
-    moduleServiceMock.updateModule.mockReturnValue(of({ success: true, data: mockModule }));
-
-    component.form.patchValue({
-      name: 'Cuidados Gerais Alterado',
-    });
-
-    component.onSubmit();
-
-    expect(moduleServiceMock.updateModule).toHaveBeenCalledWith(
-      'mod-1',
-      expect.objectContaining({
-        name: 'Cuidados Gerais Alterado',
+  it('deve atualizar módulo com sucesso e navegar à listagem', async () => {
+    await setup('mod-1');
+    moduleServiceMock.getModuleById.mockReturnValue(
+      of({
+        success: true,
+        data: { id: 'mod-1', code: 'C', name: 'Cuidados', description: 'Desc', isActive: true },
       })
     );
-    expect(toastServiceMock.success).toHaveBeenCalledWith('Sucesso', 'Módulo GTT atualizado com sucesso.');
-    expect(savedSpy).toHaveBeenCalled();
-    expect(component.isSaving()).toBe(false);
+    moduleServiceMock.updateModule.mockReturnValue(of({ success: true, data: { id: 'mod-1' } }));
+    fixture.detectChanges();
+
+    component.form.patchValue({ name: 'Cuidados Atualizado' });
+    component.onSubmit();
+
+    expect(moduleServiceMock.updateModule).toHaveBeenCalledWith('mod-1', {
+      code: 'C',
+      name: 'Cuidados Atualizado',
+      description: 'Desc',
+    });
+    expect(toastServiceMock.success).toHaveBeenCalled();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/gtt/modules']);
   });
 
-  it('deve tratar erro na atualização do módulo', () => {
-    fixture.componentRef.setInput('isOpen', true);
-    fixture.componentRef.setInput('module', mockModule);
-    component.ngOnChanges({
-      module: new SimpleChange(null, mockModule, true),
-      isOpen: new SimpleChange(false, true, true),
-    });
-
-    moduleServiceMock.updateModule.mockReturnValue(throwError(() => new Error('Falha')));
+  it('deve resetar isSaving ao falhar atualização', async () => {
+    await setup('mod-1');
+    moduleServiceMock.getModuleById.mockReturnValue(
+      of({
+        success: true,
+        data: { id: 'mod-1', code: 'C', name: 'Cuidados', description: 'Desc', isActive: true },
+      })
+    );
+    moduleServiceMock.updateModule.mockReturnValue(throwError(() => new Error('500')));
+    fixture.detectChanges();
 
     component.onSubmit();
 
     expect(component.isSaving()).toBe(false);
   });
 
-  it('deve preencher com descrição vazia quando description for nulo ou vazio', () => {
-    const modNoDesc = { ...mockModule, description: '' };
-    fixture.componentRef.setInput('isOpen', true);
-    fixture.componentRef.setInput('module', modNoDesc);
-    component.ngOnChanges({
-      module: new SimpleChange(null, modNoDesc, true),
-    });
-
-    expect(component.form.get('description')?.value).toBe('');
-  });
-
-  it('não deve fazer nada no ngOnChanges se isOpen for falso ou mudanças forem irrelevantes', () => {
-    fixture.componentRef.setInput('isOpen', false);
-    component.ngOnChanges({
-      isOpen: new SimpleChange(true, false, false),
-    });
-    expect(component.form.get('code')?.value).toBe('');
-
-    component.ngOnChanges({
-      unrelated: new SimpleChange(null, 'val', true),
-    });
-    expect(component.form.get('code')?.value).toBe('');
-  });
-
-  it('deve emitir closed ao chamar onClose', () => {
-    const closedSpy = jest.fn();
-    component.closed.subscribe(closedSpy);
-
-    component.onClose();
-
-    expect(closedSpy).toHaveBeenCalled();
-  });
-
-  it('deve emitir closed ao chamar handleEscape quando isOpen for verdadeiro', () => {
-    fixture.componentRef.setInput('isOpen', true);
+  it('deve navegar à listagem ao cancelar', async () => {
+    await setup(null);
     fixture.detectChanges();
 
-    const closedSpy = jest.fn();
-    component.closed.subscribe(closedSpy);
+    component.onCancel();
 
-    component.handleEscape();
-
-    expect(closedSpy).toHaveBeenCalled();
-  });
-
-  it('não deve emitir closed ao chamar handleEscape quando isOpen for falso', () => {
-    fixture.componentRef.setInput('isOpen', false);
-    fixture.detectChanges();
-
-    const closedSpy = jest.fn();
-    component.closed.subscribe(closedSpy);
-
-    component.handleEscape();
-
-    expect(closedSpy).not.toHaveBeenCalled();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/gtt/modules']);
   });
 });

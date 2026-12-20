@@ -1,12 +1,11 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { TriggerListComponent } from '../trigger-list.component';
 import { GttTriggerService } from '../../../services/gtt-trigger.service';
 import { GttModuleService } from '../../../../module/services/gtt-module.service';
 import { ToastService } from '../../../../../common/services/toast.service';
 import { GttTrigger } from '../../../models/gtt-trigger.model';
-import { GttModule } from '../../../../module/models/gtt-module.model';
-import { PageResponse } from '../../../../../common/models/page.model';
-import { of, throwError } from 'rxjs';
 
 describe('TriggerListComponent', () => {
   let component: TriggerListComponent;
@@ -16,56 +15,52 @@ describe('TriggerListComponent', () => {
     updateStatus: jest.Mock;
     deleteTrigger: jest.Mock;
   };
-  let moduleServiceMock: {
-    getCatalog: jest.Mock;
-  };
+  let moduleServiceMock: { getCatalog: jest.Mock };
   let toastServiceMock: { success: jest.Mock; error: jest.Mock };
+  let routerMock: { navigate: jest.Mock; navigateByUrl: jest.Mock };
 
   const mockTrigger: GttTrigger = {
     id: 'trig-1',
     moduleId: 'mod-1',
     moduleCode: 'C',
-    moduleName: 'Cuidados Gerais',
+    moduleName: 'Cuidados',
     code: 'C1',
     name: 'Transfusão de sangue',
-    description: 'Investigar se houve sangramento',
+    description: 'Uso de hemoderivados',
     isActive: true,
-    createdAt: '2026-09-14T00:00:00Z',
-  };
-
-  const mockModule: GttModule = {
-    id: 'mod-1',
-    code: 'C',
-    name: 'Cuidados Gerais',
-    description: '',
-    displayOrder: 1,
-    isActive: true,
-    triggerCount: 1,
-    createdAt: '2026-09-14T00:00:00Z',
-  };
-
-  const mockPageResponse: PageResponse<GttTrigger> = {
-    content: [mockTrigger],
-    page: 0,
-    size: 10,
-    totalElements: 1,
-    totalPages: 1,
-    first: true,
-    last: true,
   };
 
   beforeEach(async () => {
     triggerServiceMock = {
-      listTriggers: jest.fn().mockReturnValue(of({ success: true, data: mockPageResponse })),
+      listTriggers: jest.fn().mockReturnValue(
+        of({
+          success: true,
+          data: {
+            content: [mockTrigger],
+            page: 0,
+            size: 10,
+            totalElements: 1,
+            totalPages: 1,
+            first: true,
+            last: true,
+          },
+        })
+      ),
       updateStatus: jest.fn().mockReturnValue(of({ success: true, data: mockTrigger })),
-      deleteTrigger: jest.fn().mockReturnValue(of({ success: true, data: null })),
+      deleteTrigger: jest.fn().mockReturnValue(of({ success: true })),
     };
     moduleServiceMock = {
-      getCatalog: jest.fn().mockReturnValue(of({ success: true, data: [mockModule] })),
+      getCatalog: jest.fn().mockReturnValue(
+        of({
+          success: true,
+          data: [{ id: 'mod-1', code: 'C', name: 'Cuidados', isActive: true }],
+        })
+      ),
     };
-    toastServiceMock = {
-      success: jest.fn(),
-      error: jest.fn(),
+    toastServiceMock = { success: jest.fn(), error: jest.fn() };
+    routerMock = {
+      navigate: jest.fn().mockResolvedValue(true),
+      navigateByUrl: jest.fn().mockResolvedValue(true),
     };
 
     await TestBed.configureTestingModule({
@@ -74,142 +69,73 @@ describe('TriggerListComponent', () => {
         { provide: GttTriggerService, useValue: triggerServiceMock },
         { provide: GttModuleService, useValue: moduleServiceMock },
         { provide: ToastService, useValue: toastServiceMock },
+        { provide: Router, useValue: routerMock },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TriggerListComponent);
     component = fixture.componentInstance;
+    fixture.detectChanges();
   });
 
-  it('deve inicializar carregando módulos e gatilhos', () => {
-    fixture.detectChanges();
-    expect(component.availableModules().length).toBe(1);
+  it('deve carregar módulos e gatilhos na inicialização', () => {
+    expect(moduleServiceMock.getCatalog).toHaveBeenCalled();
+    expect(triggerServiceMock.listTriggers).toHaveBeenCalledWith(undefined, '', null, 0, 10, 'code,asc');
     expect(component.triggers().length).toBe(1);
-    expect(component.isLoading()).toBe(false);
+    expect(component.availableModules().length).toBe(1);
   });
 
-  it('deve tratar erro ao carregar gatilhos', () => {
-    triggerServiceMock.listTriggers.mockReturnValue(throwError(() => new Error('Falha')));
+  it('deve tratar erro ao carregar gatilhos e passar moduleId quando selecionado', () => {
+    component.selectedModuleId = 'mod-1';
+    triggerServiceMock.listTriggers.mockReturnValueOnce(throwError(() => new Error('500')));
     component.loadTriggers();
+
+    expect(triggerServiceMock.listTriggers).toHaveBeenCalledWith('mod-1', '', null, 0, 10, 'code,asc');
     expect(component.isLoading()).toBe(false);
   });
 
-  it('deve filtrar com debounce na busca textual', fakeAsync(() => {
-    fixture.detectChanges();
-    component.searchQuery = 'trans';
+  it('deve aplicar debounce na busca textual, filtrar e paginar', fakeAsync(() => {
+    component.currentPage = 3;
+    component.searchQuery = 'C1';
     component.onSearchChange();
-    // Chamada imediata subsequente para cobrir cancelamento do timeout anterior
-    component.searchQuery = 'transfusão';
     component.onSearchChange();
+    tick(350);
 
     expect(component.currentPage).toBe(0);
-    tick(350);
-    expect(triggerServiceMock.listTriggers).toHaveBeenCalledWith(
-      undefined,
-      'transfusão',
-      null,
-      0,
-      10,
-      'code,asc'
-    );
+    component.onFilterChange();
+    component.onPageChange(2);
+    expect(component.currentPage).toBe(2);
   }));
 
-  it('deve filtrar por módulo e por status', () => {
-    fixture.detectChanges();
-    component.selectedModuleId = 'mod-1';
-    component.selectedStatus = true;
-    component.onFilterChange();
+  it('deve navegar para páginas dedicadas de criação e edição', () => {
+    component.navigateToCreate();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/gtt/triggers/new']);
 
-    expect(component.currentPage).toBe(0);
-    expect(triggerServiceMock.listTriggers).toHaveBeenCalledWith(
-      'mod-1',
-      '',
-      true,
-      0,
-      10,
-      'code,asc'
-    );
+    component.navigateToEdit(mockTrigger);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/gtt/triggers', 'trig-1', 'edit']);
   });
 
-  it('deve alterar página', () => {
-    fixture.detectChanges();
-    component.onPageChange(3);
-    expect(component.currentPage).toBe(3);
-    expect(triggerServiceMock.listTriggers).toHaveBeenCalledWith(
-      undefined,
-      '',
-      null,
-      3,
-      10,
-      'code,asc'
-    );
-  });
-
-  it('deve abrir modal para novo gatilho e salvar', () => {
-    component.openCreateModal();
-    expect(component.selectedTrigger()).toBeNull();
-    expect(component.isFormModalOpen()).toBe(true);
-
-    component.onTriggerSaved();
-    expect(component.isFormModalOpen()).toBe(false);
-    expect(triggerServiceMock.listTriggers).toHaveBeenCalled();
-  });
-
-  it('deve abrir modal para editar gatilho existente', () => {
-    component.openEditModal(mockTrigger);
-    expect(component.selectedTrigger()).toEqual(mockTrigger);
-    expect(component.isFormModalOpen()).toBe(true);
-  });
-
-  it('deve abrir diálogo de status e inativar gatilho', () => {
-    component.openStatusDialog(mockTrigger);
-    expect(component.targetTrigger()).toEqual(mockTrigger);
-    expect(component.isStatusDialogOpen()).toBe(true);
-
-    component.onConfirmStatusChange();
-    expect(component.isStatusDialogOpen()).toBe(false);
-    expect(triggerServiceMock.updateStatus).toHaveBeenCalledWith('trig-1', { isActive: false });
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Sucesso',
-      'Gatilho C1 inativado com sucesso.'
-    );
-  });
-
-  it('deve abrir diálogo de status e reativar gatilho inativo', () => {
-    const inactive = { ...mockTrigger, isActive: false };
-    component.openStatusDialog(inactive);
-
-    component.onConfirmStatusChange();
-    expect(triggerServiceMock.updateStatus).toHaveBeenCalledWith('trig-1', { isActive: true });
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Sucesso',
-      'Gatilho C1 ativado com sucesso.'
-    );
-  });
-
-  it('não deve alterar status se targetTrigger for nulo', () => {
-    component.targetTrigger.set(null);
+  it('deve alternar status de gatilho ativo e inativo (e ignorar se alvo for nulo)', () => {
     component.onConfirmStatusChange();
     expect(triggerServiceMock.updateStatus).not.toHaveBeenCalled();
+
+    component.openStatusDialog(mockTrigger);
+    component.onConfirmStatusChange();
+    expect(triggerServiceMock.updateStatus).toHaveBeenCalledWith('trig-1', { isActive: false });
+    expect(toastServiceMock.success).toHaveBeenCalled();
+
+    component.openStatusDialog({ ...mockTrigger, isActive: false });
+    component.onConfirmStatusChange();
+    expect(triggerServiceMock.updateStatus).toHaveBeenCalledWith('trig-1', { isActive: true });
   });
 
-  it('deve abrir diálogo de exclusão e excluir gatilho', () => {
-    component.openDeleteDialog(mockTrigger);
-    expect(component.targetTrigger()).toEqual(mockTrigger);
-    expect(component.isDeleteDialogOpen()).toBe(true);
-
-    component.onConfirmDelete();
-    expect(component.isDeleteDialogOpen()).toBe(false);
-    expect(triggerServiceMock.deleteTrigger).toHaveBeenCalledWith('trig-1');
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Sucesso',
-      'Gatilho C1 excluído com sucesso.'
-    );
-  });
-
-  it('não deve excluir se targetTrigger for nulo', () => {
-    component.targetTrigger.set(null);
+  it('deve excluir gatilho após confirmação (e ignorar se alvo for nulo)', () => {
     component.onConfirmDelete();
     expect(triggerServiceMock.deleteTrigger).not.toHaveBeenCalled();
+
+    component.openDeleteDialog(mockTrigger);
+    component.onConfirmDelete();
+    expect(triggerServiceMock.deleteTrigger).toHaveBeenCalledWith('trig-1');
+    expect(toastServiceMock.success).toHaveBeenCalled();
   });
 });

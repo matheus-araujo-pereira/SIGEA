@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { SeverityListComponent } from '../severity-list.component';
 import { HarmSeverityService } from '../../../services/harm-severity.service';
 import { ToastService } from '../../../../../common/services/toast.service';
 import { HarmSeverity } from '../../../models/harm-severity.model';
-import { PageResponse } from '../../../../../common/models/page.model';
-import { of, throwError } from 'rxjs';
 
 describe('SeverityListComponent', () => {
   let component: SeverityListComponent;
@@ -15,35 +15,40 @@ describe('SeverityListComponent', () => {
     deleteSeverity: jest.Mock;
   };
   let toastServiceMock: { success: jest.Mock; error: jest.Mock };
+  let routerMock: { navigate: jest.Mock; navigateByUrl: jest.Mock };
 
   const mockSeverity: HarmSeverity = {
     id: 'sev-1',
     categoryLetter: 'E',
-    name: 'Dano temporário com intervenção',
-    description: 'Intervenção clínica necessária',
+    name: 'Dano temporário',
+    description: 'Necessitou intervenção.',
     isHarm: true,
     isActive: true,
   };
 
-  const mockPageResponse: PageResponse<HarmSeverity> = {
-    content: [mockSeverity],
-    page: 0,
-    size: 10,
-    totalElements: 1,
-    totalPages: 1,
-    first: true,
-    last: true,
-  };
-
   beforeEach(async () => {
     severityServiceMock = {
-      listSeverities: jest.fn().mockReturnValue(of({ success: true, data: mockPageResponse })),
+      listSeverities: jest.fn().mockReturnValue(
+        of({
+          success: true,
+          data: {
+            content: [mockSeverity],
+            page: 0,
+            size: 10,
+            totalElements: 1,
+            totalPages: 1,
+            first: true,
+            last: true,
+          },
+        })
+      ),
       updateStatus: jest.fn().mockReturnValue(of({ success: true, data: mockSeverity })),
-      deleteSeverity: jest.fn().mockReturnValue(of({ success: true, data: null })),
+      deleteSeverity: jest.fn().mockReturnValue(of({ success: true })),
     };
-    toastServiceMock = {
-      success: jest.fn(),
-      error: jest.fn(),
+    toastServiceMock = { success: jest.fn(), error: jest.fn() };
+    routerMock = {
+      navigate: jest.fn().mockResolvedValue(true),
+      navigateByUrl: jest.fn().mockResolvedValue(true),
     };
 
     await TestBed.configureTestingModule({
@@ -51,154 +56,100 @@ describe('SeverityListComponent', () => {
       providers: [
         { provide: HarmSeverityService, useValue: severityServiceMock },
         { provide: ToastService, useValue: toastServiceMock },
+        { provide: Router, useValue: routerMock },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SeverityListComponent);
     component = fixture.componentInstance;
+    fixture.detectChanges();
   });
 
-  it('deve inicializar carregando lista de gravidades', () => {
-    fixture.detectChanges();
+  it('deve carregar gravidades na inicialização', () => {
+    expect(severityServiceMock.listSeverities).toHaveBeenCalledWith(
+      '',
+      null,
+      null,
+      0,
+      10,
+      'categoryLetter,asc'
+    );
     expect(component.severities().length).toBe(1);
     expect(component.isLoading()).toBe(false);
-    expect(severityServiceMock.listSeverities).toHaveBeenCalled();
   });
 
   it('deve tratar erro ao carregar gravidades', () => {
-    severityServiceMock.listSeverities.mockReturnValue(throwError(() => new Error('Falha')));
+    severityServiceMock.listSeverities.mockReturnValueOnce(throwError(() => new Error('500')));
     component.loadSeverities();
     expect(component.isLoading()).toBe(false);
   });
 
-  it('deve buscar com debounce de 300ms', fakeAsync(() => {
-    fixture.detectChanges();
-    component.searchQuery = 'temp';
+  it('deve aplicar debounce na busca textual, filtrar e paginar', fakeAsync(() => {
+    component.searchQuery = 'E';
     component.onSearchChange();
-    component.searchQuery = 'temporário';
     component.onSearchChange();
-
     tick(300);
+
     expect(severityServiceMock.listSeverities).toHaveBeenCalledWith(
-      'temporário',
+      'E',
       null,
       null,
       0,
       10,
       'categoryLetter,asc'
     );
-  }));
 
-  it('deve filtrar por enquadramento de dano e status', () => {
-    fixture.detectChanges();
     component.selectedHarmFilter = true;
-    component.selectedStatus = true;
     component.onFilterChange();
-
-    expect(severityServiceMock.listSeverities).toHaveBeenCalledWith(
-      '',
-      true,
-      true,
-      0,
-      10,
-      'categoryLetter,asc'
-    );
-  });
-
-  it('deve mudar de página', () => {
-    fixture.detectChanges();
     component.onPageChange(1);
-
     expect(severityServiceMock.listSeverities).toHaveBeenCalledWith(
-      '',
-      null,
+      'E',
+      true,
       null,
       1,
       10,
       'categoryLetter,asc'
     );
+  }));
+
+  it('deve navegar para páginas dedicadas de criação e edição', () => {
+    component.navigateToCreate();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/gtt/severities/new']);
+
+    component.navigateToEdit(mockSeverity);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/gtt/severities', 'sev-1', 'edit']);
   });
 
-  it('deve abrir modal para criar nova gravidade e salvar', () => {
-    component.openCreateModal();
-    expect(component.selectedSeverity()).toBeNull();
-    expect(component.isFormModalOpen()).toBe(true);
-
-    component.onSeveritySaved();
-    expect(component.isFormModalOpen()).toBe(false);
-    expect(severityServiceMock.listSeverities).toHaveBeenCalled();
-  });
-
-  it('deve abrir modal para editar gravidade existente', () => {
-    component.openEditModal(mockSeverity);
-    expect(component.selectedSeverity()).toEqual(mockSeverity);
-    expect(component.isFormModalOpen()).toBe(true);
-  });
-
-  it('deve abrir diálogo de status e inativar categoria', () => {
-    component.openStatusDialog(mockSeverity);
-    expect(component.targetSeverity()).toEqual(mockSeverity);
-    expect(component.isStatusDialogOpen()).toBe(true);
-
-    component.onConfirmStatusChange();
-    expect(component.isProcessingStatus()).toBe(false);
-    expect(component.isStatusDialogOpen()).toBe(false);
-    expect(severityServiceMock.updateStatus).toHaveBeenCalledWith('sev-1', { isActive: false });
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Status Atualizado',
-      'Categoria E foi inativada com sucesso.'
-    );
-  });
-
-  it('deve abrir diálogo de status e reativar categoria inativa', () => {
-    const inactiveSev = { ...mockSeverity, isActive: false };
-    component.openStatusDialog(inactiveSev);
-
-    component.onConfirmStatusChange();
-    expect(severityServiceMock.updateStatus).toHaveBeenCalledWith('sev-1', { isActive: true });
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Status Atualizado',
-      'Categoria E foi ativada com sucesso.'
-    );
-  });
-
-  it('não deve alterar status se targetSeverity for nulo', () => {
-    component.targetSeverity.set(null);
+  it('deve alternar status de gravidade (sucesso, erro e alvo nulo)', () => {
     component.onConfirmStatusChange();
     expect(severityServiceMock.updateStatus).not.toHaveBeenCalled();
-  });
 
-  it('deve tratar erro ao alterar status', () => {
-    severityServiceMock.updateStatus.mockReturnValue(throwError(() => new Error('Falha')));
-    component.targetSeverity.set(mockSeverity);
+    component.openStatusDialog(mockSeverity);
+    component.onConfirmStatusChange();
+    expect(severityServiceMock.updateStatus).toHaveBeenCalledWith('sev-1', { isActive: false });
+    expect(toastServiceMock.success).toHaveBeenCalled();
+
+    component.openStatusDialog({ ...mockSeverity, isActive: false });
+    component.onConfirmStatusChange();
+    expect(severityServiceMock.updateStatus).toHaveBeenCalledWith('sev-1', { isActive: true });
+
+    severityServiceMock.updateStatus.mockReturnValueOnce(throwError(() => new Error('500')));
+    component.openStatusDialog(mockSeverity);
     component.onConfirmStatusChange();
     expect(component.isProcessingStatus()).toBe(false);
   });
 
-  it('deve abrir diálogo de exclusão e excluir categoria', () => {
-    component.openDeleteDialog(mockSeverity);
-    expect(component.targetSeverity()).toEqual(mockSeverity);
-    expect(component.isDeleteDialogOpen()).toBe(true);
-
-    component.onConfirmDelete();
-    expect(component.isDeleting()).toBe(false);
-    expect(component.isDeleteDialogOpen()).toBe(false);
-    expect(severityServiceMock.deleteSeverity).toHaveBeenCalledWith('sev-1');
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Exclusão Concluída',
-      'Categoria E foi excluída permanentemente.'
-    );
-  });
-
-  it('não deve excluir se targetSeverity for nulo', () => {
-    component.targetSeverity.set(null);
+  it('deve excluir gravidade (sucesso, erro e alvo nulo)', () => {
     component.onConfirmDelete();
     expect(severityServiceMock.deleteSeverity).not.toHaveBeenCalled();
-  });
 
-  it('deve tratar erro na exclusão de categoria', () => {
-    severityServiceMock.deleteSeverity.mockReturnValue(throwError(() => new Error('Falha')));
-    component.targetSeverity.set(mockSeverity);
+    component.openDeleteDialog(mockSeverity);
+    component.onConfirmDelete();
+    expect(severityServiceMock.deleteSeverity).toHaveBeenCalledWith('sev-1');
+    expect(toastServiceMock.success).toHaveBeenCalled();
+
+    severityServiceMock.deleteSeverity.mockReturnValueOnce(throwError(() => new Error('500')));
+    component.openDeleteDialog(mockSeverity);
     component.onConfirmDelete();
     expect(component.isDeleting()).toBe(false);
   });

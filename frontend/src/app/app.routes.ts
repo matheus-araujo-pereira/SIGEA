@@ -63,6 +63,20 @@ export const routes: Routes = [
         data: { roles: ['ADMIN'] },
       },
       {
+        path: 'admin/gtt/modules/new',
+        loadComponent: () =>
+          import('./gtt/module/components/module-form/module-form.component').then((m) => m.ModuleFormComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'admin/gtt/modules/:id/edit',
+        loadComponent: () =>
+          import('./gtt/module/components/module-form/module-form.component').then((m) => m.ModuleFormComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+      },
+      {
         path: 'admin/gtt/triggers',
         loadComponent: () =>
           import('./gtt/trigger/components/trigger-list/trigger-list.component').then((m) => m.TriggerListComponent),
@@ -70,9 +84,37 @@ export const routes: Routes = [
         data: { roles: ['ADMIN'] },
       },
       {
+        path: 'admin/gtt/triggers/new',
+        loadComponent: () =>
+          import('./gtt/trigger/components/trigger-form/trigger-form.component').then((m) => m.TriggerFormComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'admin/gtt/triggers/:id/edit',
+        loadComponent: () =>
+          import('./gtt/trigger/components/trigger-form/trigger-form.component').then((m) => m.TriggerFormComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+      },
+      {
         path: 'admin/gtt/severities',
         loadComponent: () =>
           import('./gtt/severity/components/severity-list/severity-list.component').then((m) => m.SeverityListComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'admin/gtt/severities/new',
+        loadComponent: () =>
+          import('./gtt/severity/components/severity-form/severity-form.component').then((m) => m.SeverityFormComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'admin/gtt/severities/:id/edit',
+        loadComponent: () =>
+          import('./gtt/severity/components/severity-form/severity-form.component').then((m) => m.SeverityFormComponent),
         canActivate: [roleGuard],
         data: { roles: ['ADMIN'] },
       },

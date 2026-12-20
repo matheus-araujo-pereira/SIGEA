@@ -1,56 +1,58 @@
 /**
  * @file trigger-form.component.ts
- * @description Modal de cadastro e edição de Gatilhos Clínicos do IHI Global Trigger Tool (IHI-GTT).
+ * @description Página dedicada de cadastro e edição de Gatilhos Clínicos do IHI Global Trigger Tool (IHI-GTT).
  * @module TriggerFormComponent
  */
 
-import { Component, HostListener, OnChanges, SimpleChanges, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GttTriggerService } from '../../services/gtt-trigger.service';
+import { GttModuleService } from '../../../module/services/gtt-module.service';
 import { ToastService } from '../../../../common/services/toast.service';
-import { GttTrigger } from '../../models/gtt-trigger.model';
 import { GttModule } from '../../../module/models/gtt-module.model';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { FormActionsFooterComponent } from '../../../../common/components/form-actions-footer/form-actions-footer.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
- * Modal reativo para cadastro e atualização cadastral de gatilhos clínicos vinculados a módulos assistenciais.
+ * Página dedicada reativa para cadastro e atualização de gatilhos clínicos vinculados a módulos assistenciais.
  */
 @Component({
-  selector: 'app-trigger-form-modal',
+  selector: 'app-trigger-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    PageHeaderComponent,
+    FormActionsFooterComponent,
+    SkeletonLoaderComponent,
+  ],
   templateUrl: './trigger-form.component.html',
 })
-export class TriggerFormComponent implements OnChanges {
-  /**
-   * Listener global de teclado para fechar o diálogo via tecla Escape.
-   */
-  @HostListener('document:keydown.escape')
-  handleEscape(): void {
-    if (this.isOpen()) {
-      this.onClose();
-    }
-  }
-
+export class TriggerFormComponent implements OnInit {
   /** Fábrica de formulários reativos */
   private readonly fb = inject(FormBuilder);
+  /** Rota ativa para leitura do parâmetro `:id` */
+  private readonly route = inject(ActivatedRoute);
+  /** Roteador para retorno à listagem */
+  private readonly router = inject(Router);
   /** Serviço de comunicação com API de gatilhos */
   private readonly triggerService = inject(GttTriggerService);
+  /** Serviço de consulta de módulos ativos */
+  private readonly moduleService = inject(GttModuleService);
   /** Serviço de notificações visuais */
   private readonly toastService = inject(ToastService);
 
-  /** Sinal indicando se o modal está aberto */
-  readonly isOpen = input<boolean>(false);
-  /** Gatilho em edição (null se for criação) */
-  readonly trigger = input<GttTrigger | null>(null);
-  /** Lista de módulos ativos para seleção no formulário */
-  readonly modules = input<GttModule[]>([]);
-
-  /** Evento emitido após salvar com sucesso */
-  readonly saved = output<void>();
-  /** Evento emitido ao fechar/cancelar o modal */
-  readonly closed = output<void>();
-
+  /** Identificador do gatilho em edição (`null` quando em modo criação) */
+  readonly triggerId = signal<string | null>(null);
+  /** Indica se a página está operando em modo de edição */
+  readonly isEditing = computed<boolean>(() => this.triggerId() !== null);
+  /** Lista de módulos ativos para o dropdown de vínculo */
+  readonly modules = signal<GttModule[]>([]);
+  /** Indicador de carregamento inicial do registro em edição */
+  readonly isLoading = signal<boolean>(false);
   /** Indicador de operação de salvamento em andamento */
   readonly isSaving = signal<boolean>(false);
 
@@ -63,47 +65,56 @@ export class TriggerFormComponent implements OnChanges {
   });
 
   /**
-   * Atualiza os campos do formulário ao detectar alteração no gatilho ou visibilidade.
-   *
-   * @param changes Mudanças de input detectadas pelo Angular
+   * Inicializa a página carregando os módulos ativos e, se houver `:id`, o gatilho em edição.
    */
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['trigger'] || changes['isOpen']) {
-      if (this.isOpen()) {
-        const current = this.trigger();
-        if (current) {
-          this.form.patchValue({
-            moduleId: current.moduleId,
-            code: current.code,
-            name: current.name,
-            description: current.description,
-          });
-        } else {
-          this.form.reset({
-            moduleId: '',
-            code: '',
-            name: '',
-            description: '',
-          });
-        }
-      }
+  ngOnInit(): void {
+    this.loadModules();
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.triggerId.set(id);
+      this.loadTrigger(id);
     }
   }
 
   /**
-   * Verifica se o modal está operando em modo de edição.
-   *
-   * @returns true se há gatilho definido
+   * Carrega o catálogo de módulos ativos para preenchimento do select `moduleId`.
    */
-  isEditing(): boolean {
-    return !!this.trigger();
+  loadModules(): void {
+    this.moduleService.getCatalog().subscribe({
+      next: (res) => this.modules.set(res.data),
+    });
   }
 
   /**
-   * Notifica fechamento do modal.
+   * Carrega os dados do gatilho clínico pelo identificador da rota.
+   *
+   * @param id UUID do gatilho clínico
    */
-  onClose(): void {
-    this.closed.emit();
+  loadTrigger(id: string): void {
+    this.isLoading.set(true);
+    this.triggerService.getTriggerById(id).subscribe({
+      next: (res) => {
+        this.form.patchValue({
+          moduleId: res.data.moduleId,
+          code: res.data.code,
+          name: res.data.name,
+          description: res.data.description,
+        });
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.toastService.error('Erro', 'Não foi possível carregar os dados do gatilho clínico.');
+        void this.router.navigate(['/admin/gtt/triggers']);
+      },
+    });
+  }
+
+  /**
+   * Cancela a operação e retorna à listagem administrativa de gatilhos.
+   */
+  onCancel(): void {
+    void this.router.navigate(['/admin/gtt/triggers']);
   }
 
   /**
@@ -117,9 +128,9 @@ export class TriggerFormComponent implements OnChanges {
 
     this.isSaving.set(true);
     const raw = this.form.getRawValue();
+    const id = this.triggerId();
 
-    if (this.isEditing()) {
-      const id = this.trigger()!.id;
+    if (id) {
       this.triggerService
         .updateTrigger(id, {
           moduleId: raw.moduleId!,
@@ -131,7 +142,7 @@ export class TriggerFormComponent implements OnChanges {
           next: () => {
             this.isSaving.set(false);
             this.toastService.success('Sucesso', 'Gatilho GTT atualizado com sucesso.');
-            this.saved.emit();
+            void this.router.navigate(['/admin/gtt/triggers']);
           },
           error: () => this.isSaving.set(false),
         });
@@ -147,7 +158,7 @@ export class TriggerFormComponent implements OnChanges {
           next: () => {
             this.isSaving.set(false);
             this.toastService.success('Sucesso', 'Gatilho GTT cadastrado com sucesso.');
-            this.saved.emit();
+            void this.router.navigate(['/admin/gtt/triggers']);
           },
           error: () => this.isSaving.set(false),
         });

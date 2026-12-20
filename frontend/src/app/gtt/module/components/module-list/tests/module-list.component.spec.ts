@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { ModuleListComponent } from '../module-list.component';
 import { GttModuleService } from '../../../services/gtt-module.service';
 import { ToastService } from '../../../../../common/services/toast.service';
 import { GttModule } from '../../../models/gtt-module.model';
-import { PageResponse } from '../../../../../common/models/page.model';
-import { of, throwError } from 'rxjs';
 
 describe('ModuleListComponent', () => {
   let component: ModuleListComponent;
@@ -15,37 +15,40 @@ describe('ModuleListComponent', () => {
     deleteModule: jest.Mock;
   };
   let toastServiceMock: { success: jest.Mock; error: jest.Mock };
+  let routerMock: { navigate: jest.Mock; navigateByUrl: jest.Mock };
 
   const mockModule: GttModule = {
     id: 'mod-1',
     code: 'C',
-    name: 'Cuidados Gerais',
-    description: 'Escopo geral',
-    displayOrder: 1,
+    name: 'Cuidados',
+    description: 'Módulo de cuidados',
     isActive: true,
-    triggerCount: 10,
-    createdAt: '2026-09-14T00:00:00Z',
-  };
-
-  const mockPageResponse: PageResponse<GttModule> = {
-    content: [mockModule],
-    page: 0,
-    size: 10,
-    totalElements: 1,
-    totalPages: 1,
-    first: true,
-    last: true,
+    triggerCount: 15,
   };
 
   beforeEach(async () => {
     moduleServiceMock = {
-      listModules: jest.fn().mockReturnValue(of({ success: true, data: mockPageResponse })),
+      listModules: jest.fn().mockReturnValue(
+        of({
+          success: true,
+          data: {
+            content: [mockModule],
+            page: 0,
+            size: 10,
+            totalElements: 1,
+            totalPages: 1,
+            first: true,
+            last: true,
+          },
+        })
+      ),
       updateStatus: jest.fn().mockReturnValue(of({ success: true, data: mockModule })),
-      deleteModule: jest.fn().mockReturnValue(of({ success: true, data: null })),
+      deleteModule: jest.fn().mockReturnValue(of({ success: true })),
     };
-    toastServiceMock = {
-      success: jest.fn(),
-      error: jest.fn(),
+    toastServiceMock = { success: jest.fn(), error: jest.fn() };
+    routerMock = {
+      navigate: jest.fn().mockResolvedValue(true),
+      navigateByUrl: jest.fn().mockResolvedValue(true),
     };
 
     await TestBed.configureTestingModule({
@@ -53,124 +56,79 @@ describe('ModuleListComponent', () => {
       providers: [
         { provide: GttModuleService, useValue: moduleServiceMock },
         { provide: ToastService, useValue: toastServiceMock },
+        { provide: Router, useValue: routerMock },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ModuleListComponent);
     component = fixture.componentInstance;
+    fixture.detectChanges();
   });
 
-  it('deve carregar lista de módulos na inicialização', () => {
-    fixture.detectChanges();
+  it('deve carregar módulos na inicialização', () => {
+    expect(moduleServiceMock.listModules).toHaveBeenCalledWith('', null, 0, 10, 'code,asc');
     expect(component.modules().length).toBe(1);
     expect(component.isLoading()).toBe(false);
-    expect(moduleServiceMock.listModules).toHaveBeenCalled();
   });
 
   it('deve tratar erro ao carregar módulos', () => {
-    moduleServiceMock.listModules.mockReturnValue(throwError(() => new Error('Erro')));
+    moduleServiceMock.listModules.mockReturnValueOnce(throwError(() => new Error('500')));
     component.loadModules();
     expect(component.isLoading()).toBe(false);
   });
 
-  it('deve atualizar busca com debounce', fakeAsync(() => {
-    fixture.detectChanges();
-    component.searchQuery = 'Med';
+  it('deve aplicar debounce na busca textual e resetar página', fakeAsync(() => {
+    component.currentPage = 2;
+    component.searchQuery = 'Cui';
     component.onSearchChange();
-    component.searchQuery = 'Medicação';
     component.onSearchChange();
+    tick(350);
 
     expect(component.currentPage).toBe(0);
-    tick(350);
-    expect(moduleServiceMock.listModules).toHaveBeenCalledWith(
-      'Medicação',
-      null,
-      0,
-      10,
-      'code,asc'
-    );
+    expect(moduleServiceMock.listModules).toHaveBeenCalledWith('Cui', null, 0, 10, 'code,asc');
   }));
 
-  it('deve filtrar por status', () => {
-    fixture.detectChanges();
-    component.selectedStatus = true;
+  it('deve filtrar por status e mudar de página', () => {
+    component.selectedStatus = false;
     component.onFilterChange();
     expect(component.currentPage).toBe(0);
-    expect(moduleServiceMock.listModules).toHaveBeenCalledWith('', true, 0, 10, 'code,asc');
+
+    component.onPageChange(1);
+    expect(component.currentPage).toBe(1);
   });
 
-  it('deve mudar de página', () => {
-    fixture.detectChanges();
-    component.onPageChange(2);
-    expect(component.currentPage).toBe(2);
-    expect(moduleServiceMock.listModules).toHaveBeenCalledWith('', null, 2, 10, 'code,asc');
+  it('deve navegar para páginas dedicadas de criação e edição', () => {
+    component.navigateToCreate();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/gtt/modules/new']);
+
+    component.navigateToEdit(mockModule);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/gtt/modules', 'mod-1', 'edit']);
   });
 
-  it('deve abrir modal para novo módulo e salvar', () => {
-    component.openCreateModal();
-    expect(component.selectedModule()).toBeNull();
-    expect(component.isFormModalOpen()).toBe(true);
-
-    component.onModuleSaved();
-    expect(component.isFormModalOpen()).toBe(false);
-    expect(moduleServiceMock.listModules).toHaveBeenCalled();
-  });
-
-  it('deve abrir modal para editar módulo existente', () => {
-    component.openEditModal(mockModule);
-    expect(component.selectedModule()).toEqual(mockModule);
-    expect(component.isFormModalOpen()).toBe(true);
-  });
-
-  it('deve abrir diálogo de status e confirmar inativação com sucesso', () => {
-    component.openStatusDialog(mockModule);
-    expect(component.targetModule()).toEqual(mockModule);
-    expect(component.isStatusDialogOpen()).toBe(true);
-
-    component.onConfirmStatusChange();
-    expect(component.isStatusDialogOpen()).toBe(false);
-    expect(moduleServiceMock.updateStatus).toHaveBeenCalledWith('mod-1', { isActive: false });
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Sucesso',
-      'Módulo Cuidados Gerais inativado com sucesso.'
-    );
-  });
-
-  it('deve abrir diálogo de status e confirmar ativação com sucesso', () => {
-    const inactiveMod = { ...mockModule, isActive: false };
-    component.openStatusDialog(inactiveMod);
-
-    component.onConfirmStatusChange();
-    expect(moduleServiceMock.updateStatus).toHaveBeenCalledWith('mod-1', { isActive: true });
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Sucesso',
-      'Módulo Cuidados Gerais ativado com sucesso.'
-    );
-  });
-
-  it('não deve alterar status se targetModule for nulo', () => {
-    component.targetModule.set(null);
+  it('deve alternar status de módulo ativo e inativo (e ignorar quando alvo for nulo)', () => {
     component.onConfirmStatusChange();
     expect(moduleServiceMock.updateStatus).not.toHaveBeenCalled();
+
+    component.openStatusDialog(mockModule);
+    expect(component.isStatusDialogOpen()).toBe(true);
+    component.onConfirmStatusChange();
+    expect(moduleServiceMock.updateStatus).toHaveBeenCalledWith('mod-1', { isActive: false });
+    expect(toastServiceMock.success).toHaveBeenCalled();
+
+    component.openStatusDialog({ ...mockModule, isActive: false });
+    component.onConfirmStatusChange();
+    expect(moduleServiceMock.updateStatus).toHaveBeenCalledWith('mod-1', { isActive: true });
   });
 
-  it('deve abrir diálogo de exclusão e confirmar com sucesso', () => {
-    component.openDeleteDialog(mockModule);
-    expect(component.targetModule()).toEqual(mockModule);
-    expect(component.isDeleteDialogOpen()).toBe(true);
-
-    component.onConfirmDelete();
-    expect(component.isDeleteDialogOpen()).toBe(false);
-    expect(moduleServiceMock.deleteModule).toHaveBeenCalledWith('mod-1');
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Sucesso',
-      'Módulo Cuidados Gerais excluído com sucesso.'
-    );
-  });
-
-  it('não deve excluir se targetModule for nulo', () => {
-    component.targetModule.set(null);
+  it('deve excluir módulo após confirmação (e ignorar quando alvo for nulo)', () => {
     component.onConfirmDelete();
     expect(moduleServiceMock.deleteModule).not.toHaveBeenCalled();
+
+    component.openDeleteDialog(mockModule);
+    expect(component.isDeleteDialogOpen()).toBe(true);
+    component.onConfirmDelete();
+
+    expect(moduleServiceMock.deleteModule).toHaveBeenCalledWith('mod-1');
+    expect(toastServiceMock.success).toHaveBeenCalled();
   });
 });

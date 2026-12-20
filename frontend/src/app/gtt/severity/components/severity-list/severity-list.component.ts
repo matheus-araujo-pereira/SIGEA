@@ -7,14 +7,16 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { HarmSeverityService } from '../../services/harm-severity.service';
 import { ToastService } from '../../../../common/services/toast.service';
 import { HarmSeverity } from '../../models/harm-severity.model';
 import { PageResponse } from '../../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../../common/components/data-table/data-table.component';
 import { ConfirmDialogComponent } from '../../../../common/components/confirm-dialog/confirm-dialog.component';
-import { SeverityFormComponent } from '../severity-form/severity-form.component';
 import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { EmptyStateComponent } from '../../../../common/components/empty-state/empty-state.component';
 
 /**
  * Tela de listagem paginada (10 itens/página) para gestão administrativa das categorias NCC MERP.
@@ -27,12 +29,15 @@ import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-
     FormsModule,
     DataTablePaginationComponent,
     ConfirmDialogComponent,
-    SeverityFormComponent,
     SkeletonLoaderComponent,
+    PageHeaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './severity-list.component.html',
 })
 export class SeverityListComponent implements OnInit {
+  /** Roteador para navegação às páginas dedicadas de cadastro e edição */
+  private readonly router = inject(Router);
   /** Serviço de comunicação com API de gravidades de dano */
   private readonly severityService = inject(HarmSeverityService);
   /** Serviço de notificações Toast */
@@ -44,11 +49,6 @@ export class SeverityListComponent implements OnInit {
   readonly pageData = signal<PageResponse<HarmSeverity> | null>(null);
   /** Indicador de carregamento em andamento */
   readonly isLoading = signal<boolean>(false);
-
-  /** Controle de visibilidade do modal de cadastro/edição */
-  readonly isFormModalOpen = signal<boolean>(false);
-  /** Gravidade selecionada para edição */
-  readonly selectedSeverity = signal<HarmSeverity | null>(null);
 
   /** Controle de visibilidade do diálogo de confirmação de status */
   readonly isStatusDialogOpen = signal<boolean>(false);
@@ -64,7 +64,7 @@ export class SeverityListComponent implements OnInit {
   readonly targetSeverity = signal<HarmSeverity | null>(null);
 
   /** Termo de busca textual */
-  searchQuery: string = '';
+  searchQuery = '';
   /** Filtro de dano (true: dano, false: sem dano, null: todos) */
   selectedHarmFilter: boolean | null = null;
   /** Filtro de status ativo/inativo */
@@ -75,7 +75,7 @@ export class SeverityListComponent implements OnInit {
   /** Quantidade de itens por página */
   private readonly pageSize = 10;
   /** Timeout para debounce da busca textual */
-  private searchTimeout: any;
+  private searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
   /**
    * Inicializa o componente carregando a primeira página de gravidades.
@@ -141,29 +141,19 @@ export class SeverityListComponent implements OnInit {
   }
 
   /**
-   * Abre o modal no modo de cadastro de nova categoria.
+   * Navega para a página dedicada de cadastro de nova categoria de gravidade.
    */
-  openCreateModal(): void {
-    this.selectedSeverity.set(null);
-    this.isFormModalOpen.set(true);
+  navigateToCreate(): void {
+    void this.router.navigate(['/admin/gtt/severities/new']);
   }
 
   /**
-   * Abre o modal no modo de edição preenchendo os dados da categoria selecionada.
+   * Navega para a página dedicada de edição da categoria selecionada.
    *
    * @param sev Instância de gravidade a editar
    */
-  openEditModal(sev: HarmSeverity): void {
-    this.selectedSeverity.set(sev);
-    this.isFormModalOpen.set(true);
-  }
-
-  /**
-   * Trata evento de salvamento fechando o modal e recarregando a tabela.
-   */
-  onSeveritySaved(): void {
-    this.isFormModalOpen.set(false);
-    this.loadSeverities(this.currentPage);
+  navigateToEdit(sev: HarmSeverity): void {
+    void this.router.navigate(['/admin/gtt/severities', sev.id, 'edit']);
   }
 
   /**

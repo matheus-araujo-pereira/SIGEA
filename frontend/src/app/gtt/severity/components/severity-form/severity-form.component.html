@@ -1,117 +1,97 @@
-@if (isOpen()) {
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="severity-modal-title"
-    (click)="onClose()"
-  >
-    <div
-      class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200"
-      (click)="$event.stopPropagation()"
-    >
-      <!-- Cabeçalho -->
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+<div class="sigea-page">
+  <app-page-header
+    eyebrow="Gestão Administrativa GTT"
+    [title]="isEditing() ? 'Editar Gravidade NCC MERP' : 'Nova Gravidade NCC MERP'"
+    [subtitle]="
+      isEditing()
+        ? 'Atualize a classificação, critérios clínicos e indicador de dano da categoria NCC MERP.'
+        : 'Cadastre uma nova categoria no índice de gravidade de dano NCC MERP adaptado pelo IHI.'
+    "
+    [showBack]="true"
+    backRoute="/admin/gtt/severities"
+  />
+
+  @if (isLoading()) {
+    <app-skeleton-loader variant="detail" ariaLabel="Carregando dados da categoria de gravidade..." />
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-6">
+      <div class="sigea-card flex flex-col gap-4">
         <div>
-          <h3 id="severity-modal-title" class="text-lg font-bold text-slate-900">
-            {{ isEditing() ? 'Editar Categoria de Gravidade' : 'Nova Categoria de Gravidade (NCC MERP)' }}
-          </h3>
-          <p class="text-xs text-slate-500 mt-0.5">
-            {{ isEditing() ? 'Atualize as definições e o enquadramento de dano' : 'Cadastre uma classificação de severidade de A a I' }}
-          </p>
-        </div>
-        <button
-          type="button"
-          (click)="onClose()"
-          class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100"
-          aria-label="Fechar"
-        >
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Formulário -->
-      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-5 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <!-- Letra da Categoria -->
-          <div>
-            <label for="categoryLetter" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Letra <span class="text-rose-600">*</span>
-            </label>
-            <input
-              id="categoryLetter"
-              type="text"
-              formControlName="categoryLetter"
-              placeholder="Ex: E"
-              maxlength="5"
-              class="mt-1 block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm uppercase text-center font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
-            />
-          </div>
-
-          <!-- Flag de Dano Real (isHarm) -->
-          <div class="sm:col-span-2 flex items-center pt-5">
-            <label class="relative flex items-start gap-3 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                formControlName="isHarm"
-                class="mt-1 w-4 h-4 text-clinical-600 rounded border-slate-300 focus:ring-clinical-500"
-              />
-              <div>
-                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider block">
-                  Classificar como Dano Real?
-                </span>
-                <span class="text-[11px] text-slate-500 block">
-                  Marcar para categorias com dano mensurável ao paciente (E a I).
-                </span>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <!-- Nome / Título da Gravidade -->
-        <div>
-          <label for="name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Nome da Categoria <span class="text-rose-600">*</span>
+          <label for="severityLetter" class="sigea-label">
+            Letra da Categoria <span class="text-rose-500">*</span>
           </label>
           <input
-            id="name"
+            id="severityLetter"
+            type="text"
+            formControlName="categoryLetter"
+            placeholder="Ex: A, B, E, F, I"
+            class="sigea-input uppercase"
+          />
+          @if (form.get('categoryLetter')?.invalid && form.get('categoryLetter')?.touched) {
+            <p class="mt-1 text-xs text-rose-600">
+              Informe uma letra ou código válido (máximo 5 caracteres).
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="severityName" class="sigea-label">
+            Nome da Categoria <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="severityName"
             type="text"
             formControlName="name"
-            placeholder="Ex: Dano temporário com necessidade de intervenção"
-            class="mt-1 block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+            placeholder="Ex: Dano temporário ao paciente com necessidade de intervenção"
+            class="sigea-input"
           />
+          @if (form.get('name')?.invalid && form.get('name')?.touched) {
+            <p class="mt-1 text-xs text-rose-600">
+              O nome deve ter entre 3 e 150 caracteres.
+            </p>
+          }
         </div>
 
-        <!-- Descrição e Definição Oficial NCC MERP -->
         <div>
-          <label for="description" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Definição Oficial NCC MERP <span class="text-rose-600">*</span>
+          <label class="sigea-label">Classificação de Dano Real</label>
+          <label class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer">
+            <input
+              id="severityIsHarm"
+              type="checkbox"
+              formControlName="isHarm"
+              class="w-4 h-4 rounded border-slate-300 text-clinical-600 focus:ring-clinical-500"
+            />
+            <span class="text-sm text-slate-700">
+              Configura <strong class="text-rose-700">Dano Real ao Paciente</strong> (Categorias E a I no protocolo IHI-GTT)
+            </span>
+          </label>
+        </div>
+
+        <div>
+          <label for="severityDescription" class="sigea-label">
+            Descrição e Critérios Clínicos <span class="text-rose-500">*</span>
           </label>
           <textarea
-            id="description"
-            rows="4"
+            id="severityDescription"
             formControlName="description"
-            placeholder="Descreva a definição técnica da categoria de dano e critérios de enquadramento..."
-            class="mt-1 block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+            rows="4"
+            placeholder="Descreva o impacto clínico e os critérios de enquadramento nesta categoria..."
+            class="sigea-textarea"
           ></textarea>
+          @if (form.get('description')?.invalid && form.get('description')?.touched) {
+            <p class="mt-1 text-xs text-rose-600">
+              A descrição clínica é obrigatória.
+            </p>
+          }
         </div>
+      </div>
 
-        <!-- Botões de Ação -->
-        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-          <button type="button" (click)="onClose()" class="inline-flex items-center justify-center px-4 py-2 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-sm rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-400">
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            [disabled]="form.invalid || isSaving()"
-            class="inline-flex items-center justify-center px-4 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-sm rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-clinical-500"
-          >
-            {{ isSaving() ? 'Salvando...' : (isEditing() ? 'Atualizar Categoria' : 'Cadastrar Categoria') }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-}
+      <app-form-actions-footer
+        [submitLabel]="isEditing() ? 'Salvar Alterações' : 'Cadastrar Gravidade'"
+        [submitting]="isSaving()"
+        [submitDisabled]="form.invalid"
+        (cancelled)="onCancel()"
+      />
+    </form>
+  }
+</div>

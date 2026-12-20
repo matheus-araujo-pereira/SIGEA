@@ -7,6 +7,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { GttTriggerService } from '../../services/gtt-trigger.service';
 import { GttModuleService } from '../../../module/services/gtt-module.service';
 import { ToastService } from '../../../../common/services/toast.service';
@@ -15,8 +16,9 @@ import { GttModule } from '../../../module/models/gtt-module.model';
 import { PageResponse } from '../../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../../common/components/data-table/data-table.component';
 import { ConfirmDialogComponent } from '../../../../common/components/confirm-dialog/confirm-dialog.component';
-import { TriggerFormComponent } from '../trigger-form/trigger-form.component';
 import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { EmptyStateComponent } from '../../../../common/components/empty-state/empty-state.component';
 
 /**
  * Tela de listagem paginada (10 itens/página) de Gatilhos GTT com filtros por módulo e busca textual.
@@ -29,12 +31,15 @@ import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-
     FormsModule,
     DataTablePaginationComponent,
     ConfirmDialogComponent,
-    TriggerFormComponent,
     SkeletonLoaderComponent,
+    PageHeaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './trigger-list.component.html',
 })
 export class TriggerListComponent implements OnInit {
+  /** Roteador para navegação às páginas dedicadas de cadastro e edição */
+  private readonly router = inject(Router);
   /** Serviço de gestão de gatilhos GTT */
   private readonly triggerService = inject(GttTriggerService);
   /** Serviço de consulta de módulos GTT */
@@ -44,22 +49,18 @@ export class TriggerListComponent implements OnInit {
 
   /** Lista reativa de gatilhos exibidos na página atual */
   readonly triggers = signal<GttTrigger[]>([]);
-  /** Módulos disponíveis para preenchimento de filtros e selects */
+  /** Módulos disponíveis para preenchimento de filtros */
   readonly availableModules = signal<GttModule[]>([]);
   /** Metadados de paginação */
   readonly pageData = signal<PageResponse<GttTrigger> | null>(null);
   /** Indicador de carregamento */
   readonly isLoading = signal<boolean>(false);
 
-  /** Controle de visibilidade do modal de cadastro/edição */
-  readonly isFormModalOpen = signal<boolean>(false);
   /** Controle de visibilidade do diálogo de confirmação de status */
   readonly isStatusDialogOpen = signal<boolean>(false);
   /** Controle de visibilidade do diálogo de confirmação de exclusão */
   readonly isDeleteDialogOpen = signal<boolean>(false);
 
-  /** Gatilho selecionado para edição */
-  readonly selectedTrigger = signal<GttTrigger | null>(null);
   /** Gatilho alvo para alteração de status ou exclusão */
   readonly targetTrigger = signal<GttTrigger | null>(null);
 
@@ -142,29 +143,19 @@ export class TriggerListComponent implements OnInit {
   }
 
   /**
-   * Abre o modal no modo de cadastro de novo gatilho.
+   * Navega para a página dedicada de cadastro de novo gatilho clínico.
    */
-  openCreateModal(): void {
-    this.selectedTrigger.set(null);
-    this.isFormModalOpen.set(true);
+  navigateToCreate(): void {
+    void this.router.navigate(['/admin/gtt/triggers/new']);
   }
 
   /**
-   * Abre o modal no modo de edição de gatilho.
+   * Navega para a página dedicada de edição de gatilho clínico.
    *
    * @param trigger Gatilho a editar
    */
-  openEditModal(trigger: GttTrigger): void {
-    this.selectedTrigger.set(trigger);
-    this.isFormModalOpen.set(true);
-  }
-
-  /**
-   * Trata confirmação de salvamento do gatilho.
-   */
-  onTriggerSaved(): void {
-    this.isFormModalOpen.set(false);
-    this.loadTriggers();
+  navigateToEdit(trigger: GttTrigger): void {
+    void this.router.navigate(['/admin/gtt/triggers', trigger.id, 'edit']);
   }
 
   /**
