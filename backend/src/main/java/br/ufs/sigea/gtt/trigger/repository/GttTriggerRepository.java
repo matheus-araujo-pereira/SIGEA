@@ -100,27 +100,102 @@ public interface GttTriggerRepository extends JpaRepository<GttTrigger, UUID> {
                                      Pageable pageable);
 
     /**
-     * Retorna todos os gatilhos ativos ordenados por código.
+     * Consulta paginada de gatilhos aplicando filtros opcionais e ordenação natural alfanumérica crescente por código
+     * (prefixo de letras ASC, parte numérica como inteiro ASC, código ASC).
+     *
+     * @param moduleId Filtro opcional por ID do módulo
+     * @param search   Termo de pesquisa por código, nome ou descrição
+     * @param isActive Filtro opcional por status ativo
+     * @param pageable Configuração de paginação sem ordenação explícita
+     * @return Página de gatilhos em ordem natural crescente
+     */
+    @EntityGraph(attributePaths = {"module"})
+    @Query(value = "SELECT t FROM GttTrigger t JOIN t.module m WHERE " +
+                   "(CAST(:moduleId AS uuid) IS NULL OR m.id = :moduleId) AND " +
+                   "(CAST(:search AS string) IS NULL OR " +
+                   " LOWER(t.code) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR " +
+                   " LOWER(t.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR " +
+                   " LOWER(t.description) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) AND " +
+                   "(CAST(:isActive AS boolean) IS NULL OR t.isActive = :isActive) " +
+                   "ORDER BY FUNCTION('regexp_replace', t.code, '[0-9].*$', '') ASC, " +
+                   "CAST(COALESCE(NULLIF(FUNCTION('regexp_replace', t.code, '[^0-9]', '', 'g'), ''), '0') AS integer) ASC, " +
+                   "t.code ASC",
+           countQuery = "SELECT COUNT(t) FROM GttTrigger t WHERE " +
+                        "(CAST(:moduleId AS uuid) IS NULL OR t.module.id = :moduleId) AND " +
+                        "(CAST(:search AS string) IS NULL OR " +
+                        " LOWER(t.code) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR " +
+                        " LOWER(t.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR " +
+                        " LOWER(t.description) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) AND " +
+                        "(CAST(:isActive AS boolean) IS NULL OR t.isActive = :isActive)")
+    Page<GttTrigger> findWithFiltersOrderByCodeNaturalAsc(@Param("moduleId") UUID moduleId,
+                                                          @Param("search") String search,
+                                                          @Param("isActive") Boolean isActive,
+                                                          Pageable pageable);
+
+    /**
+     * Consulta paginada de gatilhos aplicando filtros opcionais e ordenação natural alfanumérica decrescente por código
+     * (prefixo de letras DESC, parte numérica como inteiro DESC, código DESC).
+     *
+     * @param moduleId Filtro opcional por ID do módulo
+     * @param search   Termo de pesquisa por código, nome ou descrição
+     * @param isActive Filtro opcional por status ativo
+     * @param pageable Configuração de paginação sem ordenação explícita
+     * @return Página de gatilhos em ordem natural decrescente
+     */
+    @EntityGraph(attributePaths = {"module"})
+    @Query(value = "SELECT t FROM GttTrigger t JOIN t.module m WHERE " +
+                   "(CAST(:moduleId AS uuid) IS NULL OR m.id = :moduleId) AND " +
+                   "(CAST(:search AS string) IS NULL OR " +
+                   " LOWER(t.code) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR " +
+                   " LOWER(t.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR " +
+                   " LOWER(t.description) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) AND " +
+                   "(CAST(:isActive AS boolean) IS NULL OR t.isActive = :isActive) " +
+                   "ORDER BY FUNCTION('regexp_replace', t.code, '[0-9].*$', '') DESC, " +
+                   "CAST(COALESCE(NULLIF(FUNCTION('regexp_replace', t.code, '[^0-9]', '', 'g'), ''), '0') AS integer) DESC, " +
+                   "t.code DESC",
+           countQuery = "SELECT COUNT(t) FROM GttTrigger t WHERE " +
+                        "(CAST(:moduleId AS uuid) IS NULL OR t.module.id = :moduleId) AND " +
+                        "(CAST(:search AS string) IS NULL OR " +
+                        " LOWER(t.code) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR " +
+                        " LOWER(t.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR " +
+                        " LOWER(t.description) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) AND " +
+                        "(CAST(:isActive AS boolean) IS NULL OR t.isActive = :isActive)")
+    Page<GttTrigger> findWithFiltersOrderByCodeNaturalDesc(@Param("moduleId") UUID moduleId,
+                                                           @Param("search") String search,
+                                                           @Param("isActive") Boolean isActive,
+                                                           Pageable pageable);
+
+    /**
+     * Retorna todos os gatilhos ativos em ordenação natural alfanumérica por código.
      *
      * @return Lista de gatilhos ativos
      */
-    @Query("SELECT t FROM GttTrigger t JOIN FETCH t.module WHERE t.isActive = true ORDER BY t.code ASC")
+    @Query("SELECT t FROM GttTrigger t JOIN FETCH t.module WHERE t.isActive = true " +
+           "ORDER BY FUNCTION('regexp_replace', t.code, '[0-9].*$', '') ASC, " +
+           "CAST(COALESCE(NULLIF(FUNCTION('regexp_replace', t.code, '[^0-9]', '', 'g'), ''), '0') AS integer) ASC, " +
+           "t.code ASC")
     List<GttTrigger> findAllActiveWithModule();
 
     /**
-     * Retorna todos os gatilhos ordenados por código com o módulo carregado.
+     * Retorna todos os gatilhos em ordenação natural alfanumérica por código com o módulo carregado.
      *
      * @return Lista de todos os gatilhos
      */
-    @Query("SELECT t FROM GttTrigger t JOIN FETCH t.module ORDER BY t.code ASC")
+    @Query("SELECT t FROM GttTrigger t JOIN FETCH t.module " +
+           "ORDER BY FUNCTION('regexp_replace', t.code, '[0-9].*$', '') ASC, " +
+           "CAST(COALESCE(NULLIF(FUNCTION('regexp_replace', t.code, '[^0-9]', '', 'g'), ''), '0') AS integer) ASC, " +
+           "t.code ASC")
     List<GttTrigger> findAllWithModule();
 
     /**
-     * Retorna gatilhos de um determinado módulo ordenados por código.
+     * Retorna gatilhos ativos de um determinado módulo em ordenação natural alfanumérica por código.
      *
      * @param moduleId ID do módulo
      * @return Lista de gatilhos ativos do módulo
      */
-    @Query("SELECT t FROM GttTrigger t JOIN FETCH t.module WHERE t.module.id = :moduleId AND t.isActive = true ORDER BY t.code ASC")
+    @Query("SELECT t FROM GttTrigger t JOIN FETCH t.module WHERE t.module.id = :moduleId AND t.isActive = true " +
+           "ORDER BY FUNCTION('regexp_replace', t.code, '[0-9].*$', '') ASC, " +
+           "CAST(COALESCE(NULLIF(FUNCTION('regexp_replace', t.code, '[^0-9]', '', 'g'), ''), '0') AS integer) ASC, " +
+           "t.code ASC")
     List<GttTrigger> findAllByModuleIdAndIsActiveTrue(@Param("moduleId") UUID moduleId);
 }

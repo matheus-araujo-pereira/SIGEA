@@ -165,7 +165,7 @@ class CacheConfigTest {
             UUID moduleId = UUID.randomUUID();
             GttModule module = GttModule.builder()
                     .id(moduleId).code("C").name("Cuidados").description("Desc").isActive(true).build();
-            when(moduleRepo.findAllByIsActiveTrueOrderByCodeAsc()).thenReturn(List.of(module));
+            when(moduleRepo.findAllByIsActiveTrueOrderByNameAscCodeAsc()).thenReturn(List.of(module));
             when(triggerRepo.countByModuleId(moduleId)).thenReturn(15L);
             when(moduleRepo.existsByCodeIgnoreCase("X")).thenReturn(false);
             when(moduleRepo.save(any(GttModule.class))).thenReturn(module);
@@ -175,23 +175,23 @@ class CacheConfigTest {
 
             moduleService.getCatalog();
             moduleService.getCatalog();
-            verify(moduleRepo, times(1)).findAllByIsActiveTrueOrderByCodeAsc();
+            verify(moduleRepo, times(1)).findAllByIsActiveTrueOrderByNameAscCodeAsc();
 
             moduleService.createModule(GttModuleCreateDTO.builder().code("X").name("Extra").build());
             moduleService.getCatalog();
-            verify(moduleRepo, times(2)).findAllByIsActiveTrueOrderByCodeAsc();
+            verify(moduleRepo, times(2)).findAllByIsActiveTrueOrderByNameAscCodeAsc();
 
             moduleService.updateModule(moduleId, GttModuleUpdateDTO.builder().code("C").name("Cuidados 2").build());
             moduleService.getCatalog();
-            verify(moduleRepo, times(3)).findAllByIsActiveTrueOrderByCodeAsc();
+            verify(moduleRepo, times(3)).findAllByIsActiveTrueOrderByNameAscCodeAsc();
 
             moduleService.updateStatus(moduleId, GttModuleStatusUpdateDTO.builder().isActive(false).build());
             moduleService.getCatalog();
-            verify(moduleRepo, times(4)).findAllByIsActiveTrueOrderByCodeAsc();
+            verify(moduleRepo, times(4)).findAllByIsActiveTrueOrderByNameAscCodeAsc();
 
             moduleService.deleteModule(moduleId);
             moduleService.getCatalog();
-            verify(moduleRepo, times(5)).findAllByIsActiveTrueOrderByCodeAsc();
+            verify(moduleRepo, times(5)).findAllByIsActiveTrueOrderByNameAscCodeAsc();
 
             // 3. GttTriggerService: cache (geral e por módulo) e evicção nas 4 mutações
             GttTriggerService triggerService = ctx.getBean(GttTriggerService.class);
