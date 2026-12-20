@@ -95,6 +95,32 @@ describe('LoginComponent', () => {
     expect(component.showPassword()).toBe(false);
   });
 
+  it('deve abrir e fechar o aviso informativo de recuperação de senha sem disparar requisições HTTP', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(component.showForgotPasswordInfo()).toBe(false);
+    expect(el.querySelector('[role="status"]')).toBeNull();
+
+    const forgotBtn = Array.from(el.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Esqueci minha senha?')
+    );
+    expect(forgotBtn).toBeTruthy();
+
+    forgotBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.showForgotPasswordInfo()).toBe(true);
+    const statusBox = el.querySelector('[role="status"]');
+    expect(statusBox).toBeTruthy();
+    expect(statusBox?.textContent).toContain('senha provisória com troca obrigatória no próximo acesso');
+    expect(authServiceMock.login).not.toHaveBeenCalled();
+
+    forgotBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.showForgotPasswordInfo()).toBe(false);
+    expect(el.querySelector('[role="status"]')).toBeNull();
+  });
+
   it('não deve submeter o formulário se inválido e deve marcar campos como tocados', () => {
     component.onSubmit();
     expect(component.form.touched).toBe(true);

@@ -30,9 +30,9 @@ O **SIGEA** (*Sistema Inteligente de Gestão de Eventos Adversos*) é uma plataf
 | **Gravidade NCC MERP** | Classificação padronizada **A–I** (A–D sem dano físico; **E–I com dano físico / Evento Adverso**). |
 | **Fluxo Acadêmico & Prontuários** | Turmas UFS, atividades com prontuários **100% simulados em `JSONB`**, auto-save de rascunho (`is_draft`) com bloqueio otimista (`@Version` / HTTP `409`), revisão primária discente, **Gabarito Padrão-Ouro IHI-GTT (`expected_triggers`)** e correção docente com nota (`0–10`) e concordância diagnóstica. |
 | **Ferramentas da Qualidade** | **Ishikawa (6M)**, **5W2H**, **Matriz GUT**, **Ciclo PDCA**, **SWOT** e **Brainstorming** integrados à resolução, correção e PDF individual. |
-| **Epidemiologia & Usabilidade** | Cálculo automático das 3 taxas IHI (EAs/1.000 pacientes-dia, EAs/100 admissões, % de admissões com dano), **concordância diagnóstica** (VP, FP, FN, Precisão, Sensibilidade, F1-Score e NCC MERP) no CSV de pesquisa e Boletim PDF, e avaliação **SUS** (Brooke, 1996; escore `0–100`). |
-| **Governança, Segurança & Observabilidade** | Autenticação JWT stateless (passagem única + cache Caffeine) + BCrypt, RBAC (`ADMIN`, `PROFESSOR`, `STUDENT`), domínios parametrizados (`ALLOWED_EMAIL_DOMAINS`, padrão `@academico.ufs.br`), troca obrigatória de senha no 1º login, **Correlation ID (`X-Request-Id`)**, **Rate Limiting (HTTP `429`)** e `/actuator/health`. |
-| **Ergonomia Clínica** | **Desktop-first clínico** (1280×720 a Ultrawide 21:9, tabelas de 10 itens/página) em **TailwindCSS 3.4 puro** (zero Angular Material/CDK/Animations), suporte responsivo para notebooks (125%/150%), tablets e mobile (*drawer off-canvas* `< 1024px`), **Skeleton Loaders** e **`@defer (on viewport)`** nos dashboards. |
+| **Epidemiologia & Usabilidade** | Cálculo automático das 3 taxas IHI (EAs/1.000 pacientes-dia, EAs/100 admissões, % de admissões com dano), **concordância diagnóstica** (VP, FP, FN, Precisão, Sensibilidade, F1-Score e NCC MERP) no CSV de pesquisa e Boletim PDF, e avaliação **SUS** (Brooke, 1996; escore `0–100`, tema claro e 5 rótulos Likert explícitos). |
+| **Governança, Segurança & Observabilidade** | Autenticação JWT stateless (passagem única + cache Caffeine) + BCrypt, RBAC (`ADMIN`, `PROFESSOR`, `STUDENT`), domínios parametrizados (`ALLOWED_EMAIL_DOMAINS`, padrão `@academico.ufs.br`), troca obrigatória de senha no 1º login, redefinição administrativa de senha com aviso no login (recuperação *self-service* via SMTP institucional / SSO UFS prevista como trabalho futuro de produção), **Correlation ID (`X-Request-Id`)**, **Rate Limiting (HTTP `429`)** e `/actuator/health`. |
+| **Ergonomia Clínica & Design System** | **Desktop-first clínico** (1280×720 a Ultrawide 21:9, tabelas de 10 itens/página) com **paridade funcional completa em Mobile 375px** (cards empilhados com todas as ações, zero overflow horizontal e *drawer off-canvas* `< 1024px`), design system único (`.sigea-*`, `PageHeaderComponent`, `FormActionsFooterComponent`, `EmptyStateComponent`), formulários em páginas dedicadas (`/new` e `/:id/edit` com suporte a F5 via `GET /:id`; modais restritos a `ConfirmDialogComponent` e leitura de comentários SUS), ordenação natural alfanumérica de gatilhos GTT e alfabética de módulos, **Skeleton Loaders** e **`@defer (on viewport)`**. |
 
 ---
 
@@ -72,8 +72,8 @@ Toda a documentação técnica, guias operacionais e artefatos acadêmicos estã
 | :--- | :--- |
 | **Backend (`backend/`)** | Java 21 LTS, Spring Boot 3.3.6, Spring Security 6 (JWT stateless + BCrypt), **Caffeine Cache**, Spring Data JPA / Hibernate 6 (`@Version`), Bean Validation (RFC 7807 `ProblemDetail`), **MapStruct** em todo `academic/`, arquitetura SRP em relatórios/SUS, OpenPDF, Spring Boot Actuator, SpringDoc OpenAPI 3 |
 | **Banco & Migrações** | PostgreSQL 16 LTS (`UUID`, `JSONB`, índices `GIN jsonb_path_ops`, triggers PL/pgSQL), **Flyway (`V1` a `V7`)** como fonte única de verdade |
-| **Frontend (`frontend/`)** | Angular 18+ (Standalone Components, Signals, Reactive Forms, `@defer (on viewport)`, Skeleton Loaders), **100% TailwindCSS 3.4 puro + HTML5/SVG acessível** (sem Angular Material/CDK/Animations, `-56,3%` em `styles.css`), Compodoc |
-| **Pirâmide de Testes & CI/CD** | Unitários **100%** (JUnit 5 + **JaCoCo 100%** · Jest **100%**), Integração **PostgreSQL 16 via Testcontainers**, E2E **Playwright** (Desktop + Mobile), Carga **k6** ([`infra/load-tests/`](infra/load-tests/)), GitHub Actions ([`quality-gate.yml`](.github/workflows/quality-gate.yml)) |
+| **Frontend (`frontend/`)** | Angular 18+ (Standalone Components, Signals, Reactive Forms, `@defer (on viewport)`, Skeleton Loaders), **100% TailwindCSS 3.4 puro + HTML5/SVG acessível** (design system único `.sigea-*`, `PageHeaderComponent`, `FormActionsFooterComponent`, `EmptyStateComponent`, sem Angular Material/CDK/Animations, `-56,3%` em `styles.css`), Compodoc |
+| **Pirâmide de Testes & CI/CD** | Unitários **100%** (JUnit 5 + **JaCoCo 100%** · Jest **100%**), **12 Testes de Integração PostgreSQL 16 via Testcontainers**, **10 testes Playwright E2E em 5 specs** (Desktop `1280×720` + Mobile `375×812`), Carga **k6** ([`infra/load-tests/`](infra/load-tests/)), GitHub Actions ([`quality-gate.yml`](.github/workflows/quality-gate.yml)) |
 | **Infraestrutura (`infra/`)** | Podman / Docker Compose local, Render Web Service (**Docker multi-stage com camadas extraídas**, cold start `~183,6s → ~81,8s`), Vercel SPA (reverse proxy `/api/*` anti-CORS), PostgreSQL 16 Serverless (Supabase / Neon) |
 
 ---
@@ -112,7 +112,7 @@ cd frontend && npm ci && npm start
 
 ## ✅ Quality Gate (100% de Cobertura)
 
-Nenhum código é integrado sem **100% de cobertura automatizada**, zero falhas e zero testes ignorados:
+Nenhum código é integrado sem **100% de cobertura automatizada** (**100% JaCoCo** no backend, **100% Jest** no frontend, **12 ITs PostgreSQL 16** via Testcontainers e **10 testes Playwright E2E em 5 specs** cobrindo Desktop e Mobile), zero falhas e zero testes ignorados:
 
 ```bash
 # Backend: testes unitários + JaCoCo 100%, Javadoc (0 warnings) e integração PostgreSQL 16 (Testcontainers)

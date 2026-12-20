@@ -12,7 +12,7 @@ O layout do frontend deve ser verificado e apresentar usabilidade fluida nos seg
 3. **HD (1280 × 720)**: Proporção 16:9. Resolução desktop de entrada, com barra lateral fixa/colapsável (`≥ 1024px`) sem sobreposição de componentes.
 4. **Ultrawide (2560 × 1080 e 3440 × 1440)**: Proporção 21:9. Visão panorâmica com painéis clínicos lado a lado.
 5. **Notebooks com Escala de Exibição (125% / 150%)**: Preservação de legibilidade, truncamento seguro (`min-w-0`, `truncate`) e tabelas com rolagem horizontal contida sem corte de ações.
-6. **Tablets e Mobile (`< 1024px`)**: Barra de navegação lateral convertida em **drawer off-canvas** acessível com backdrop, empilhamento vertical limpo de formulários/painéis e áreas de toque ergonômicas.
+6. **Tablets e Mobile (`< 1024px`, validado em `375px`)**: Barra de navegação lateral convertida em **drawer off-canvas** acessível com backdrop, **paridade funcional completa** com Desktop (tabelas convertidas em cards empilhados preservando 100% das ações, sem overflow horizontal), empilhamento vertical limpo de formulários/painéis e áreas de toque ergonômicas.
 
 ---
 
@@ -33,18 +33,25 @@ O layout do frontend deve ser verificado e apresentar usabilidade fluida nos seg
 
 ---
 
-## 4. Padrões de Componentes de Interface
-1. **Tabelas de Dados**:
+## 4. Padrões de Componentes de Interface e Design System Único
+1. **Design System Único (`.sigea-*` e Componentes Compartilhados)**:
+   - Estilização baseada em classes utilitárias padronizadas `.sigea-*` (TailwindCSS 3.4 puro, zero CSS ad-hoc).
+   - Uso obrigatório dos componentes compartilhados `PageHeaderComponent`, `FormActionsFooterComponent` e `EmptyStateComponent` para consistência visual em todas as telas.
+   - Questionário SUS em tema claro clínico com os **5 rótulos Likert explícitos** (*Discordo totalmente* a *Concordo totalmente*).
+2. **Páginas Dedicadas para Formulários (Restrição de Modais)**:
+   - Todos os formulários de criação e edição devem operar em páginas dedicadas (`/new` e `/:id/edit`) com suporte completo a recarregamento (`F5`) via `GET /:id`.
+   - Modais são permitidos **exclusivamente** para `ConfirmDialogComponent` (ações destrutivas ou conclusões irreversíveis) e leitura de comentários qualitativos do SUS.
+3. **Tabelas de Dados (Desktop) e Cards Empilhados (Mobile 375px)**:
    - Exatamente **10 registros por página** (padrão universal homologado).
-   - Cabeçalhos clicáveis para ordenação ascendente/descendente com indicador visual (seta).
+   - Ordenação natural alfanumérica para códigos de gatilhos GTT (`C1..C15`, `M1..M13`, etc.) e ordenação alfabética para módulos GTT.
    - Campo de busca textual com filtro por múltiplos campos e debounce de 300ms.
-   - Linhas com efeito hover suave (`hover:bg-slate-50`) e seleção de linha evidente.
-2. **Modais de Confirmação**:
-   - Toda ação destrutiva (excluir usuário, apagar prontuário simulado) ou de transição irreversível (concluir auditoria de consenso) requer modal com:
+   - Linhas com efeito hover suave (`hover:bg-slate-50`) no Desktop e **paridade funcional completa** em cards empilhados no Mobile (`375px`) com todas as ações e **zero overflow horizontal**.
+4. **Modais de Confirmação (`ConfirmDialogComponent`)**:
+   - Toda ação destrutiva (excluir usuário, apagar prontuário simulado) ou de transição irreversível (concluir auditoria de consenso) requer `ConfirmDialogComponent` com:
      - Título claro em carmim ou âmbar.
      - Descrição explícita do impacto da ação.
      - Dois botões: "Cancelar" (neutro) e ação afirmativa (destrutiva/carmim ou confirmação/azul).
-3. **Indicadores de Carregamento e Feedback**:
+5. **Indicadores de Carregamento e Feedback**:
    - Spinner global sobreposto (`overlay spinner`) durante requisições assíncronas críticas para evitar cliques duplicados.
    - Skeletons em tabelas e cards durante o carregamento de dados.
    - Toast Notifications fixadas no canto superior direito para confirmação imediata de ações.

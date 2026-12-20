@@ -49,9 +49,19 @@
 
         <!-- Campo Senha -->
         <div>
-          <label for="password" class="sigea-label">
-            Senha
-          </label>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="password" class="sigea-label !mb-0">
+              Senha
+            </label>
+            <button
+              type="button"
+              (click)="toggleForgotPasswordInfo()"
+              [attr.aria-expanded]="showForgotPasswordInfo()"
+              class="text-xs font-medium text-clinical-600 hover:text-clinical-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-clinical-500/40 rounded shrink-0"
+            >
+              Esqueci minha senha?
+            </button>
+          </div>
           <div class="relative">
             <input
               id="password"
@@ -78,6 +88,24 @@
               }
             </button>
           </div>
+
+          <!-- Aviso Informativo de Recuperação de Senha -->
+          @if (showForgotPasswordInfo()) {
+            <div
+              role="status"
+              class="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-start gap-2.5 text-left"
+            >
+              <svg class="w-4 h-4 text-clinical-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div class="text-xs text-slate-700 leading-relaxed min-w-0">
+                <p class="font-semibold text-clinical-900">Redefinição de senha</p>
+                <p class="mt-0.5">
+                  A redefinição de senha é feita pelo administrador ou docente responsável pela turma, gerando uma senha provisória com troca obrigatória no próximo acesso.
+                </p>
+              </div>
+            </div>
+          }
         </div>
 
         <!-- Botão de Acesso -->

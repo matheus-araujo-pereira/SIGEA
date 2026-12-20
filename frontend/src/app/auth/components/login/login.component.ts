@@ -39,6 +39,20 @@ export class LoginComponent {
   readonly showPassword = signal<boolean>(false);
 
   /**
+   * Signal reativo controlando a exibição do aviso informativo de recuperação de senha.
+   */
+  readonly showForgotPasswordInfo = signal<boolean>(false);
+
+  /**
+   * Alterna a visibilidade do aviso informativo sobre redefinição administrativa de senha.
+   *
+   * @returns void
+   */
+  toggleForgotPasswordInfo(): void {
+    this.showForgotPasswordInfo.update((visible) => !visible);
+  }
+
+  /**
    * Formulário reativo com validação estrita de e-mail institucional UFS e obrigatoriedade.
    */
   readonly form = this.fb.group({

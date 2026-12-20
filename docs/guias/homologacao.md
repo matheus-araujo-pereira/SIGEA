@@ -17,7 +17,7 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
 | :--- | :--- | :--- |
 | **Banco de Dados** | **[Supabase / Neon / Aiven]** | PostgreSQL 16 LTS nativo, plano gratuito vitalício (Supabase), SSL obrigatório. |
 | **Backend API** | **[Render.com](https://render.com)** | Web Service Docker gratuito (512MB RAM, Java 21 LTS + Spring Boot 3.3). **Build multi-stage com camadas extraídas + flags JVM** (cold start reduzido de `~183,6s` para `~81,8s`), cache Caffeine, Correlation ID (`X-Request-Id`), Rate Limiting (`HTTP 429`) e `/actuator/health`. |
-| **Frontend SPA** | **[Vercel](https://vercel.com)** | Edge Hosting gratuito, CDN global ultrarrápida, SSL automático, bundle 100% TailwindCSS puro (`-56,3%` em `styles.css`), Skeleton Loaders, `@defer (on viewport)` e **Reverse Proxy** `/api/*` apontando para o Render (eliminando CORS). |
+| **Frontend SPA** | **[Vercel](https://vercel.com)** | Edge Hosting gratuito, CDN global ultrarrápida, SSL automático, design system único `.sigea-*` em TailwindCSS puro (`-56,3%` em `styles.css`), formulários em páginas dedicadas (`/new` e `/:id/edit`), paridade Desktop/Mobile (`375px`, zero overflow), Skeleton Loaders, `@defer (on viewport)` e **Reverse Proxy** `/api/*` apontando para o Render (eliminando CORS). |
 
 ---
 
@@ -125,6 +125,9 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
 | **ADMIN** | **Matheus Araujo Pereira** | `matheusaraujopereira@academico.ufs.br` | `SigeaUFS@2026` | *Nulo* | Pendente (`true`) |
 | **ADMIN** | **Profª. Drª. Ana Waleska** | `anawaleska@academico.ufs.br` | `SigeaUFS@2026` | *Nulo* | Pendente (`true`) |
 
+> [!NOTE]
+> **Política de Recuperação de Senha em Homologação (v1.0)**: Caso um usuário esqueça a senha, o link discreto **Esqueci minha senha?** na tela `/login` exibe a orientação institucional sem chamadas HTTP: a redefinição é executada pelo administrador ou docente responsável pela turma, que gera uma senha provisória com troca obrigatória no próximo acesso (`must_change_password = true`). A recuperação *self-service* via SMTP institucional / SSO UFS está planejada como trabalho futuro para o ambiente de produção definitiva.
+
 ---
 
 ### 🛡️ Roteiro 1: Perfil ADMINISTRADOR (ADM)
@@ -139,7 +142,7 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
 
 #### Caso de Teste ADM-02: Gestão de Usuários (RBAC Institucional)
 1. No menu lateral, acerte em **Gestão de Usuários** (`/users`).
-2. Clique em **Novo Usuário**.
+2. Clique em **Novo Usuário** (navegação para a página dedicada `/users/new`; edições ocorrem em `/users/:id/edit` com suporte a F5 via `GET /api/users/:id`).
 3. **Validação de E-mail**: Tente cadastrar `teste@gmail.com`. Confirme a rejeição imediata (somente `@academico.ufs.br` é permitido).
 4. **Cadastro de Docente**:
    * Nome: `Prof. Dr. Gilton José Ferreira da Silva`
@@ -154,12 +157,13 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
 
 #### Caso de Teste ADM-03: Auditoria dos Módulos, Gatilhos e Gravidades IHI-GTT
 1. Acesse **Gestão GTT** > **Módulos** (`/gtt/modules/manage`):
-   * Confirme a presença dos 6 módulos oficiais: Cuidados, Medicação, Cirúrgico, UTI, Perinatal e Urgência.
+   * Confirme a presença dos 6 módulos oficiais em ordenação alfabética: Cirúrgico, Cuidados, Medicação, Perinatal, Urgência e UTI.
 2. Acesse **Gatilhos** (`/gtt/triggers/manage`):
-   * Confirme a listagem exata dos 53 gatilhos clínicos padronizados com códigos C1–C15, M1–M13, S1–S11, I1–I4, P1–P8 e E1–E2.
+   * Confirme a listagem exata dos 53 gatilhos clínicos padronizados em ordenação natural alfanumérica (`C1–C15`, `M1–M13`, `S1–S11`, `I1–I4`, `P1–P8` e `E1–E2`).
    * Filtre por módulo e valide que as descrições conferem 100% com o manual oficial do IHI.
 3. Acesse **Gravidades** (`/gtt/severities/manage`):
    * Confirme a exibição das Categorias A a I da NCC MERP, com badge visual destacando dano real para Categorias E a I.
+   * Valide também em viewport Mobile (`375px`) que todas as listagens administrativas exibem cards empilhados com paridade total de ações e zero overflow horizontal.
 
 #### Caso de Teste ADM-04: Criação de Turma Acadêmica
 1. Acesse **Módulo Acadêmico** > **Turmas** (`/academic/classes`).
@@ -225,9 +229,12 @@ A infraestrutura de homologação foi desenhada para operar com estabilidade, is
 
 #### Caso de Teste DIS-02: Instrumento de Usabilidade SUS (System Usability Scale)
 1. Concluída a atividade prática, acerte no menu **Avaliação do Sistema (SUS)** (`/sus`).
-2. Responda às 10 afirmações padronizadas de John Brooke em escala Likert de 1 (*Discordo Totalmente*) a 5 (*Concordo Totalmente*).
-3. Adicione sugestões qualitativas no campo de texto livre e envie.
+2. Responda às 10 afirmações padronizadas de John Brooke em **tema claro clínico** com os **5 rótulos Likert explícitos** (1 *Discordo totalmente* a 5 *Concordo totalmente*).
+3. Adicione sugestões qualitativas no campo de texto livre e envie (no dashboard docente/admin, a leitura dos comentários qualitativos ocorre em modal dedicado).
 4. **Comportamento Esperado**: O sistema calcula instantaneamente o escore SUS normalizado (0 a 100), classificação de adjetivo (ex.: *Excelente*) e nível de aceitabilidade (*Aceitável*).
+
+> [!TIP]
+> **Validação Automatizada (Quality Gate v1.0)**: Antes de qualquer release de homologação, a pipeline garante **100% JaCoCo** (backend), **100% Jest** (frontend), **12 Testes de Integração PostgreSQL 16** (Testcontainers) e **10 testes Playwright E2E em 5 specs** validando os fluxos críticos em Desktop (`1280×720`) e Mobile (`375×812`).
 
 ---
 

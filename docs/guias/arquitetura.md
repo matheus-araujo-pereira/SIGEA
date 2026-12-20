@@ -48,14 +48,16 @@ SIGEA/
 - **Migração e Versionamento**: Flyway Community Edition (`backend/src/main/resources/db/migration/V1..V7`).
 - **Validação de Entrada**: Bean Validation (`jakarta.validation.*`) com tratamento RFC 7807 (`ProblemDetail`).
 - **Documentação da API**: SpringDoc OpenAPI 3 / Swagger UI (`/swagger-ui.html`).
-- **Testes e Qualidade**: Pirâmide completa com JUnit 5 + Mockito + MockMvc (**100% LINE e BRANCH via JaCoCo**), Javadoc com 0 warnings e **Testes de Integração reais contra PostgreSQL 16 via Testcontainers** (`-Pintegration-tests`).
+- **Testes e Qualidade**: Pirâmide completa com JUnit 5 + Mockito + MockMvc (**100% LINE e BRANCH via JaCoCo**), Javadoc com 0 warnings e **12 Testes de Integração reais contra PostgreSQL 16 via Testcontainers** (`-Pintegration-tests`).
 
 ### 2.2 Frontend (Single-Page Application)
 - **Framework**: Angular 18+.
 - **Arquitetura Reativa & Performance**: Standalone Components, novos blocos de controle de fluxo (`@if`, `@for`, `@switch`), Signals reativos, **Skeleton Loaders** acessíveis e carregamento sob demanda **`@defer (on viewport)`** nos cards dos dashboards epidemiológico e SUS.
-- **Estilização e Design System**: **100% TailwindCSS 3.4 puro** + HTML5 semântico e SVG acessível (remoção integral de Angular Material, CDK e Animations, reduzindo `styles.css` em `-56,3%` e o bundle inicial em `-67,20 kB`).
+- **Estilização e Design System Único**: **100% TailwindCSS 3.4 puro** + HTML5 semântico e SVG acessível (remoção integral de Angular Material, CDK e Animations, reduzindo `styles.css` em `-56,3%` e o bundle inicial em `-67,20 kB`), consolidado em utilitários `.sigea-*` e nos componentes compartilhados `PageHeaderComponent`, `FormActionsFooterComponent` e `EmptyStateComponent`.
+- **Páginas Dedicadas & Restrição de Modais**: Todos os formulários de criação e edição operam em rotas dedicadas (`/new` e `/:id/edit`, com suporte integral a recarregamento F5 via `GET /:id`). Modais são restritos exclusivamente ao `ConfirmDialogComponent` (confirmações destrutivas/irreversíveis) e à leitura de comentários qualitativos no dashboard SUS.
+- **Catálogos GTT & Usabilidade SUS**: Ordenação natural alfanumérica de gatilhos GTT (`C1..C15`, `M1..M13`, etc.) e ordenação alfabética de módulos; questionário SUS em tema claro clínico com os 5 rótulos Likert explícitos (*Discordo totalmente* a *Concordo totalmente*).
 - **Gerenciamento de Estado**: Signals locais e Services com comportamento reativo puro.
-- **Testes Automatizados**: **Jest** com **100%** de cobertura (branches, funções, linhas e statements) + suíte **E2E Playwright** (Chromium headless em Desktop `1280×720` e Mobile `375×812`).
+- **Testes Automatizados**: **Jest** com **100%** de cobertura (Statements, Branches, Functions e Lines) + **10 testes Playwright E2E em 5 specs** (Chromium headless em Desktop `1280×720` e Mobile `375×812`).
 
 ### 2.3 Banco de Dados Relacional
 - **SGBD**: PostgreSQL 16 LTS (compatível com execução local via Podman/Docker, Testcontainers e Supabase/Neon Serverless).
@@ -106,9 +108,10 @@ erDiagram
    - `STUDENT`: Visualização de atividades, análise de prontuários simulados, preenchimento de ferramentas de qualidade e avaliação SUS.
 3. **Campo Matrícula Discente**:
    - Visível e obrigatório **apenas** quando o perfil for `STUDENT`. Para `ADMIN` e `PROFESSOR`, o campo é oculto no formulário e persistido como `null` no banco.
-4. **Ciclo de Primeiro Login**:
+4. **Ciclo de Primeiro Login e Recuperação de Senha**:
    - Todo usuário novo é cadastrado com senha provisória e `must_change_password = true`.
    - Ao autenticar, o sistema intercepta e bloqueia rotas, direcionando para `/first-login`. Após a definição de senha pessoal, `must_change_password` torna-se `false`.
+   - Em homologação (v1.0), o reset de senha é administrativo (realizado pelo administrador ou docente responsável pela turma, gerando nova senha provisória com troca obrigatória no próximo acesso), com aviso informativo acessível diretamente na tela de login (`Esqueci minha senha?`). A recuperação *self-service* via SMTP institucional / SSO UFS está registrada como trabalho futuro de produção.
 5. **Bioética e Simulação**:
    - Dados clínicos são **100% simulados e fictícios** (Parecer CEP/UFS CAAE nº 91836925.8.0000.5546). É estritamente vedado o uso de dados de pacientes reais.
 
@@ -121,7 +124,7 @@ O SIGEA adota abordagem **Desktop-first clínico com suporte responsivo adaptati
 1. **Resoluções e Breakpoints**:
    - **Estações Clínicas Desktop**: WUXGA (`1920 × 1200`), HD+ (`1600 × 900`), HD (`1280 × 720`) e Ultrawide (`21:9`, `2560 × 1080` / `3440 × 1440`) com painéis clínicos lado a lado e sidebar fixa/colapsável (`≥ 1024px`).
    - **Notebooks com Escala de DPI (125% / 150%)**: Adaptação fluida de grids, tabelas com rolagem horizontal segura e preservação de hierarquia tipográfica sem cortes.
-   - **Tablets e Mobile (`< 1024px`)**: Navegação lateral convertida em *drawer off-canvas* acessível com backdrop, empilhamento vertical limpo de painéis e alvos de toque adequados.
+   - **Tablets e Mobile (`< 1024px`)**: Navegação lateral convertida em *drawer off-canvas* acessível com backdrop, **paridade funcional completa em Mobile `375px`** (listagens convertidas em cards empilhados com todas as ações do Desktop e zero overflow horizontal), empilhamento vertical limpo de painéis e alvos de toque adequados.
 2. **Semiótica Cromática Hospitalar**:
    - **Azul Clínico Profundo** (`#1E3A8A`, `#2563EB`): Identidade institucional, navegação e comandos primários.
    - **Verde Esmeralda Cirúrgico** (`#059669`, `#10B981`): Sucesso, auditoria concluída, ausência de dano (Categorias A a D).
@@ -129,8 +132,9 @@ O SIGEA adota abordagem **Desktop-first clínico com suporte responsivo adaptati
    - **Âmbar de Alerta Clínico** (`#D97706`, `#F59E0B`): Gatilhos positivos sob investigação, divergências de consenso.
    - **Carmim de Alto Risco** (`#DC2626`, `#EF4444`): Eventos adversos com dano grave ou óbito (Categorias E a I).
 3. **Padrões de Interface**:
-   - Tabelas de dados estritamente com **10 itens por página**, paginação explícita e debounce de busca de 300ms.
-   - Modais de confirmação obrigatórios para qualquer ação destrutiva ou conclusão irreversível de auditoria.
+   - Design system único baseado nas classes `.sigea-*` e nos componentes compartilhados `PageHeaderComponent`, `FormActionsFooterComponent` e `EmptyStateComponent`.
+   - Tabelas de dados em Desktop estritamente com **10 itens por página**, paginação explícita, debounce de busca de 300ms e equivalente em cards empilhados no Mobile (`375px`) com 100% das ações e zero overflow horizontal.
+   - Formulários CRUD em páginas dedicadas (`/new` e `/:id/edit` com suporte a F5 via `GET /:id`); modais restritos exclusivamente a `ConfirmDialogComponent` (ações destrutivas ou conclusão irreversível) e visualização de comentários qualitativos do SUS.
    - Notificações não intrusivas via Toast Notification e indicador global de carregamento sobreposto.
 
 ---
