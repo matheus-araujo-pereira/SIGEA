@@ -30,6 +30,16 @@ export const PROFESSOR_USER: MockUser = {
   isActive: true,
 };
 
+export const ADMIN_USER: MockUser = {
+  id: '33333333-3333-4333-8333-333333333333',
+  fullName: 'Administrador SIGEA UFS',
+  email: 'admin.e2e@academico.ufs.br',
+  role: 'ADMIN',
+  registrationNumber: null,
+  mustChangePassword: false,
+  isActive: true,
+};
+
 export function createValidFakeJwt(user: MockUser): string {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const payload = Buffer.from(
