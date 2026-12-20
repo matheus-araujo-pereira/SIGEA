@@ -668,4 +668,14 @@ describe('ActivityResolutionComponent', () => {
     component.reloadLatestDraft();
     expect(activityServiceSpy.getActivityById).not.toHaveBeenCalled();
   }));
+
+  it('deve renderizar os rótulos "Sim, Submeter" e "Revisar Prontuário" no diálogo de confirmação', () => {
+    component.isConfirmSubmitOpen.set(true);
+    fixture.detectChanges();
+
+    const dialogText = fixture.nativeElement.textContent as string;
+    expect(dialogText).toContain('Confirmar Envio da Resolução');
+    expect(dialogText).toContain('Sim, Submeter');
+    expect(dialogText).toContain('Revisar Prontuário');
+  });
 });

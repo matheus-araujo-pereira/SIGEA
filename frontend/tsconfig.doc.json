@@ -1,4 +1,4 @@
 {
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.spec.ts", "src/test.ts", "src/setup-jest.ts"]
+  "exclude": ["src/**/*.spec.ts", "src/test.ts", "src/setup-jest.ts", "e2e/**", "playwright.config.ts"]
 }
