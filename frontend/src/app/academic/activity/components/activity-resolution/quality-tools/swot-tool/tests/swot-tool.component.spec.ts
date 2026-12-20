@@ -52,7 +52,8 @@ describe('SwotToolComponent', () => {
     const addNoteSpy = jest.spyOn(component.addBrainstormingNote, 'emit');
     const removeNoteSpy = jest.spyOn(component.removeBrainstormingNote, 'emit');
 
-    const addNoteBtn = fixture.nativeElement.querySelector('button[type="button"].px-3') as HTMLButtonElement;
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button[type="button"]')) as HTMLButtonElement[];
+    const addNoteBtn = buttons.find((btn) => btn.textContent?.includes('+ Adicionar Ideia'))!;
     addNoteBtn.click();
     expect(addNoteSpy).toHaveBeenCalled();
 

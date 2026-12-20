@@ -157,9 +157,9 @@ test.describe('Jornada 2 — Resolução de atividade, auto-save, conflito 409 e
 
     // Verifica que no modo edição as 3 abas principais aparecem claramente visíveis abaixo do header sem sobreposição
     const tablist = page.getByRole('tablist', { name: 'Seções da resolução da atividade' });
-    const recordTab = page.getByRole('tab', { name: /Prontuário Simulado/ });
-    const triggersTab = page.getByRole('tab', { name: /Gatilhos GTT Identificados/ });
-    const qualityTab = page.getByRole('tab', { name: /Ferramentas da Qualidade/ });
+    const recordTab = page.getByRole('tab', { name: /Prontuário/ });
+    const triggersTab = page.getByRole('tab', { name: /Gatilhos/ });
+    const qualityTab = page.getByRole('tab', { name: /Qualidade/ });
     await expect(tablist).toBeVisible();
     await expect(recordTab).toBeVisible();
     await expect(triggersTab).toBeVisible();
@@ -171,9 +171,24 @@ test.describe('Jornada 2 — Resolução de atividade, auto-save, conflito 409 e
     expect(tablistBox).not.toBeNull();
     expect(headerBox!.y + headerBox!.height).toBeLessThanOrEqual(tablistBox!.y + 1);
 
+    const assertNoHorizontalOverflow = async () => {
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1
+      );
+      expect(hasOverflow).toBe(false);
+    };
+
+    // Verifica ausência de overflow horizontal nas 3 abas da resolução (Desktop e Mobile)
+    await assertNoHorizontalOverflow();
+
+    await qualityTab.click();
+    await expect(page.getByText('Diagrama de Causa e Efeito (Ishikawa / 6M)')).toBeVisible();
+    await assertNoHorizontalOverflow();
+
     // Vai para a aba de Gatilhos GTT com clique real e adiciona gatilho C7 -> dispara 1º auto-save (version: 2 -> 3)
     await triggersTab.click();
     await expect(page.locator('#gtt-trigger-select')).toBeVisible();
+    await assertNoHorizontalOverflow();
     await page.selectOption('#gtt-trigger-select', 'C7');
     await page.fill('#gtt-evidence-notes', 'Queda registrada na evolução de enfermagem.');
     await page.getByRole('button', { name: 'Adicionar Gatilho ao Caso' }).click();

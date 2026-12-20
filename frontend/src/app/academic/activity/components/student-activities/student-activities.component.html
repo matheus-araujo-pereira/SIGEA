@@ -32,10 +32,10 @@
   <div class="space-y-4">
     <div class="flex items-center justify-between">
       <div>
-        <h3 class="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
+        <h3 class="text-lg font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
           <span>Atividades Pendentes para Resolução</span>
           @if (openPendingCount() > 0) {
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap shrink-0">
               {{ openPendingCount() }} pendente(s)
             </span>
           }
@@ -163,9 +163,87 @@
       </button>
     </div>
 
-    <!-- Tabela / Lista de Submissões -->
+    <!-- Tabela (Desktop) / Cards Empilhados (Mobile) de Submissões -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-      <div class="overflow-x-auto">
+      <!-- Versão Mobile (Cards empilhados sem rolagem horizontal) -->
+      <div class="md:hidden divide-y divide-slate-100">
+        @for (sub of filteredSubmissions(); track sub.id) {
+          <div class="p-4 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <p class="font-bold text-slate-900 text-sm leading-snug min-w-0 flex-1 break-words">
+                {{ sub.activityTitle }}
+              </p>
+              @if (sub.isGraded) {
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
+                  Corrigida
+                </span>
+              } @else if (isDraftExpired(sub)) {
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap shrink-0">
+                  Expirado
+                </span>
+              } @else if (sub.isDraft) {
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinical-50 text-clinical-700 border border-clinical-200 whitespace-nowrap shrink-0">
+                  Rascunho
+                </span>
+              } @else {
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap shrink-0">
+                  Aguardando Docente
+                </span>
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-500">
+              <span>Envio: <strong class="text-slate-700">{{ sub.submissionDate | date:'dd/MM/yyyy HH:mm' }}</strong></span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700">
+                {{ sub.identifiedTriggers.length }} gatilho(s)
+              </span>
+              @if (sub.isGraded && sub.grade !== undefined && sub.grade !== null) {
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Nota: {{ sub.grade | number:'1.2-2' }} / 10.00
+                </span>
+              }
+            </div>
+
+            <div>
+              @if (sub.isGraded) {
+                <button
+                  type="button"
+                  (click)="viewFeedback(sub.id)"
+                  class="w-full inline-flex items-center justify-center px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs rounded-xl transition-colors shadow-sm"
+                >
+                  <span>Ver Parecer do Professor</span>
+                </button>
+              } @else if (isDraftExpired(sub)) {
+                <button
+                  type="button"
+                  disabled
+                  class="w-full inline-flex items-center justify-center px-3 py-2.5 bg-slate-100 text-slate-400 border border-slate-200 font-medium text-xs rounded-xl cursor-not-allowed gap-1.5"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  <span>Prazo Encerrado</span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  (click)="continueResolution(sub.activityId)"
+                  class="w-full inline-flex items-center justify-center px-3 py-2.5 bg-white hover:bg-clinical-50 active:bg-clinical-100 text-clinical-700 border border-clinical-200 font-semibold text-xs rounded-xl transition-colors shadow-sm"
+                >
+                  <span>{{ sub.isDraft ? 'Continuar Resolução' : 'Visualizar Resolução' }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        } @empty {
+          <div class="px-4 py-10 text-center text-xs text-slate-400">
+            Nenhuma submissão encontrada para o filtro selecionado.
+          </div>
+        }
+      </div>
+
+      <!-- Versão Desktop (Tabela completa) -->
+      <div class="hidden md:block overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
           <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
             <tr>
@@ -182,7 +260,6 @@
               <tr class="hover:bg-slate-50/60 transition-colors">
                 <td class="px-6 py-4">
                   <p class="font-bold text-slate-900 text-sm">{{ sub.activityTitle }}</p>
-                  <p class="text-[11px] text-slate-400">ID da Submissão: {{ sub.id }}</p>
                 </td>
                 <td class="px-6 py-4 text-slate-600">
                   {{ sub.submissionDate | date:'dd/MM/yyyy HH:mm' }}

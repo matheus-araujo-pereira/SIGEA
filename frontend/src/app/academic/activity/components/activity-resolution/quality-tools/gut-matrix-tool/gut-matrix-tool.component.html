@@ -1,5 +1,5 @@
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-6 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-black text-slate-900">Matriz GUT (Gravidade × Urgência × Tendência)</h3>
           <p class="text-[11px] text-slate-500 mt-0.5">
@@ -10,7 +10,7 @@
           <button
             type="button"
             (click)="addItem.emit()"
-            class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors shadow-xs"
+            class="w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors shadow-xs text-center"
           >
             + Adicionar Problema
           </button>
@@ -61,13 +61,13 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
+              <div class="min-w-0">
                 <label class="block font-bold text-slate-700 mb-1">Gravidade (G: 1 a 5)</label>
                 <select
                   [disabled]="readOnly"
                   [(ngModel)]="item.gravity"
                   (ngModelChange)="dataChange.emit()"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-clinical-500 disabled:bg-slate-100"
+                  class="w-full min-w-0 max-w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-clinical-500 disabled:bg-slate-100"
                 >
                   <option [ngValue]="1">1 - Sem gravidade</option>
                   <option [ngValue]="2">2 - Pouco grave</option>
@@ -76,13 +76,13 @@
                   <option [ngValue]="5">5 - Extremamente grave</option>
                 </select>
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-bold text-slate-700 mb-1">Urgência (U: 1 a 5)</label>
                 <select
                   [disabled]="readOnly"
                   [(ngModel)]="item.urgency"
                   (ngModelChange)="dataChange.emit()"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-clinical-500 disabled:bg-slate-100"
+                  class="w-full min-w-0 max-w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-clinical-500 disabled:bg-slate-100"
                 >
                   <option [ngValue]="1">1 - Pode esperar</option>
                   <option [ngValue]="2">2 - Pouco urgente</option>
@@ -91,13 +91,13 @@
                   <option [ngValue]="5">5 - Imediata</option>
                 </select>
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block font-bold text-slate-700 mb-1">Tendência (T: 1 a 5)</label>
                 <select
                   [disabled]="readOnly"
                   [(ngModel)]="item.trend"
                   (ngModelChange)="dataChange.emit()"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-clinical-500 disabled:bg-slate-100"
+                  class="w-full min-w-0 max-w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-clinical-500 disabled:bg-slate-100"
                 >
                   <option [ngValue]="1">1 - Não vai mudar</option>
                   <option [ngValue]="2">2 - Vai piorar a longo prazo</option>

@@ -62,11 +62,11 @@
     </div>
   }
 
-  <!-- Seletor de Abas Principais (Prontuário vs Gatilhos vs Ferramentas da Qualidade) -->
+  <!-- Seletor de Abas Principais (3 colunas visíveis em mobile sem rolagem horizontal; horizontal em desktop) -->
   <div
     role="tablist"
     aria-label="Seções da resolução da atividade"
-    class="bg-white rounded-2xl border border-slate-200/80 px-3 pt-2 shadow-xs flex items-center gap-2 overflow-x-auto scrollbar-thin"
+    class="bg-white rounded-2xl border border-slate-200/80 px-2 sm:px-3 pt-2 shadow-xs grid grid-cols-3 sm:flex sm:flex-row sm:items-center gap-1 sm:gap-2"
   >
     <button
       type="button"
@@ -77,12 +77,13 @@
       [class.text-clinical-800]="activeMainTab() === 'RECORD'"
       [class.border-transparent]="activeMainTab() !== 'RECORD'"
       [class.text-slate-500]="activeMainTab() !== 'RECORD'"
-      class="px-4 py-2.5 text-xs font-black border-b-2 transition-all flex items-center gap-2 whitespace-nowrap shrink-0 hover:text-clinical-700"
+      class="flex flex-col sm:flex-row items-center justify-center text-center px-1.5 sm:px-4 py-2.5 text-[11px] sm:text-xs font-black border-b-2 transition-all gap-1 sm:gap-2 hover:text-clinical-700"
     >
       <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
       </svg>
-      <span>Prontuário Simulado</span>
+      <span class="sm:hidden leading-tight">Prontuário</span>
+      <span class="hidden sm:inline whitespace-nowrap">Prontuário Simulado</span>
     </button>
 
     <button
@@ -94,12 +95,13 @@
       [class.text-clinical-800]="activeMainTab() === 'TRIGGERS'"
       [class.border-transparent]="activeMainTab() !== 'TRIGGERS'"
       [class.text-slate-500]="activeMainTab() !== 'TRIGGERS'"
-      class="px-4 py-2.5 text-xs font-black border-b-2 transition-all flex items-center gap-2 whitespace-nowrap shrink-0 hover:text-clinical-700"
+      class="flex flex-col sm:flex-row items-center justify-center text-center px-1.5 sm:px-4 py-2.5 text-[11px] sm:text-xs font-black border-b-2 transition-all gap-1 sm:gap-2 hover:text-clinical-700"
     >
       <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
       </svg>
-      <span>Gatilhos GTT Identificados ({{ identifiedTriggers().length }})</span>
+      <span class="sm:hidden leading-tight">Gatilhos ({{ identifiedTriggers().length }})</span>
+      <span class="hidden sm:inline whitespace-nowrap">Gatilhos GTT Identificados ({{ identifiedTriggers().length }})</span>
     </button>
 
     <button
@@ -111,12 +113,13 @@
       [class.text-clinical-800]="activeMainTab() === 'QUALITY'"
       [class.border-transparent]="activeMainTab() !== 'QUALITY'"
       [class.text-slate-500]="activeMainTab() !== 'QUALITY'"
-      class="px-4 py-2.5 text-xs font-black border-b-2 transition-all flex items-center gap-2 whitespace-nowrap shrink-0 hover:text-clinical-700"
+      class="flex flex-col sm:flex-row items-center justify-center text-center px-1.5 sm:px-4 py-2.5 text-[11px] sm:text-xs font-black border-b-2 transition-all gap-1 sm:gap-2 hover:text-clinical-700"
     >
       <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
       </svg>
-      <span>Ferramentas da Qualidade</span>
+      <span class="sm:hidden leading-tight">Qualidade</span>
+      <span class="hidden sm:inline whitespace-nowrap">Ferramentas da Qualidade</span>
     </button>
   </div>
 
@@ -148,9 +151,9 @@
   <!-- ABA 3: FERRAMENTAS DA QUALIDADE INTERATIVAS -->
   @if (activeMainTab() === 'QUALITY') {
     <div class="space-y-6 animate-fade-in text-xs">
-      <!-- Sub-abas das Ferramentas da Qualidade -->
-      <div class="flex flex-wrap gap-2">
-        @for (tool of toolsList; track tool.key) {
+      <!-- Sub-abas das Ferramentas da Qualidade (grade 2 colunas em mobile, 5º item col-span-2) -->
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+        @for (tool of toolsList; track tool.key; let isLast = $last) {
           <button
             type="button"
             (click)="activeQualityTool.set(tool.key)"
@@ -158,7 +161,9 @@
             [class.text-white]="activeQualityTool() === tool.key"
             [class.bg-white]="activeQualityTool() !== tool.key"
             [class.text-slate-700]="activeQualityTool() !== tool.key"
-            class="px-3.5 py-2 rounded-xl font-bold border border-slate-200 shadow-2xs transition-all"
+            [class.col-span-2]="isLast"
+            [class.sm:col-span-1]="isLast"
+            class="px-3.5 py-2.5 sm:py-2 rounded-xl font-bold border border-slate-200 shadow-2xs transition-all text-center"
           >
             {{ tool.name }}
           </button>
