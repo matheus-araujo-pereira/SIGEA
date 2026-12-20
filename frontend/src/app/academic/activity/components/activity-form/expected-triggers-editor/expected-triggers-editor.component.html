@@ -42,7 +42,7 @@
   </button>
 
   @if (isExpanded) {
-    <div class="px-6 pb-6 pt-4 border-t border-amber-100 space-y-4">
+    <div class="px-6 pb-6 pt-4 border-t border-amber-100 flex flex-col gap-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-[11px] text-slate-600">
           Defina os gatilhos esperados, a categoria de gravidade NCC MERP de consenso e, se desejar, uma justificativa clínica de referência.
@@ -59,15 +59,30 @@
         </button>
       </div>
 
-      <div class="space-y-3">
+      <div class="flex flex-col gap-4">
         @for (item of expectedTriggersArray.controls; track $index) {
-          <div [formGroup]="getGroup(item)" class="p-4 bg-slate-50 border border-slate-200 rounded-2xl relative space-y-3">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pr-8">
-              <div class="md:col-span-7">
+          <div [formGroup]="getGroup(item)" class="flex flex-col gap-3 p-4 bg-slate-50/80 border border-slate-200 rounded-2xl">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80">
+              <span class="text-xs font-black text-slate-700">Gatilho Esperado #{{ $index + 1 }}</span>
+              <button
+                type="button"
+                (click)="removeTrigger.emit($index)"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-semibold text-[11px] transition-colors"
+                title="Remover gatilho do gabarito"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>Remover</span>
+              </button>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <div class="w-full">
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Gatilho IHI-GTT Esperado *</label>
                 <select
                   formControlName="triggerCode"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-colors"
                 >
                   <option value="">-- Selecione um gatilho IHI-GTT --</option>
                   @for (trig of availableTriggers; track trig.id) {
@@ -76,11 +91,11 @@
                 </select>
               </div>
 
-              <div class="md:col-span-5">
+              <div class="w-full">
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Gravidade NCC MERP Esperada *</label>
                 <select
                   formControlName="expectedSeverityCode"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-colors"
                 >
                   <option value="">-- Selecione a categoria --</option>
                   @for (sev of availableSeverities; track sev.id) {
@@ -88,28 +103,17 @@
                   }
                 </select>
               </div>
-            </div>
 
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">Justificativa Clínica de Referência (Opcional)</label>
-              <input
-                type="text"
-                formControlName="clinicalRationale"
-                placeholder="Ex: Elevação de creatinina sérica > 2x o basal após uso de vancomicina..."
-                class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
+              <div class="w-full">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Justificativa Clínica de Referência (Opcional)</label>
+                <input
+                  type="text"
+                  formControlName="clinicalRationale"
+                  placeholder="Ex: Elevação de creatinina sérica > 2x o basal após uso de vancomicina..."
+                  class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-colors"
+                />
+              </div>
             </div>
-
-            <button
-              type="button"
-              (click)="removeTrigger.emit($index)"
-              class="absolute top-3 right-3 text-slate-400 hover:text-rose-500 p-1 rounded-lg"
-              title="Remover gatilho do gabarito"
-            >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
           </div>
         } @empty {
           <p class="text-center text-slate-400 py-3 text-xs">
