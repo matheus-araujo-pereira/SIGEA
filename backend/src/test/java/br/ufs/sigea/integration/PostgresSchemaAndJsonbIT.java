@@ -31,6 +31,7 @@ import org.springframework.http.ResponseEntity;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -519,5 +520,104 @@ class PostgresSchemaAndJsonbIT extends AbstractPostgresIntegrationTest {
             userRepository.deleteById(student.getId());
             userRepository.deleteById(professor.getId());
         }
+    }
+
+    @Test
+    @DisplayName("Deve retornar módulos ordenados alfabeticamente por nome, gravidades de A a I e gatilhos em ordenação natural no catálogo e na listagem paginada")
+    void shouldReturnGttModulesAlphabeticallyAndTriggersInNaturalAlphanumericOrder() {
+        User professor = persistProfessor("prof.sort");
+
+        try {
+            HttpEntity<Void> authEntity = new HttpEntity<>(bearerHeaders(professor));
+
+            // 1. Módulos GTT: catálogo e listagem paginada padrão em ordem alfabética por nome
+            List<String> expectedModuleNames = List.of(
+                    "Cirúrgico",
+                    "Cuidados",
+                    "Cuidados Intensivos/Terapia Intensiva",
+                    "Medicação",
+                    "Perinatal",
+                    "Serviço de Urgência/Pronto Atendimento"
+            );
+
+            ResponseEntity<JsonNode> modulesCatalogResp = restTemplate.exchange(
+                    "/api/gtt/modules/catalog", HttpMethod.GET, authEntity, JsonNode.class);
+            assertThat(modulesCatalogResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(extractFieldValues(modulesCatalogResp.getBody().path("data"), "name"))
+                    .containsExactlyElementsOf(expectedModuleNames);
+
+            ResponseEntity<JsonNode> modulesPageResp = restTemplate.exchange(
+                    "/api/gtt/modules", HttpMethod.GET, authEntity, JsonNode.class);
+            assertThat(modulesPageResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(extractFieldValues(modulesPageResp.getBody().path("data").path("content"), "name"))
+                    .containsExactlyElementsOf(expectedModuleNames);
+
+            // 2. Gravidades NCC MERP: guia e listagem paginada ordenados de A a I
+            List<String> expectedSeverities = List.of("A", "B", "C", "D", "E", "F", "G", "H", "I");
+
+            ResponseEntity<JsonNode> severitiesGuideResp = restTemplate.exchange(
+                    "/api/gtt/severities/guide", HttpMethod.GET, authEntity, JsonNode.class);
+            assertThat(severitiesGuideResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(extractFieldValues(severitiesGuideResp.getBody().path("data"), "categoryLetter"))
+                    .containsExactlyElementsOf(expectedSeverities);
+
+            ResponseEntity<JsonNode> severitiesPageResp = restTemplate.exchange(
+                    "/api/gtt/severities", HttpMethod.GET, authEntity, JsonNode.class);
+            assertThat(severitiesPageResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(extractFieldValues(severitiesPageResp.getBody().path("data").path("content"), "categoryLetter"))
+                    .containsExactlyElementsOf(expectedSeverities);
+
+            // 3. Gatilhos GTT: catálogo completo (53 itens) em ordem natural alfanumérica
+            List<String> expectedAllTriggerCodes = new ArrayList<>();
+            for (int i = 1; i <= 15; i++) expectedAllTriggerCodes.add("C" + i);
+            for (int i = 1; i <= 2; i++) expectedAllTriggerCodes.add("E" + i);
+            for (int i = 1; i <= 4; i++) expectedAllTriggerCodes.add("I" + i);
+            for (int i = 1; i <= 13; i++) expectedAllTriggerCodes.add("M" + i);
+            for (int i = 1; i <= 8; i++) expectedAllTriggerCodes.add("P" + i);
+            for (int i = 1; i <= 11; i++) expectedAllTriggerCodes.add("S" + i);
+
+            ResponseEntity<JsonNode> triggersCatalogResp = restTemplate.exchange(
+                    "/api/gtt/triggers/catalog", HttpMethod.GET, authEntity, JsonNode.class);
+            assertThat(triggersCatalogResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(extractFieldValues(triggersCatalogResp.getBody().path("data"), "code"))
+                    .containsExactlyElementsOf(expectedAllTriggerCodes);
+
+            // Catálogo filtrado por módulo Cuidados: C1..C15 em ordem natural
+            UUID cuidadosId = gttModuleRepository.findByCodeIgnoreCase("CUIDADOS").orElseThrow().getId();
+            ResponseEntity<JsonNode> cuidadosCatalogResp = restTemplate.exchange(
+                    "/api/gtt/triggers/catalog?moduleId=" + cuidadosId, HttpMethod.GET, authEntity, JsonNode.class);
+            assertThat(cuidadosCatalogResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(extractFieldValues(cuidadosCatalogResp.getBody().path("data"), "code"))
+                    .containsExactly("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15");
+
+            // 4. Gatilhos GTT paginados (Gestão GTT): padrão, sort=code,asc e sort=code,desc
+            ResponseEntity<JsonNode> triggersPage0Resp = restTemplate.exchange(
+                    "/api/gtt/triggers?page=0&size=10", HttpMethod.GET, authEntity, JsonNode.class);
+            assertThat(triggersPage0Resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(extractFieldValues(triggersPage0Resp.getBody().path("data").path("content"), "code"))
+                    .containsExactly("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10");
+
+            ResponseEntity<JsonNode> triggersPage1Resp = restTemplate.exchange(
+                    "/api/gtt/triggers?page=1&size=10&sort=code,asc", HttpMethod.GET, authEntity, JsonNode.class);
+            assertThat(triggersPage1Resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(extractFieldValues(triggersPage1Resp.getBody().path("data").path("content"), "code"))
+                    .containsExactly("C11", "C12", "C13", "C14", "C15", "E1", "E2", "I1", "I2", "I3");
+
+            ResponseEntity<JsonNode> triggersDescResp = restTemplate.exchange(
+                    "/api/gtt/triggers?page=0&size=10&sort=code,desc", HttpMethod.GET, authEntity, JsonNode.class);
+            assertThat(triggersDescResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(extractFieldValues(triggersDescResp.getBody().path("data").path("content"), "code"))
+                    .containsExactly("S11", "S10", "S9", "S8", "S7", "S6", "S5", "S4", "S3", "S2");
+        } finally {
+            userRepository.deleteById(professor.getId());
+        }
+    }
+
+    private List<String> extractFieldValues(JsonNode arrayNode, String fieldName) {
+        List<String> values = new ArrayList<>();
+        for (JsonNode item : arrayNode) {
+            values.add(item.path(fieldName).asText());
+        }
+        return values;
     }
 }

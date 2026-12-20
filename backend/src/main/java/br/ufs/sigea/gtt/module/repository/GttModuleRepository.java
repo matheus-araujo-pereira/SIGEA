@@ -61,16 +61,16 @@ public interface GttModuleRepository extends JpaRepository<GttModule, UUID> {
                                     Pageable pageable);
 
     /**
-     * Retorna todos os módulos ativos ordenados por código para exibição no catálogo.
+     * Retorna todos os módulos ativos ordenados alfabeticamente por nome (desempate por código) para exibição no catálogo.
      *
      * @return Lista ordenada de módulos ativos
      */
-    List<GttModule> findAllByIsActiveTrueOrderByCodeAsc();
+    List<GttModule> findAllByIsActiveTrueOrderByNameAscCodeAsc();
 
     /**
-     * Retorna todos os módulos ordenados por código.
+     * Retorna todos os módulos ordenados alfabeticamente por nome (desempate por código).
      *
      * @return Lista de módulos ordenados
      */
-    List<GttModule> findAllByOrderByCodeAsc();
+    List<GttModule> findAllByOrderByNameAscCodeAsc();
 }

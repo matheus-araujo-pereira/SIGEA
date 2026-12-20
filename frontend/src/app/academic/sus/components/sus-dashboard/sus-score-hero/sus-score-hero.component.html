@@ -108,26 +108,26 @@
             <div class="w-[15%] bg-emerald-500/90 h-full rounded-r-full" title="Melhor Imaginável (85 a 100)"></div>
           </div>
 
-          <!-- Rótulos Inferiores -->
-          <div class="flex justify-between items-center text-[10px] text-slate-400 mt-2 font-mono">
-            <div class="text-left">
-              <span class="font-bold text-rose-600 block">Pobre</span>
+          <!-- Rótulos Inferiores em Posições Proporcionais Reais (0%, 50%, 70%, 85%, 100%) -->
+          <div class="relative h-9 mt-2 text-[10px] text-slate-400 font-mono" data-testid="bangor-scale-labels">
+            <div class="absolute left-0 text-left">
+              <span class="font-bold text-rose-600 block leading-tight">Pobre</span>
               <span>0</span>
             </div>
-            <div class="text-center">
-              <span class="font-bold text-amber-600 block">Regular</span>
+            <div class="absolute left-[50%] -translate-x-1/2 text-center">
+              <span class="font-bold text-amber-600 block leading-tight">Regular</span>
               <span>50</span>
             </div>
-            <div class="text-center">
-              <span class="font-bold text-blue-600 block">Bom</span>
+            <div class="absolute left-[70%] -translate-x-1/2 text-center">
+              <span class="font-bold text-blue-600 block leading-tight">Bom</span>
               <span>70</span>
             </div>
-            <div class="text-center">
-              <span class="font-bold text-emerald-600 block">Excelente</span>
+            <div class="absolute left-[85%] -translate-x-1/2 text-center">
+              <span class="font-bold text-emerald-600 block leading-tight">Excelente</span>
               <span>85</span>
             </div>
-            <div class="text-right">
-              <span class="font-bold text-emerald-700 block">Melhor</span>
+            <div class="absolute right-0 text-right">
+              <span class="font-bold text-emerald-700 block leading-tight">Melhor</span>
               <span>100</span>
             </div>
           </div>

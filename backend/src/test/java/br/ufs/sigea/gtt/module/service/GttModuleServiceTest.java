@@ -22,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -78,12 +79,13 @@ class GttModuleServiceTest {
     }
 
     @Test
-    @DisplayName("Deve listar módulos paginados com busca e contagem de gatilhos")
+    @DisplayName("Deve listar módulos paginados com busca, ordenação padrão por nome e contagem de gatilhos")
     void shouldListModulesWithSearch() {
         Pageable pageable = PageRequest.of(0, 10);
-        Page<GttModule> page = new PageImpl<>(List.of(sampleModule), pageable, 1);
+        Pageable expectedPageable = PageRequest.of(0, 10, Sort.by(Sort.Order.asc("name"), Sort.Order.asc("code")));
+        Page<GttModule> page = new PageImpl<>(List.of(sampleModule), expectedPageable, 1);
 
-        when(moduleRepository.findWithFilters(eq("cuidados"), eq(true), eq(pageable))).thenReturn(page);
+        when(moduleRepository.findWithFilters(eq("cuidados"), eq(true), eq(expectedPageable))).thenReturn(page);
         when(moduleMapper.toResponseDTO(sampleModule)).thenReturn(sampleResponseDTO);
         when(triggerRepository.countByModuleId(sampleId)).thenReturn(15L);
 
@@ -95,12 +97,29 @@ class GttModuleServiceTest {
     }
 
     @Test
-    @DisplayName("Deve listar módulos paginados quando busca for nula ou vazia")
-    void shouldListModulesWithNullOrEmptySearch() {
-        Pageable pageable = PageRequest.of(0, 10);
+    @DisplayName("Deve preservar ordenação explícita ao listar módulos paginados")
+    void shouldListModulesWithExplicitSort() {
+        Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "code"));
         Page<GttModule> page = new PageImpl<>(List.of(sampleModule), pageable, 1);
 
         when(moduleRepository.findWithFilters(eq(null), eq(null), eq(pageable))).thenReturn(page);
+        when(moduleMapper.toResponseDTO(sampleModule)).thenReturn(sampleResponseDTO);
+        when(triggerRepository.countByModuleId(sampleId)).thenReturn(15L);
+
+        PageResponse<GttModuleResponseDTO> result = moduleService.listModules(null, null, pageable);
+
+        assertThat(result.getContent()).hasSize(1);
+        verify(moduleRepository).findWithFilters(null, null, pageable);
+    }
+
+    @Test
+    @DisplayName("Deve listar módulos paginados quando busca for nula ou vazia")
+    void shouldListModulesWithNullOrEmptySearch() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Pageable expectedPageable = PageRequest.of(0, 10, Sort.by(Sort.Order.asc("name"), Sort.Order.asc("code")));
+        Page<GttModule> page = new PageImpl<>(List.of(sampleModule), expectedPageable, 1);
+
+        when(moduleRepository.findWithFilters(eq(null), eq(null), eq(expectedPageable))).thenReturn(page);
         when(moduleMapper.toResponseDTO(sampleModule)).thenReturn(sampleResponseDTO);
         when(triggerRepository.countByModuleId(sampleId)).thenReturn(5L);
 
@@ -112,9 +131,9 @@ class GttModuleServiceTest {
     }
 
     @Test
-    @DisplayName("Deve retornar catálogo de módulos ativos")
+    @DisplayName("Deve retornar catálogo de módulos ativos ordenados alfabeticamente por nome")
     void shouldGetCatalog() {
-        when(moduleRepository.findAllByIsActiveTrueOrderByCodeAsc()).thenReturn(List.of(sampleModule));
+        when(moduleRepository.findAllByIsActiveTrueOrderByNameAscCodeAsc()).thenReturn(List.of(sampleModule));
         when(moduleMapper.toResponseDTO(sampleModule)).thenReturn(sampleResponseDTO);
         when(triggerRepository.countByModuleId(sampleId)).thenReturn(15L);
 

@@ -155,14 +155,28 @@ test.describe('Jornada 2 — Resolução de atividade, auto-save, conflito 409 e
     await page.goto(`/academic/activities/${activityId}/resolve`);
     await expect(page.getByText('Auditoria GTT — Caso Simulado E2E')).toBeVisible();
 
-    // Vai para a aba de Gatilhos GTT e adiciona gatilho C7 -> dispara 1º auto-save (version: 2 -> 3)
-    const triggersTab = page.getByRole('button', { name: /Gatilhos GTT Identificados/ });
+    // Verifica que no modo edição as 3 abas principais aparecem claramente visíveis abaixo do header sem sobreposição
+    const tablist = page.getByRole('tablist', { name: 'Seções da resolução da atividade' });
+    const recordTab = page.getByRole('tab', { name: /Prontuário Simulado/ });
+    const triggersTab = page.getByRole('tab', { name: /Gatilhos GTT Identificados/ });
+    const qualityTab = page.getByRole('tab', { name: /Ferramentas da Qualidade/ });
+    await expect(tablist).toBeVisible();
+    await expect(recordTab).toBeVisible();
     await expect(triggersTab).toBeVisible();
-    await triggersTab.dispatchEvent('click');
+    await expect(qualityTab).toBeVisible();
+
+    const headerBox = await page.locator('app-resolution-header > div').boundingBox();
+    const tablistBox = await tablist.boundingBox();
+    expect(headerBox).not.toBeNull();
+    expect(tablistBox).not.toBeNull();
+    expect(headerBox!.y + headerBox!.height).toBeLessThanOrEqual(tablistBox!.y + 1);
+
+    // Vai para a aba de Gatilhos GTT com clique real e adiciona gatilho C7 -> dispara 1º auto-save (version: 2 -> 3)
+    await triggersTab.click();
     await expect(page.locator('#gtt-trigger-select')).toBeVisible();
     await page.selectOption('#gtt-trigger-select', 'C7');
     await page.fill('#gtt-evidence-notes', 'Queda registrada na evolução de enfermagem.');
-    await page.getByRole('button', { name: 'Adicionar Gatilho ao Caso' }).dispatchEvent('click');
+    await page.getByRole('button', { name: 'Adicionar Gatilho ao Caso' }).click();
 
     await expect(page.getByText('Salvo automaticamente')).toBeVisible();
     expect(submissionPosts[0]).toEqual({ isDraft: true, version: 2 });
@@ -170,7 +184,7 @@ test.describe('Jornada 2 — Resolução de atividade, auto-save, conflito 409 e
     // Adiciona gatilho S1 -> dispara 2º auto-save (version: 3) -> HTTP 409
     await page.selectOption('#gtt-trigger-select', 'S1');
     await page.fill('#gtt-evidence-notes', 'Retorno ao centro cirúrgico para revisão.');
-    await page.getByRole('button', { name: 'Adicionar Gatilho ao Caso' }).dispatchEvent('click');
+    await page.getByRole('button', { name: 'Adicionar Gatilho ao Caso' }).click();
 
     const reloadDraftButton = page.getByRole('button', { name: 'Recarregar rascunho atualizado' });
     await expect(reloadDraftButton).toBeVisible();
@@ -178,14 +192,14 @@ test.describe('Jornada 2 — Resolução de atividade, auto-save, conflito 409 e
     expect(submissionPosts[1]).toEqual({ isDraft: true, version: 3 });
 
     // Recarrega rascunho atualizado (version: 5)
-    await reloadDraftButton.dispatchEvent('click');
+    await reloadDraftButton.click();
     await expect(reloadDraftButton).toBeHidden();
     await expect(
       page.getByText('Versão recarregada do servidor com evidência atualizada.')
     ).toBeVisible();
 
     // Abre diálogo de confirmação e valida botão "Sim, Submeter"
-    await page.getByRole('button', { name: 'Submeter Resposta' }).dispatchEvent('click');
+    await page.getByRole('button', { name: 'Submeter Resposta' }).click();
     const confirmButton = page.getByRole('button', { name: 'Sim, Submeter' });
     await expect(confirmButton).toBeVisible();
     await expect(page.getByRole('button', { name: 'Revisar Prontuário' })).toBeVisible();

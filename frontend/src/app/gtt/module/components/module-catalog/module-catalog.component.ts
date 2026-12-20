@@ -44,7 +44,10 @@ export class ModuleCatalogComponent implements OnInit {
     this.moduleService.getCatalog().subscribe({
       next: (res) => {
         this.isLoading.set(false);
-        this.modules.set(res.data);
+        const sorted = [...res.data].sort(
+          (a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.code.localeCompare(b.code, 'pt-BR')
+        );
+        this.modules.set(sorted);
       },
       error: () => this.isLoading.set(false),
     });

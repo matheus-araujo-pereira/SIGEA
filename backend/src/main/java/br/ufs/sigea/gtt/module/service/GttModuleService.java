@@ -17,7 +17,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,7 +49,13 @@ public class GttModuleService {
     @Transactional(readOnly = true)
     public PageResponse<GttModuleResponseDTO> listModules(String search, Boolean isActive, Pageable pageable) {
         String query = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
-        Page<GttModule> page = moduleRepository.findWithFilters(query, isActive, pageable);
+        Pageable effectivePageable = pageable.getSort().isUnsorted()
+                ? PageRequest.of(
+                        pageable.getPageNumber(),
+                        pageable.getPageSize(),
+                        Sort.by(Sort.Order.asc("name"), Sort.Order.asc("code")))
+                : pageable;
+        Page<GttModule> page = moduleRepository.findWithFilters(query, isActive, effectivePageable);
 
         Page<GttModuleResponseDTO> dtoPage = page.map(module -> {
             GttModuleResponseDTO dto = moduleMapper.toResponseDTO(module);
@@ -59,14 +67,15 @@ public class GttModuleService {
     }
 
     /**
-     * Retorna a lista de todos os módulos ativos para o catálogo educacional de consulta.
+     * Retorna a lista de todos os módulos ativos para o catálogo educacional de consulta,
+     * ordenados alfabeticamente pelo nome (desempate por código).
      *
      * @return Lista de módulos com a contagem de gatilhos vinculados
      */
     @Cacheable(cacheNames = CacheConfig.GTT_MODULES_CATALOG, key = "'all'")
     @Transactional(readOnly = true)
     public List<GttModuleResponseDTO> getCatalog() {
-        return moduleRepository.findAllByIsActiveTrueOrderByCodeAsc().stream()
+        return moduleRepository.findAllByIsActiveTrueOrderByNameAscCodeAsc().stream()
                 .map(module -> {
                     GttModuleResponseDTO dto = moduleMapper.toResponseDTO(module);
                     dto.setTriggerCount(triggerRepository.countByModuleId(module.getId()));
