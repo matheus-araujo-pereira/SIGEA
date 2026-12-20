@@ -43,60 +43,60 @@
     <!-- SE JÁ RESPONDEU: EXIBIR CARD DE RESULTADO CONSOLIDADO -->
     @if (existingEvaluation(); as eval) {
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <!-- Header do Resultado -->
-        <div class="p-6 md:p-8 bg-gradient-to-br from-slate-900 via-clinical-950 to-slate-900 text-white">
+        <!-- Header do Resultado (Tema Claro Institucional) -->
+        <div class="p-6 md:p-8 bg-gradient-to-br from-slate-50 via-white to-clinical-50/40 border-b border-slate-200 text-slate-900">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div class="space-y-2">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                 </svg>
                 Avaliação Enviada com Sucesso
               </div>
-              <h2 class="text-2xl font-black tracking-tight">Seu Diagnóstico de Usabilidade</h2>
-              <p class="text-xs text-slate-300 max-w-xl">
+              <h2 class="text-2xl font-black tracking-tight text-slate-900">Seu Diagnóstico de Usabilidade</h2>
+              <p class="text-xs text-slate-600 max-w-xl leading-relaxed">
                 Sua contribuição foi registrada anonimizada para o relatório da pesquisa institucional perante o CEP/UFS (CAAE nº 91836925.8.0000.5546).
               </p>
             </div>
 
             <!-- Placar do Escore -->
-            <div class="flex flex-wrap items-center gap-4 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+            <div class="flex flex-wrap items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
               <div class="text-center px-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Escore SUS</span>
-                <div class="text-4xl font-black font-mono text-emerald-400">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Escore SUS</span>
+                <div class="text-4xl font-black font-mono text-emerald-600">
                   {{ eval.score | number:'1.1-1' }}
                 </div>
-                <span class="text-[10px] text-slate-400 block mt-0.5">Escala 0 a 100</span>
+                <span class="text-[10px] text-slate-500 block mt-0.5">Escala 0 a 100</span>
               </div>
-              <div class="border-l border-white/10 pl-4 space-y-1">
-                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-xs">
+              <div class="border-l border-slate-200 pl-4 space-y-1">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   {{ eval.adjectiveRating }}
                 </span>
-                <div class="text-[11px] text-slate-300 font-medium">
-                  Aceitabilidade: <strong class="text-white">{{ eval.acceptability }}</strong>
+                <div class="text-[11px] text-slate-600 font-medium">
+                  Aceitabilidade: <strong class="text-slate-900">{{ eval.acceptability }}</strong>
                 </div>
-                <div class="text-[11px] text-slate-300 font-medium">
-                  Conceito: <strong class="text-white font-mono">Grau {{ eval.gradeLevel }}</strong>
+                <div class="text-[11px] text-slate-600 font-medium">
+                  Conceito: <strong class="text-slate-900 font-mono">Grau {{ eval.gradeLevel }}</strong>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Termômetro Psicométrico de Bangor -->
-          <div class="mt-8 pt-6 border-t border-white/10">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 font-medium mb-2">
+          <!-- Termômetro Psicométrico de Bangor (Proporcional) -->
+          <div class="mt-8 pt-6 border-t border-slate-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 font-medium mb-2">
               <span>Pobre (&lt; 50)</span>
               <span>Regular (50 - 69)</span>
               <span>Bom (70 - 84)</span>
               <span>Melhor Imaginável (85 - 100)</span>
             </div>
-            <div class="w-full bg-slate-800 rounded-full h-3 relative overflow-hidden p-0.5 flex">
-              <div class="w-[50%] bg-rose-500/70 h-full rounded-l-full"></div>
-              <div class="w-[20%] bg-amber-500/70 h-full"></div>
-              <div class="w-[15%] bg-blue-500/70 h-full"></div>
+            <div class="w-full bg-slate-200 rounded-full h-3 relative overflow-hidden p-0.5 flex">
+              <div class="w-[50%] bg-rose-500/80 h-full rounded-l-full"></div>
+              <div class="w-[20%] bg-amber-500/80 h-full"></div>
+              <div class="w-[15%] bg-blue-500/80 h-full"></div>
               <div class="w-[15%] bg-emerald-500/90 h-full rounded-r-full"></div>
             </div>
-            <div class="relative h-4 text-[10px] text-slate-400 mt-1.5 font-mono">
+            <div class="relative h-4 text-[10px] text-slate-500 mt-1.5 font-mono">
               <span class="absolute left-0">0</span>
               <span class="absolute left-[50%] -translate-x-1/2">50</span>
               <span class="absolute left-[70%] -translate-x-1/2">70</span>
@@ -233,35 +233,41 @@
           </div>
         </div>
 
-        <!-- Barra Inferior de Envio com Preview em Tempo Real -->
-        <div class="p-6 rounded-2xl bg-slate-900 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div class="space-y-1">
+        <!-- Barra Inferior de Envio com Preview em Tempo Real (Tema Claro SIGEA) -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="space-y-1.5 min-w-0">
             <div class="flex flex-wrap items-center gap-3">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Progresso:</span>
-              <div class="w-32 bg-slate-700 rounded-full h-2 overflow-hidden">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Progresso:</span>
+              <div class="w-32 bg-slate-100 rounded-full h-2 overflow-hidden">
                 <div
-                  class="bg-emerald-400 h-full rounded-full transition-all duration-300"
+                  class="h-full rounded-full transition-all duration-300"
+                  [ngClass]="answeredCount() === 10 ? 'bg-emerald-600' : 'bg-blue-600'"
                   [style.width.%]="(answeredCount() / 10) * 100"
                 ></div>
               </div>
-              <span class="text-xs font-mono font-bold text-emerald-400">{{ answeredCount() }} / 10 respondidas</span>
+              <span
+                class="text-xs font-mono font-semibold"
+                [ngClass]="answeredCount() === 10 ? 'text-emerald-600' : 'text-blue-600'"
+              >
+                {{ answeredCount() }} / 10 respondidas
+              </span>
             </div>
             @if (answeredCount() === 10) {
-              <p class="text-xs text-slate-300">
-                Escore estimado: <strong class="text-emerald-400 font-mono">{{ estimatedScore() | number:'1.1-1' }}</strong> / 100 ({{ estimatedRating() }})
+              <p class="text-xs text-slate-600">
+                Escore estimado: <strong class="text-emerald-600 font-mono">{{ estimatedScore() | number:'1.1-1' }}</strong> / 100 ({{ estimatedRating() }})
               </p>
             } @else {
-              <p class="text-xs text-slate-400">
+              <p class="text-xs text-slate-500">
                 Responda às {{ 10 - answeredCount() }} questões restantes para habilitar o envio.
               </p>
             }
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-col-reverse sm:flex-row gap-2.5 w-full sm:w-auto shrink-0">
             <button
               type="button"
               (click)="goBack()"
-              class="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 text-xs font-semibold transition-colors"
+              class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors text-center"
             >
               Cancelar
             </button>
@@ -269,7 +275,7 @@
               type="button"
               (click)="submitEvaluation()"
               [disabled]="answeredCount() < 10 || isSubmitting()"
-              class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
             >
               @if (isSubmitting()) {
                 <div class="inline-block animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
