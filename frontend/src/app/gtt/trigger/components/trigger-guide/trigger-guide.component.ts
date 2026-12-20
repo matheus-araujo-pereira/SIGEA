@@ -14,6 +14,8 @@ import { GttModuleService } from '../../../module/services/gtt-module.service';
 import { GttTrigger } from '../../models/gtt-trigger.model';
 import { GttModule } from '../../../module/models/gtt-module.model';
 import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { EmptyStateComponent } from '../../../../common/components/empty-state/empty-state.component';
 
 /**
  * Guia clínico de gatilhos IHI-GTT em grade responsiva de cards abertos com busca e filtros por módulo.
@@ -21,7 +23,7 @@ import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-
 @Component({
   selector: 'app-trigger-guide',
   standalone: true,
-  imports: [CommonModule, FormsModule, SkeletonLoaderComponent],
+  imports: [CommonModule, FormsModule, SkeletonLoaderComponent, PageHeaderComponent, EmptyStateComponent],
   templateUrl: './trigger-guide.component.html',
 })
 export class TriggerGuideComponent implements OnInit {

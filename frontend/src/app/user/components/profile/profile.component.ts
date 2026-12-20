@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../../auth/services/auth.service';
 import { ToastService } from '../../../common/services/toast.service';
+import { PageHeaderComponent } from '../../../common/components/page-header/page-header.component';
 import { User } from '../../models/user.model';
 
 /**
@@ -14,7 +15,7 @@ import { User } from '../../models/user.model';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, PageHeaderComponent],
   templateUrl: './profile.component.html',
 })
 export class ProfileComponent implements OnInit {

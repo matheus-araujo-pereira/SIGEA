@@ -10,6 +10,8 @@ import { FormsModule } from '@angular/forms';
 import { HarmSeverityService } from '../../services/harm-severity.service';
 import { HarmSeverity } from '../../models/harm-severity.model';
 import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { EmptyStateComponent } from '../../../../common/components/empty-state/empty-state.component';
 
 /**
  * Guia educativo e de consulta rápida para o Índice NCC MERP com filtros por presença de dano e busca textual.
@@ -17,7 +19,7 @@ import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-
 @Component({
   selector: 'app-severity-guide',
   standalone: true,
-  imports: [CommonModule, FormsModule, SkeletonLoaderComponent],
+  imports: [CommonModule, FormsModule, SkeletonLoaderComponent, PageHeaderComponent, EmptyStateComponent],
   templateUrl: './severity-guide.component.html',
 })
 export class SeverityGuideComponent implements OnInit {

@@ -1,22 +1,20 @@
-<div class="space-y-6">
-  <!-- Cabeçalho -->
-  <div>
-    <h2 class="text-2xl font-black text-slate-900 tracking-tight">Guia Clínico de Gatilhos (IHI-GTT)</h2>
-    <p class="text-xs text-slate-500 mt-1">
-      Dicionário oficial dos 53 gatilhos clínicos e orientações para investigação em prontuários
-    </p>
-  </div>
+<div class="sigea-page">
+  <app-page-header
+    eyebrow="Metodologia IHI-GTT"
+    title="Guia Clínico de Gatilhos (IHI-GTT)"
+    subtitle="Dicionário oficial dos 53 gatilhos clínicos e orientações para investigação em prontuários"
+  />
 
   <!-- Barra de Pesquisa e Filtros Rápidos -->
-  <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+  <div class="sigea-filter-bar !flex-col !items-stretch">
     <div class="relative w-full">
       <input
         type="text"
         [(ngModel)]="searchQuery"
         placeholder="Buscar gatilho por código (ex: C1, M4), termo clínico ou medicamento..."
-        class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+        class="sigea-input pl-9"
       />
-      <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
     </div>
@@ -26,7 +24,7 @@
       <button
         type="button"
         (click)="selectModule('')"
-        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors"
+        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap"
         [ngClass]="selectedModuleId === '' ? 'bg-clinical-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
       >
         Todos ({{ triggers().length }})
@@ -36,7 +34,7 @@
         <button
           type="button"
           (click)="selectModule(mod.id)"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap"
           [ngClass]="selectedModuleId === mod.id ? 'bg-clinical-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
           [title]="mod.name"
         >
@@ -54,19 +52,20 @@
       ariaLabel="Carregando guia de gatilhos..."
     />
   } @else if (filteredTriggers().length === 0) {
-    <div class="p-12 text-center bg-white rounded-2xl border border-slate-200 text-slate-500">
-      Nenhum gatilho localizado com os critérios informados.
-    </div>
+    <app-empty-state
+      title="Nenhum gatilho localizado"
+      description="Não há gatilhos clínicos correspondentes aos critérios de busca ou filtro informados."
+    />
   } @else {
     <!-- Grade Responsiva de Cards Abertos dos Gatilhos Clínicos -->
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
       @for (trigger of filteredTriggers(); track trigger.id) {
-        <article class="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md hover:border-clinical-300 transition-all p-5 flex flex-col gap-3">
+        <article class="sigea-card !p-5 hover:shadow-md hover:border-clinical-300 transition-all flex flex-col gap-3">
           <div class="space-y-3">
             <!-- Cabeçalho do Card: Código em Destaque + Badge Colorido do Módulo -->
             <div class="flex items-center justify-between gap-2">
               <span
-                class="min-w-[44px] h-8 px-2.5 rounded-xl inline-flex items-center justify-center font-black text-xs tracking-wider uppercase shadow-2xs shrink-0"
+                class="min-w-[44px] h-8 px-2.5 rounded-xl inline-flex items-center justify-center font-black text-xs tracking-wider uppercase shadow-xs whitespace-nowrap shrink-0"
                 [ngClass]="getModuleColor(trigger.moduleCode)"
               >
                 {{ trigger.code }}
@@ -81,15 +80,15 @@
             </div>
 
             <!-- Título do Gatilho com altura mínima padronizada em tablet/desktop -->
-            <h3 class="text-sm font-bold text-slate-900 leading-snug md:min-h-[3rem]">
+            <h2 class="text-sm font-bold text-slate-900 leading-snug md:min-h-[3rem]">
               {{ trigger.name }}
-            </h3>
+            </h2>
           </div>
 
           <!-- Orientação Clínica de Rastreamento Aberta (preenche altura restante sem lacuna) -->
           <div class="pt-3 border-t border-slate-100 flex-1 flex flex-col gap-1.5">
             <span class="text-[10px] font-bold text-clinical-800 uppercase tracking-wider flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-clinical-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg class="w-3.5 h-3.5 text-clinical-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               <span>Orientação Clínica (IHI-GTT)</span>
