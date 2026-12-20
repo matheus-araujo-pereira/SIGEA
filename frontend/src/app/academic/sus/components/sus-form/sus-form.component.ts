@@ -15,6 +15,7 @@ import {
   SusEvaluationPreviewDTO,
 } from '../../models/sus.model';
 import { AcademicClassResponseDTO } from '../../../clazz/models/academic-class.model';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
 
 /**
  * Componente interativo para preenchimento e consulta da Escala de Usabilidade do Sistema (SUS).
@@ -23,7 +24,7 @@ import { AcademicClassResponseDTO } from '../../../clazz/models/academic-class.m
 @Component({
   selector: 'app-sus-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PageHeaderComponent],
   templateUrl: './sus-form.component.html',
 })
 export class SusFormComponent implements OnInit {

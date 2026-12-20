@@ -9,6 +9,7 @@ import { SubmissionResponseDTO } from '../../models/activity.model';
 import { PageResponse } from '../../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../../common/components/data-table/data-table.component';
 import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
 
 /**
  * Representação de uma atividade com resolução pendente para o discente.
@@ -38,7 +39,7 @@ export interface PendingActivityItem {
 @Component({
   selector: 'app-student-activities',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, DataTablePaginationComponent, SkeletonLoaderComponent],
+  imports: [CommonModule, FormsModule, RouterModule, DataTablePaginationComponent, SkeletonLoaderComponent, PageHeaderComponent],
   templateUrl: './student-activities.component.html',
 })
 export class StudentActivitiesComponent implements OnInit {
