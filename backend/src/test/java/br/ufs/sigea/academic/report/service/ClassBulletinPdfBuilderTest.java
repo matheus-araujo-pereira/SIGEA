@@ -1,7 +1,10 @@
 package br.ufs.sigea.academic.report.service;
 
+import br.ufs.sigea.academic.activity.domain.Activity;
 import br.ufs.sigea.academic.activity.domain.ActivitySubmission;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
+import br.ufs.sigea.academic.activity.service.DiagnosticConcordanceCalculator;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
 import br.ufs.sigea.academic.dashboard.dto.ClassDashboardDTO;
 import br.ufs.sigea.academic.dashboard.dto.GttMetricsDTO;
@@ -33,7 +36,7 @@ class ClassBulletinPdfBuilderTest {
 
     @BeforeEach
     void setUp() {
-        builder = new ClassBulletinPdfBuilder(new PdfLayoutHelper());
+        builder = new ClassBulletinPdfBuilder(new PdfLayoutHelper(), new DiagnosticConcordanceCalculator());
 
         professor = User.builder()
                 .id(UUID.randomUUID())
@@ -107,6 +110,109 @@ class ClassBulletinPdfBuilderTest {
         assertThat(text).contains("M5");
         assertThat(text).contains("Elevação de creatinina sérica");
         assertThat(text).doesNotContain("Gatilho Exclusivo de Rascunho");
+        assertThat(text).doesNotContain("6. CONCORDÂNCIA DIAGNÓSTICA FRENTE AO PADRÃO-OURO (IHI-GTT)");
+    }
+
+    @Test
+    @DisplayName("Deve incluir seção 6 de concordância diagnóstica quando ao menos uma atividade possuir gabarito")
+    void shouldIncludeConcordanceSectionWhenGoldStandardExists() throws Exception {
+        Activity activityWithGoldStandard = Activity.builder()
+                .id(UUID.randomUUID())
+                .title("Caso Com Gabarito")
+                .academicClass(academicClass)
+                .expectedTriggers(List.of(
+                        ExpectedTriggerData.builder()
+                                .triggerCode("M5")
+                                .expectedSeverityCode("F")
+                                .build(),
+                        ExpectedTriggerData.builder()
+                                .triggerCode("C7")
+                                .expectedSeverityCode("E")
+                                .build()))
+                .build();
+
+        Activity activityWithoutGoldStandard = Activity.builder()
+                .id(UUID.randomUUID())
+                .title("Caso Sem Gabarito")
+                .academicClass(academicClass)
+                .expectedTriggers(null)
+                .build();
+
+        // Submissão 1: 2 VP, 0 FP, 0 FN, Prec 100%, Rec 100%, F1 100%, NCC MERP 100%
+        ActivitySubmission perfectSub = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(activityWithGoldStandard)
+                .isDraft(false)
+                .identifiedTriggers(List.of(
+                        IdentifiedTriggerData.builder()
+                                .triggerCode("M5").moduleCode("M").triggerName("Creatinina").harmSeverityLetter("F").build(),
+                        IdentifiedTriggerData.builder()
+                                .triggerCode("C7").moduleCode("C").triggerName("Queda").harmSeverityLetter("E").build()))
+                .build();
+
+        // Submissão 2: 1 VP (M5 com gravidade divergente E != F), 1 FP (S1), 1 FN (C7) -> Prec 50%, Rec 50%, F1 50%, NCC 0%
+        ActivitySubmission partialSub = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(activityWithGoldStandard)
+                .isDraft(false)
+                .identifiedTriggers(List.of(
+                        IdentifiedTriggerData.builder()
+                                .triggerCode("M5").moduleCode("M").triggerName("Creatinina").harmSeverityLetter("E").build(),
+                        IdentifiedTriggerData.builder()
+                                .triggerCode("S1").moduleCode("S").triggerName("Reoperação").harmSeverityLetter("F").build()))
+                .build();
+
+        // Submissão 3: atividade sem gabarito (não entra na contagem de auditorias avaliadas)
+        ActivitySubmission noGoldSub = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(activityWithoutGoldStandard)
+                .isDraft(false)
+                .identifiedTriggers(List.of(
+                        IdentifiedTriggerData.builder()
+                                .triggerCode("C1").moduleCode("C").triggerName("Transfusão").harmSeverityLetter("E").build()))
+                .build();
+
+        // Submissão 4: rascunho em atividade com gabarito (deve ser ignorado)
+        ActivitySubmission draftSub = ActivitySubmission.builder()
+                .id(UUID.randomUUID())
+                .activity(activityWithGoldStandard)
+                .isDraft(true)
+                .identifiedTriggers(List.of())
+                .build();
+
+        ClassDashboardDTO dashboard = ClassDashboardDTO.builder()
+                .gttMetrics(GttMetricsDTO.builder()
+                        .totalAdmissions(3)
+                        .totalPatientDays(15)
+                        .totalAdverseEvents(3)
+                        .admissionsWithAdverseEvents(3)
+                        .adverseEventsPer1000PatientDays(200.0)
+                        .adverseEventsPer100Admissions(100.0)
+                        .percentAdmissionsWithAdverseEvents(100.0)
+                        .harmDistribution(Map.of("E", 1L, "F", 2L))
+                        .build())
+                .pedagogicalMetrics(PedagogicalMetricsDTO.builder()
+                        .totalEnrolledStudents(10)
+                        .totalActivities(2)
+                        .totalSubmissions(3)
+                        .build())
+                .build();
+
+        byte[] pdf = builder.build(academicClass, dashboard, List.of(perfectSub, partialSub, noGoldSub, draftSub));
+        String text = extractAllText(pdf);
+
+        assertThat(text)
+                .contains("6. CONCORDÂNCIA DIAGNÓSTICA FRENTE AO PADRÃO-OURO (IHI-GTT)")
+                .contains("Precisão Média")
+                .contains("Sensibilidade Média")
+                .contains("F1-Score Médio")
+                .contains("Concordância NCC MERP")
+                .contains("75,00%")
+                .contains("50,00%")
+                .contains("Auditorias Avaliadas")
+                .contains("Verdadeiros Positivos (VP)")
+                .contains("Falsos Positivos (FP)")
+                .contains("Falsos Negativos (FN)");
     }
 
     @Test

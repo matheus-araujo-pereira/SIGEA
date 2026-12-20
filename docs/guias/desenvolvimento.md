@@ -45,7 +45,7 @@ docker compose -f infra/docker/docker-compose.yml up -d
 ```
 
 > [!IMPORTANT]
-> O container sobe com o banco **vazio**. O **Flyway do backend** (`backend/src/main/resources/db/migration/V1..V5`) é a **fonte única de verdade** e cria automaticamente o schema, índices GIN, triggers, seeds oficiais (6 módulos IHI-GTT, 53 gatilhos, 9 gravidades NCC MERP, 2 administradores e templates clínicos) na primeira inicialização — exatamente como em produção/homologação.
+> O container sobe com o banco **vazio**. O **Flyway do backend** (`backend/src/main/resources/db/migration/V1..V7`) é a **fonte única de verdade** e cria automaticamente o schema, índices GIN, triggers, seeds oficiais (6 módulos IHI-GTT, 53 gatilhos, 9 gravidades NCC MERP, 2 administradores e templates clínicos), coluna de versão otimista (`V6`) e gabarito padrão-ouro `expected_triggers` (`V7`) na inicialização — exatamente como em produção/homologação.
 
 > [!NOTE]
 > `podman compose` exige um *compose provider* (`podman-compose` ou `docker-compose`) instalado no sistema.
@@ -66,6 +66,7 @@ docker compose -f infra/docker/docker-compose.yml up -d
    export DB_USER=sigea_admin
    export DB_PASSWORD=sigea_dev_password
    export JWT_SECRET=sigea-secret-key-ufs-computacao-enfermagem-2026-very-secure-key-32chars
+   export ALLOWED_EMAIL_DOMAINS=academico.ufs.br
    ```
 3. Execute a aplicação via Maven Wrapper:
    ```bash
@@ -73,7 +74,8 @@ docker compose -f infra/docker/docker-compose.yml up -d
    ```
 4. A API estará disponível em:
    * **URL Base**: `http://localhost:8080/api`
-   * **Health Check**: `http://localhost:8080/api/public/ping`
+   * **Health Check Público**: `http://localhost:8080/api/public/ping`
+   * **Spring Boot Actuator**: `http://localhost:8080/actuator/health`
    * **Swagger UI / Documentação OpenAPI**: `http://localhost:8080/swagger-ui.html`
    * **OpenAPI JSON**: `http://localhost:8080/v3/api-docs`
 
@@ -116,26 +118,35 @@ Ao realizar o primeiro login com a senha provisória `SigeaUFS@2026`, o sistema 
 
 ---
 
-## 🛡️ 6. Quality Gate Institucional (Critério de Aceite Estrito)
+## 🛡️ 6. Pirâmide de Testes e Quality Gate Institucional
 
-Nenhum código pode ser commitado ou integrado à branch principal sem atingir **100% de cobertura e zero regressões**:
+Nenhum código pode ser integrado à branch principal sem atingir **100% de cobertura unitária, 0 warnings no Javadoc e zero regressões** em toda a pirâmide:
 
-### Validação Completa do Backend (JUnit 5 + JaCoCo 100%)
+### 6.1 Backend — Unitários (JaCoCo 100%), Javadoc e Integração PostgreSQL 16 (Testcontainers)
 ```bash
 cd backend
-./mvnw clean verify
+./mvnw clean verify                  # Unitários (387+ testes) + JaCoCo 100% (LINE e BRANCH)
+./mvnw javadoc:javadoc               # Documentação Javadoc (0 warnings)
+./mvnw verify -Pintegration-tests -B # Integração real em PostgreSQL 16 via Testcontainers (Docker)
 ```
-* Executa todos os testes unitários e de integração (`342+ testes`).
-* Gera o relatório JaCoCo em `backend/target/site/jacoco/index.html`.
-* Valida a regra de 100% de cobertura de linhas e branches. O build falha automaticamente se a cobertura cair abaixo de 100%.
+* Relatório JaCoCo gerado em `backend/target/site/jacoco/index.html`.
+* A suíte de integração valida Flyway `V1`–`V7`, JSONB, concorrência otimista (`HTTP 409`) e exportação PDF/CSV com e sem gabarito.
 
-### Validação Completa do Frontend (Jest 100% + Build + Compodoc)
+### 6.2 Frontend — Unitários (Jest 100%), Build, Compodoc e E2E (Playwright)
 ```bash
 cd frontend
-npm test -- --coverage && npm run build && npm run docs:build
+npm test -- --coverage # Jest 100% (Statements, Branches, Functions e Lines — 621+ testes)
+npm run build          # Bundle de produção Angular (100% TailwindCSS puro + @defer)
+npm run docs:build     # Documentação técnica Compodoc
+npm run test:e2e       # E2E Playwright (Chromium headless — Desktop 1280×720 e Mobile 375×812)
 ```
-* Executa todas as suítes de teste de componentes, services, guards e interceptors com 100% de cobertura de branches, funções, linhas e statements.
-* Valida o bundle de produção Angular e a geração da documentação Compodoc (`frontend/documentation/`, ignorada no Git).
+* Para instalar o navegador Chromium na primeira execução local: `npx playwright install chromium`.
+
+### 6.3 Testes de Carga (Grafana k6)
+* O roteiro de carga simulando 30 discentes simultâneos + 1 docente está documentado em [`infra/load-tests/README.md`](../../infra/load-tests/README.md).
+
+### 6.4 Registro de Evidências (Marco M6)
+* Consulte [`docs/relatorios/registro-evolucao-m6.md`](../relatorios/registro-evolucao-m6.md) para o histórico consolidado de métricas e melhorias pós-M2.
 
 ---
 

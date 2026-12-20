@@ -2,6 +2,8 @@ package br.ufs.sigea.academic.report.service;
 
 import br.ufs.sigea.academic.activity.domain.ActivitySubmission;
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
+import br.ufs.sigea.academic.activity.dto.DiagnosticConcordanceDTO;
+import br.ufs.sigea.academic.activity.service.DiagnosticConcordanceCalculator;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
 import br.ufs.sigea.academic.dashboard.dto.ClassDashboardDTO;
 import br.ufs.sigea.academic.dashboard.dto.GttMetricsDTO;
@@ -33,10 +35,12 @@ import java.util.Map;
 public class ClassBulletinPdfBuilder {
 
     private final PdfLayoutHelper layout;
+    private final DiagnosticConcordanceCalculator concordanceCalculator;
 
     /**
      * Constrói o boletim epidemiológico PDF de uma turma com indicadores IHI-GTT,
-     * distribuição NCC MERP, distribuição por módulo e ranking dos gatilhos mais prevalentes.
+     * distribuição NCC MERP, distribuição por módulo, ranking dos gatilhos mais prevalentes
+     * e, quando houver gabarito padrão-ouro configurado, a seção de concordância diagnóstica.
      *
      * @param academicClass Turma acadêmica consultada
      * @param dashboard     Indicadores epidemiológicos e pedagógicos consolidados
@@ -49,6 +53,7 @@ public class ClassBulletinPdfBuilder {
 
         Map<String, Long> modDist = initializeModuleDistribution();
         Map<String, TriggerOccurrence> triggerMap = new HashMap<>();
+        ConcordanceSummary concordanceSummary = new ConcordanceSummary();
 
         for (ActivitySubmission s : submissions) {
             if (Boolean.TRUE.equals(s.getIsDraft())) {
@@ -64,6 +69,15 @@ public class ClassBulletinPdfBuilder {
                                         new TriggerOccurrence(t.getTriggerCode(), t.getTriggerName(), t.getModuleCode(), 0))
                                 .count++;
                     }
+                }
+            }
+            if (s.getActivity() != null) {
+                DiagnosticConcordanceDTO concordance = concordanceCalculator.calculate(
+                        s.getActivity().getExpectedTriggers(),
+                        s.getIdentifiedTriggers()
+                );
+                if (concordance != null) {
+                    concordanceSummary.add(concordance);
                 }
             }
         }
@@ -85,6 +99,9 @@ public class ClassBulletinPdfBuilder {
             addHarmDistributionSection(document, gtt);
             addModuleDistributionSection(document, modDist);
             addTopTriggersSection(document, topTriggers);
+            if (concordanceSummary.evaluatedAudits > 0) {
+                addDiagnosticConcordanceSection(document, concordanceSummary);
+            }
 
             layout.addInstitutionalFooter(document);
 
@@ -230,6 +247,54 @@ public class ClassBulletinPdfBuilder {
         document.add(topTable);
     }
 
+    private void addDiagnosticConcordanceSection(Document document, ConcordanceSummary summary) throws DocumentException {
+        layout.addSectionTitle(document, "6. CONCORDÂNCIA DIAGNÓSTICA FRENTE AO PADRÃO-OURO (IHI-GTT)");
+
+        PdfPTable metricCards = new PdfPTable(4);
+        metricCards.setWidthPercentage(100);
+        metricCards.setWidths(new float[]{25f, 25f, 25f, 25f});
+        metricCards.setSpacingAfter(8f);
+
+        layout.addMetricCard(metricCards, "Precisão Média",
+                String.format(PdfLayoutHelper.LOCALE_PT_BR, "%.2f%%", summary.averagePrecision()),
+                "VP / (VP + FP)");
+
+        layout.addMetricCard(metricCards, "Sensibilidade Média",
+                String.format(PdfLayoutHelper.LOCALE_PT_BR, "%.2f%%", summary.averageRecall()),
+                "VP / (VP + FN)");
+
+        layout.addMetricCard(metricCards, "F1-Score Médio",
+                String.format(PdfLayoutHelper.LOCALE_PT_BR, "%.2f%%", summary.averageF1Score()),
+                "Média harmônica P/S");
+
+        layout.addMetricCard(metricCards, "Concordância NCC MERP",
+                String.format(PdfLayoutHelper.LOCALE_PT_BR, "%.2f%%", summary.averageSeverityConcordance()),
+                "Gravidade nos VP");
+
+        document.add(metricCards);
+
+        PdfPTable totalsTable = new PdfPTable(4);
+        totalsTable.setWidthPercentage(100);
+        totalsTable.setWidths(new float[]{25f, 25f, 25f, 25f});
+        totalsTable.setSpacingAfter(10f);
+
+        layout.addTableHeaderCell(totalsTable, "Auditorias Avaliadas");
+        layout.addTableHeaderCell(totalsTable, "Verdadeiros Positivos (VP)");
+        layout.addTableHeaderCell(totalsTable, "Falsos Positivos (FP)");
+        layout.addTableHeaderCell(totalsTable, "Falsos Negativos (FN)");
+
+        layout.addTableCell(totalsTable, String.valueOf(summary.evaluatedAudits),
+                Element.ALIGN_CENTER, PdfLayoutHelper.FONT_CELL_PRIMARY);
+        layout.addTableCell(totalsTable, String.valueOf(summary.totalTruePositives),
+                Element.ALIGN_CENTER, PdfLayoutHelper.FONT_CELL_SUCCESS);
+        layout.addTableCell(totalsTable, String.valueOf(summary.totalFalsePositives),
+                Element.ALIGN_CENTER, PdfLayoutHelper.FONT_CELL_DANGER);
+        layout.addTableCell(totalsTable, String.valueOf(summary.totalFalseNegatives),
+                Element.ALIGN_CENTER, PdfLayoutHelper.FONT_CELL_DANGER);
+
+        document.add(totalsTable);
+    }
+
     private void addHarmRow(PdfPTable table, String category, String description, long count, long totalEa) {
         double pct = (count * 100.0) / totalEa;
         layout.addTableCell(table, "Categoria " + category, Element.ALIGN_CENTER, PdfLayoutHelper.FONT_CELL_DANGER);
@@ -242,6 +307,44 @@ public class ClassBulletinPdfBuilder {
         layout.addTableCell(table, "Módulo " + code, Element.ALIGN_CENTER, PdfLayoutHelper.FONT_CELL_PRIMARY);
         layout.addTableCell(table, name, Element.ALIGN_LEFT);
         layout.addTableCell(table, String.valueOf(count), Element.ALIGN_CENTER);
+    }
+
+    private static class ConcordanceSummary {
+        int evaluatedAudits;
+        int totalTruePositives;
+        int totalFalsePositives;
+        int totalFalseNegatives;
+        double precisionSum;
+        double recallSum;
+        double f1ScoreSum;
+        double severityConcordanceSum;
+
+        void add(DiagnosticConcordanceDTO concordance) {
+            evaluatedAudits++;
+            totalTruePositives += concordance.getTruePositiveCount();
+            totalFalsePositives += concordance.getFalsePositiveCount();
+            totalFalseNegatives += concordance.getFalseNegativeCount();
+            precisionSum += concordance.getPrecisionPercent();
+            recallSum += concordance.getRecallPercent();
+            f1ScoreSum += concordance.getF1ScorePercent();
+            severityConcordanceSum += concordance.getSeverityConcordancePercent();
+        }
+
+        double averagePrecision() {
+            return precisionSum / evaluatedAudits;
+        }
+
+        double averageRecall() {
+            return recallSum / evaluatedAudits;
+        }
+
+        double averageF1Score() {
+            return f1ScoreSum / evaluatedAudits;
+        }
+
+        double averageSeverityConcordance() {
+            return severityConcordanceSum / evaluatedAudits;
+        }
     }
 
     private static class TriggerOccurrence {

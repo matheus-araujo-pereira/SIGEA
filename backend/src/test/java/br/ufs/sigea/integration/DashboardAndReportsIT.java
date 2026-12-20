@@ -2,6 +2,7 @@ package br.ufs.sigea.integration;
 
 import br.ufs.sigea.academic.activity.domain.Activity;
 import br.ufs.sigea.academic.activity.domain.ActivitySubmission;
+import br.ufs.sigea.academic.activity.domain.data.ExpectedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.IdentifiedTriggerData;
 import br.ufs.sigea.academic.activity.domain.data.QualityToolsData;
 import br.ufs.sigea.academic.clazz.domain.AcademicClass;
@@ -170,7 +171,8 @@ class DashboardAndReportsIT extends AbstractPostgresIntegrationTest {
                 .contains("Prontuários c/ Dano: 1 de 1")
                 .doesNotContain("S6")
                 .doesNotContain("E1")
-                .doesNotContain("Total Dias-Paciente: 20");
+                .doesNotContain("Total Dias-Paciente: 20")
+                .doesNotContain("6. CONCORDÂNCIA DIAGNÓSTICA FRENTE AO PADRÃO-OURO (IHI-GTT)");
 
         // 2. Dataset de Pesquisa em CSV da turma
         ResponseEntity<byte[]> csvResponse = restTemplate.exchange(
@@ -190,6 +192,11 @@ class DashboardAndReportsIT extends AbstractPostgresIntegrationTest {
                 .toList();
 
         assertThat(nonEmptyLines).hasSize(2); // 1 cabeçalho + 1 submissão definitiva (rascunho excluído)
+        assertThat(nonEmptyLines.get(0))
+                .contains("gabarito_configurado,concordancia_vp,concordancia_fp,concordancia_fn,"
+                        + "concordancia_gravidade_ncc_merp_pct,concordancia_precisao_pct,"
+                        + "concordancia_sensibilidade_pct,concordancia_f1_score_pct");
+        assertThat(nonEmptyLines.get(1)).endsWith(",Não,,,,,,,");
         assertThat(csvContent)
                 .contains(finalSubmission.getId().toString())
                 .contains(studentFinal.getEmail())
@@ -198,6 +205,100 @@ class DashboardAndReportsIT extends AbstractPostgresIntegrationTest {
                 .doesNotContain(studentDraft.getEmail())
                 .doesNotContain("S6")
                 .doesNotContain("E1");
+    }
+
+    @Test
+    @DisplayName("Deve exportar concordância diagnóstica no CSV e Boletim PDF quando houver gabarito padrão-ouro no PostgreSQL")
+    void shouldExportDiagnosticConcordanceInCsvAndBulletinPdfWithGoldStandard() throws Exception {
+        Activity goldActivity = activityRepository.saveAndFlush(Activity.builder()
+                .academicClass(academicClass)
+                .title("Auditoria GTT Com Gabarito " + shortId())
+                .description("Atividade com gabarito padrão-ouro para validação de concordância diagnóstica.")
+                .clinicalCaseData(buildSampleClinicalCase("Paciente Padrão-Ouro", 8))
+                .expectedTriggers(List.of(
+                        ExpectedTriggerData.builder()
+                                .triggerCode("M5")
+                                .expectedSeverityCode("F")
+                                .clinicalRationale("Lesão renal aguda associada a nefrotóxico.")
+                                .build(),
+                        ExpectedTriggerData.builder()
+                                .triggerCode("C7")
+                                .expectedSeverityCode("E")
+                                .clinicalRationale("Queda com dano temporário.")
+                                .build()
+                ))
+                .deadline(Instant.now().plusSeconds(86400))
+                .build());
+
+        ActivitySubmission goldFinalSub = submissionRepository.saveAndFlush(ActivitySubmission.builder()
+                .activity(goldActivity)
+                .student(studentFinal)
+                .identifiedTriggers(List.of(
+                        IdentifiedTriggerData.builder()
+                                .triggerCode("M5")
+                                .moduleCode("M")
+                                .triggerName("Elevação de creatinina sérica")
+                                .isHarm(true)
+                                .harmSeverityLetter("F")
+                                .clinicalJustification("Nefrotoxicidade confirmada.")
+                                .build(),
+                        IdentifiedTriggerData.builder()
+                                .triggerCode("S1")
+                                .moduleCode("S")
+                                .triggerName("Retorno ao centro cirúrgico")
+                                .isHarm(true)
+                                .harmSeverityLetter("E")
+                                .clinicalJustification("Falso positivo para validação de precisão.")
+                                .build()
+                ))
+                .isDraft(false)
+                .build());
+
+        try {
+            // 1. CSV: 2 submissões finais (1 sem gabarito + 1 com gabarito: VP=1, FP=1, FN=1, NCC=100%, P=50%, S=50%, F1=50%)
+            ResponseEntity<byte[]> csvResponse = restTemplate.exchange(
+                    "/api/academic/classes/" + academicClass.getId() + "/export/csv",
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearerHeaders(professor)),
+                    byte[].class
+            );
+
+            assertThat(csvResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+            String csvContent = new String(csvResponse.getBody(), StandardCharsets.UTF_8);
+            List<String> lines = csvContent.lines().filter(line -> !line.isBlank()).toList();
+
+            assertThat(lines).hasSize(3);
+            assertThat(lines).anyMatch(line -> line.contains(finalSubmission.getId().toString())
+                    && line.endsWith(",Não,,,,,,,"));
+            assertThat(lines).anyMatch(line -> line.contains(goldFinalSub.getId().toString())
+                    && line.endsWith(",Sim,1,1,1,100.00,50.00,50.00,50.00"));
+
+            // 2. Boletim PDF: deve exibir a Seção 6 consolidada apenas para a auditoria com gabarito
+            ResponseEntity<byte[]> pdfResponse = restTemplate.exchange(
+                    "/api/academic/classes/" + academicClass.getId() + "/export/pdf",
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearerHeaders(professor)),
+                    byte[].class
+            );
+
+            assertThat(pdfResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+            String bulletinText = extractPdfText(pdfResponse.getBody());
+            assertThat(bulletinText)
+                    .contains("6. CONCORDÂNCIA DIAGNÓSTICA FRENTE AO PADRÃO-OURO (IHI-GTT)")
+                    .contains("Precisão Média")
+                    .contains("Sensibilidade Média")
+                    .contains("F1-Score Médio")
+                    .contains("Concordância NCC MERP")
+                    .contains("50,00%")
+                    .contains("100,00%")
+                    .contains("Auditorias Avaliadas")
+                    .contains("Verdadeiros Positivos (VP)")
+                    .contains("Falsos Positivos (FP)")
+                    .contains("Falsos Negativos (FN)");
+        } finally {
+            submissionRepository.deleteById(goldFinalSub.getId());
+            activityRepository.deleteById(goldActivity.getId());
+        }
     }
 
     @Test
