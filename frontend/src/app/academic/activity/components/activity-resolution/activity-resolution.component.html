@@ -150,7 +150,7 @@
 
   <!-- ABA 3: FERRAMENTAS DA QUALIDADE INTERATIVAS -->
   @if (activeMainTab() === 'QUALITY') {
-    <div class="space-y-6 animate-fade-in text-xs">
+    <div class="flex flex-col gap-5 animate-fade-in text-xs">
       <!-- Sub-abas das Ferramentas da Qualidade (grade 2 colunas em mobile, 5º item col-span-2) -->
       <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
         @for (tool of toolsList; track tool.key; let isLast = $last) {
@@ -173,6 +173,7 @@
       <!-- FERRAMENTA 1: DIAGRAMA DE ISHIKAWA (6M) -->
       @if (activeQualityTool() === 'ISHIKAWA') {
         <app-ishikawa-tool
+          class="block"
           [ishikawa]="qualityTools.ishikawa!"
           [readOnly]="isReadOnly()"
           (addCause)="addIshikawaCause($event)"
@@ -184,6 +185,7 @@
       <!-- FERRAMENTA 2: MATRIZ GUT INTERATIVA -->
       @if (activeQualityTool() === 'GUT') {
         <app-gut-matrix-tool
+          class="block"
           [gutItems]="qualityTools.gutItems!"
           [readOnly]="isReadOnly()"
           (addItem)="addGutItem()"
@@ -195,6 +197,7 @@
       <!-- FERRAMENTA 3: MATRIZ 5W2H -->
       @if (activeQualityTool() === '5W2H') {
         <app-five-w-two-h-tool
+          class="block"
           [fiveWTwoHItems]="qualityTools.fiveWTwoHItems!"
           [readOnly]="isReadOnly()"
           (addItem)="addFiveWTwoHItem()"
@@ -206,6 +209,7 @@
       <!-- FERRAMENTA 4: CICLO PDCA / PDSA -->
       @if (activeQualityTool() === 'PDCA') {
         <app-pdca-tool
+          class="block"
           [pdca]="qualityTools.pdca!"
           [readOnly]="isReadOnly()"
           (dataChange)="scheduleAutoSave()"
@@ -215,6 +219,7 @@
       <!-- FERRAMENTA 5: MATRIZ SWOT (FOFA) E BRAINSTORMING -->
       @if (activeQualityTool() === 'SWOT') {
         <app-swot-tool
+          class="block"
           [swot]="qualityTools.swot!"
           [brainstormingNotes]="qualityTools.brainstormingNotes!"
           [readOnly]="isReadOnly()"
