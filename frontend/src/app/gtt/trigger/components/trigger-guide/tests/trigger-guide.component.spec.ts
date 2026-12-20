@@ -13,23 +13,98 @@ describe('TriggerGuideComponent', () => {
   let triggerServiceMock: { getCatalog: jest.Mock };
   let moduleServiceMock: { getCatalog: jest.Mock };
 
-  const mockModule: GttModule = {
-    id: 'mod-1',
-    code: 'C',
-    name: 'Cuidados Gerais',
-    description: '',
-    displayOrder: 1,
-    isActive: true,
-    triggerCount: 2,
-    createdAt: '2026-09-14T00:00:00Z',
-  };
+  const mockModules: GttModule[] = [
+    {
+      id: 'mod-2',
+      code: 'MEDICACAO',
+      name: 'Medicação',
+      description: '',
+      displayOrder: 2,
+      isActive: true,
+      triggerCount: 13,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+    {
+      id: 'mod-1',
+      code: 'CUIDADOS',
+      name: 'Cuidados',
+      description: '',
+      displayOrder: 1,
+      isActive: true,
+      triggerCount: 15,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+    {
+      id: 'mod-3',
+      code: 'UTI',
+      name: 'Cuidados Intensivos/Terapia Intensiva',
+      description: '',
+      displayOrder: 4,
+      isActive: true,
+      triggerCount: 4,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+    {
+      id: 'mod-4',
+      code: 'URGENCIA',
+      name: 'Serviço de Urgência/Pronto Atendimento',
+      description: '',
+      displayOrder: 6,
+      isActive: true,
+      triggerCount: 2,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+    {
+      id: 'mod-dup-b',
+      code: 'B_MOD',
+      name: 'Cuidados',
+      description: '',
+      displayOrder: 7,
+      isActive: true,
+      triggerCount: 0,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+  ];
 
   const mockTriggers: GttTrigger[] = [
     {
+      id: 'trig-10',
+      moduleId: 'mod-1',
+      moduleCode: 'CUIDADOS',
+      moduleName: 'Cuidados',
+      code: 'C10',
+      name: 'Restrição física',
+      description: 'Investigar uso de contenção',
+      isActive: true,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+    {
+      id: 'trig-2',
+      moduleId: 'mod-2',
+      moduleCode: 'MEDICACAO',
+      moduleName: 'Medicação',
+      code: 'M1',
+      name: 'Naloxona',
+      description: 'Investigar sobredose de opioides',
+      isActive: true,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+    {
       id: 'trig-1',
       moduleId: 'mod-1',
-      moduleCode: 'C',
-      moduleName: 'Cuidados Gerais',
+      moduleCode: 'CUIDADOS',
+      moduleName: 'Cuidados',
+      code: 'C2',
+      name: 'Parada cardiorrespiratória',
+      description: 'Investigar parada inesperada',
+      isActive: true,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+    {
+      id: 'trig-0',
+      moduleId: 'mod-1',
+      moduleCode: 'CUIDADOS',
+      moduleName: 'Cuidados',
       code: 'C1',
       name: 'Transfusão de sangue',
       description: 'Investigar sangramento',
@@ -37,13 +112,46 @@ describe('TriggerGuideComponent', () => {
       createdAt: '2026-09-14T00:00:00Z',
     },
     {
-      id: 'trig-2',
-      moduleId: 'mod-2',
-      moduleCode: 'M',
-      moduleName: 'Medicamentos',
-      code: 'M1',
-      name: 'Naloxona',
-      description: 'Investigar sobredose de opioides',
+      id: 'trig-alpha-a',
+      moduleId: 'mod-1',
+      moduleCode: 'CUIDADOS',
+      moduleName: 'Cuidados',
+      code: 'C01',
+      name: 'Transfusão duplicada',
+      description: 'Investigar caso de desempate',
+      isActive: true,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+    {
+      id: 'trig-nodigit',
+      moduleId: 'mod-1',
+      moduleCode: 'CUIDADOS',
+      moduleName: 'Cuidados',
+      code: 'CUSTOM',
+      name: 'Gatilho sem dígito',
+      description: 'Investigar sem parte numérica',
+      isActive: true,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+    {
+      id: 'trig-nodigit-2',
+      moduleId: 'mod-1',
+      moduleCode: 'CUIDADOS',
+      moduleName: 'Cuidados',
+      code: 'CUSTOM2',
+      name: 'Gatilho customizado 2',
+      description: 'Investigar desempate numérico com sem dígito',
+      isActive: true,
+      createdAt: '2026-09-14T00:00:00Z',
+    },
+    {
+      id: 'trig-nodigit-dup',
+      moduleId: 'mod-1',
+      moduleCode: 'CUIDADOS',
+      moduleName: 'Cuidados',
+      code: 'CUSTOM',
+      name: 'Gatilho sem dígito repetido',
+      description: 'Investigar ambos sem parte numérica',
       isActive: true,
       createdAt: '2026-09-14T00:00:00Z',
     },
@@ -54,7 +162,7 @@ describe('TriggerGuideComponent', () => {
       getCatalog: jest.fn().mockReturnValue(of({ success: true, data: mockTriggers })),
     };
     moduleServiceMock = {
-      getCatalog: jest.fn().mockReturnValue(of({ success: true, data: [mockModule] })),
+      getCatalog: jest.fn().mockReturnValue(of({ success: true, data: mockModules })),
     };
 
     await TestBed.configureTestingModule({
@@ -75,23 +183,52 @@ describe('TriggerGuideComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('deve inicializar com parâmetros de rota e carregar módulos e gatilhos', () => {
+  it('deve inicializar ordenando módulos alfabeticamente e gatilhos em ordem natural com cards abertos', () => {
     fixture.detectChanges();
     expect(component.selectedModuleId).toBe('mod-1');
-    expect(component.modules().length).toBe(1);
-    expect(component.triggers().length).toBe(2);
-    expect(component.isExpanded('trig-1')).toBe(true);
+    expect(component.modules().map((m) => m.code)).toEqual([
+      'B_MOD',
+      'CUIDADOS',
+      'UTI',
+      'MEDICACAO',
+      'URGENCIA',
+    ]);
+    expect(component.triggers().map((t) => t.code)).toEqual([
+      'C01',
+      'C1',
+      'C2',
+      'C10',
+      'CUSTOM',
+      'CUSTOM',
+      'CUSTOM2',
+      'M1',
+    ]);
+
+    const html = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(html).toContain('Investigar sangramento');
+    expect(html).toContain('Investigar uso de contenção');
   });
 
-  it('deve alternar expansão de item accordion', () => {
-    fixture.detectChanges();
-    expect(component.isExpanded('trig-1')).toBe(true);
+  it('deve retornar rótulos limpos de chips e cores temáticas dos módulos', () => {
+    expect(component.getModuleChipLabel(mockModules[2])).toBe('Cuidados Intensivos');
+    expect(component.getModuleChipLabel({ ...mockModules[2], code: 'I' })).toBe('Cuidados Intensivos');
+    expect(component.getModuleChipLabel(mockModules[3])).toBe('Urgência/PA');
+    expect(component.getModuleChipLabel({ ...mockModules[3], code: 'E' })).toBe('Urgência/PA');
+    expect(component.getModuleChipLabel(mockModules[1])).toBe('Cuidados');
 
-    component.toggleExpand('trig-1');
-    expect(component.isExpanded('trig-1')).toBe(false);
-
-    component.toggleExpand('trig-1');
-    expect(component.isExpanded('trig-1')).toBe(true);
+    expect(component.getModuleColor('C')).toContain('blue');
+    expect(component.getModuleColor('CUIDADOS')).toContain('blue');
+    expect(component.getModuleColor('M')).toContain('amber');
+    expect(component.getModuleColor('MEDICACAO')).toContain('amber');
+    expect(component.getModuleColor('S')).toContain('emerald');
+    expect(component.getModuleColor('CIRURGICO')).toContain('emerald');
+    expect(component.getModuleColor('I')).toContain('purple');
+    expect(component.getModuleColor('UTI')).toContain('purple');
+    expect(component.getModuleColor('P')).toContain('rose');
+    expect(component.getModuleColor('PERINATAL')).toContain('rose');
+    expect(component.getModuleColor('E')).toContain('orange');
+    expect(component.getModuleColor('URGENCIA')).toContain('orange');
+    expect(component.getModuleColor('OUTRO')).toContain('slate');
   });
 
   it('deve selecionar módulo e filtrar lista', () => {

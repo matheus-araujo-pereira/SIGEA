@@ -80,6 +80,15 @@ test.describe('Jornada 4 — Questionário da Escala SUS responsivo', () => {
     const questionCards = page.locator('div.space-y-4 > div.rounded-2xl');
     await expect(questionCards).toHaveCount(10);
 
+    // Valida exibição dos 5 rótulos Likert completos no primeiro item sem gerar overflow horizontal
+    const firstQuestionButtons = questionCards.nth(0).locator('button');
+    await expect(firstQuestionButtons).toHaveCount(5);
+    await expect(firstQuestionButtons.nth(0)).toContainText('Discordo totalmente');
+    await expect(firstQuestionButtons.nth(1)).toContainText('Discordo');
+    await expect(firstQuestionButtons.nth(2)).toContainText('Neutro');
+    await expect(firstQuestionButtons.nth(3)).toContainText('Concordo');
+    await expect(firstQuestionButtons.nth(4)).toContainText('Concordo totalmente');
+
     for (let i = 0; i < 10; i++) {
       const targetButtonIndex = i % 2 === 0 ? 4 : 0; // 5 para ímpares (1,3,5,7,9), 1 para pares
       await questionCards.nth(i).locator('button').nth(targetButtonIndex).click();
