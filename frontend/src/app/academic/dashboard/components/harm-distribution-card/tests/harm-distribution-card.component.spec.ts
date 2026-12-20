@@ -34,7 +34,14 @@ describe('HarmDistributionCardComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Total: 4 Danos');
     expect(compiled.textContent).toContain('Categoria E');
-    expect(compiled.textContent).toContain('2 (50%)');
+    expect(compiled.textContent).toContain('2 (50.00%)');
+
+    fixture.componentRef.setInput('metrics', {
+      ...mockMetrics,
+      totalAdverseEvents: 1,
+    });
+    fixture.detectChanges();
+    expect(compiled.textContent).toContain('Total: 1 Dano');
   });
 
   it('deve retornar 0 quando o total de eventos for zero ou a letra não existir', () => {
