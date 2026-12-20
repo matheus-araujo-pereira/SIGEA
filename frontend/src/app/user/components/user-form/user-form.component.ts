@@ -1,57 +1,57 @@
-import { Component, HostListener, OnChanges, SimpleChanges, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { UserService } from '../../services/user.service';
 import { ToastService } from '../../../common/services/toast.service';
-import { User, UserRole } from '../../models/user.model';
+import { UserRole } from '../../models/user.model';
 import { ufsEmailValidator } from '../../../common/validators/ufs-email.validator';
+import { PageHeaderComponent } from '../../../common/components/page-header/page-header.component';
+import { FormActionsFooterComponent } from '../../../common/components/form-actions-footer/form-actions-footer.component';
+import { SkeletonLoaderComponent } from '../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
- * Modal e formulário para cadastro e alteração cadastral de usuários no SIGEA.
+ * Página dedicada para cadastro e alteração cadastral de usuários no SIGEA.
  *
  * Aplica regra de negócio institucional: campo 'matrícula' é visível e obrigatório
  * estritamente para o perfil STUDENT, sendo omitido e persistido como null para ADMIN e PROFESSOR.
  */
 @Component({
-  selector: 'app-user-form-modal',
+  selector: 'app-user-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    PageHeaderComponent,
+    FormActionsFooterComponent,
+    SkeletonLoaderComponent,
+  ],
   templateUrl: './user-form.component.html',
 })
-export class UserFormComponent implements OnChanges {
-  /**
-   * Listener global de teclado para fechar o diálogo de usuário via tecla Escape.
-   */
-  @HostListener('document:keydown.escape')
-  handleEscape(): void {
-    if (this.isOpen()) {
-      this.onClose();
-    }
-  }
-
+export class UserFormComponent implements OnInit {
   /** Construtor reativo de formulários */
   private readonly fb = inject(FormBuilder);
+  /** Rota ativa para leitura do parâmetro `:id` */
+  private readonly route = inject(ActivatedRoute);
+  /** Roteador Angular para navegação */
+  private readonly router = inject(Router);
   /** Serviço de gestão de usuários */
   private readonly userService = inject(UserService);
   /** Serviço de notificações visuais */
   private readonly toastService = inject(ToastService);
 
-  /** Signal de entrada indicando se o modal de formulário está visível. */
-  readonly isOpen = input<boolean>(false);
-  /** Signal de entrada com o usuário a editar (null para criação de novo usuário). */
-  readonly user = input<User | null>(null);
-
-  /** Emissor acionado após salvamento bem-sucedido. */
-  readonly saved = output<void>();
-  /** Emissor acionado ao fechar ou cancelar o formulário. */
-  readonly closed = output<void>();
-
-  /** Signal reativo indicando persistência assíncrona em andamento. */
+  /** Identificador do usuário em edição (`null` para criação) */
+  readonly userId = signal<string | null>(null);
+  /** Indica se a página está em modo de edição */
+  readonly isEditing = computed<boolean>(() => this.userId() !== null);
+  /** Indica carregamento inicial em modo edição */
+  readonly isLoading = signal<boolean>(false);
+  /** Signal reativo indicando persistência assíncrona em andamento */
   readonly isSaving = signal<boolean>(false);
-  /** Signal contendo a senha provisória gerada pelo backend após criação de novo usuário. */
+  /** Signal contendo a senha provisória gerada pelo backend após criação de novo usuário */
   readonly createdPassword = signal<string | null>(null);
-  /** Signal indicando se a senha provisória foi copiada para o clipboard. */
+  /** Signal indicando se a senha provisória foi copiada para o clipboard */
   readonly copied = signal<boolean>(false);
 
   /**
@@ -73,45 +73,41 @@ export class UserFormComponent implements OnChanges {
   }
 
   /**
-   * Ciclo de vida disparado ao alterar os inputs do modal para resetar ou preencher os dados.
-   *
-   * @param changes Objeto de alterações do Angular.
+   * Inicializa a página verificando `:id` na rota e carregando o usuário quando em edição.
    */
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['user'] || changes['isOpen']) {
-      if (this.isOpen()) {
-        this.createdPassword.set(null);
-        this.copied.set(false);
-
-        const current = this.user();
-        if (current) {
-          this.form.patchValue({
-            fullName: current.fullName,
-            email: current.email,
-            role: current.role,
-            registrationNumber: current.registrationNumber || '',
-          });
-          this.updateRegistrationValidation(current.role);
-        } else {
-          this.form.reset({
-            fullName: '',
-            email: '',
-            role: 'STUDENT',
-            registrationNumber: '',
-          });
-          this.updateRegistrationValidation('STUDENT');
-        }
-      }
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.userId.set(id);
+      this.loadUser(id);
     }
   }
 
   /**
-   * Informa se o formulário opera em modo de edição ou criação.
+   * Carrega os dados cadastrais do usuário pelo identificador da rota.
    *
-   * @returns Booleano (true se editando usuário existente).
+   * @param id UUID do usuário
    */
-  isEditing(): boolean {
-    return !!this.user();
+  loadUser(id: string): void {
+    this.isLoading.set(true);
+    this.userService.getUserById(id).subscribe({
+      next: (res) => {
+        const current = res.data;
+        this.form.patchValue({
+          fullName: current.fullName,
+          email: current.email,
+          role: current.role,
+          registrationNumber: current.registrationNumber || '',
+        });
+        this.updateRegistrationValidation(current.role);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.toastService.error('Erro', 'Não foi possível carregar os dados do usuário.');
+        void this.router.navigate(['/users']);
+      },
+    });
   }
 
   /**
@@ -165,23 +161,39 @@ export class UserFormComponent implements OnChanges {
   }
 
   /**
-   * Finaliza o fluxo de criação após cópia da senha provisória.
+   * Finaliza o fluxo de criação retornando à listagem de usuários.
    *
    * @returns void
    */
   finishCreation(): void {
     this.createdPassword.set(null);
-    this.saved.emit();
+    void this.router.navigate(['/users']);
   }
 
   /**
-   * Fecha o modal cancelando as alterações.
+   * Reinicia o formulário na própria página para cadastrar outro usuário.
    *
    * @returns void
    */
-  onClose(): void {
+  createAnother(): void {
     this.createdPassword.set(null);
-    this.closed.emit();
+    this.copied.set(false);
+    this.form.reset({
+      fullName: '',
+      email: '',
+      role: 'STUDENT',
+      registrationNumber: '',
+    });
+    this.updateRegistrationValidation('STUDENT');
+  }
+
+  /**
+   * Cancela a operação e retorna à gestão de usuários.
+   *
+   * @returns void
+   */
+  onCancel(): void {
+    void this.router.navigate(['/users']);
   }
 
   /**
@@ -197,9 +209,9 @@ export class UserFormComponent implements OnChanges {
 
     this.isSaving.set(true);
     const raw = this.form.getRawValue();
+    const id = this.userId();
 
-    if (this.isEditing()) {
-      const id = this.user()!.id;
+    if (id) {
       this.userService
         .updateUser(id, {
           fullName: raw.fullName!,
@@ -211,7 +223,7 @@ export class UserFormComponent implements OnChanges {
           next: () => {
             this.isSaving.set(false);
             this.toastService.success('Sucesso', 'Usuário atualizado com sucesso.');
-            this.saved.emit();
+            void this.router.navigate(['/users']);
           },
           error: () => this.isSaving.set(false),
         });
@@ -228,9 +240,10 @@ export class UserFormComponent implements OnChanges {
             this.isSaving.set(false);
             if (res.data.provisionalPassword) {
               this.createdPassword.set(res.data.provisionalPassword);
+              this.toastService.success('Sucesso', 'Usuário cadastrado com senha provisória gerada.');
             } else {
               this.toastService.success('Sucesso', 'Usuário cadastrado com sucesso.');
-              this.saved.emit();
+              void this.router.navigate(['/users']);
             }
           },
           error: () => this.isSaving.set(false),

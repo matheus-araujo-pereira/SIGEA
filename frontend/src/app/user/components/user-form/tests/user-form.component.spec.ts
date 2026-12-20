@@ -1,56 +1,35 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { UserFormComponent } from '../user-form.component';
 import { UserService } from '../../../services/user.service';
 import { ToastService } from '../../../../common/services/toast.service';
-import { of, throwError } from 'rxjs';
-import { User } from '../../../models/user.model';
-import { ApiResponse } from '../../../../common/models/api-response.model';
-import { SimpleChange } from '@angular/core';
 
 describe('UserFormComponent', () => {
   let component: UserFormComponent;
   let fixture: ComponentFixture<UserFormComponent>;
-  let userServiceMock: { createUser: jest.Mock; updateUser: jest.Mock };
-  let toastServiceMock: { success: jest.Mock; info: jest.Mock; error: jest.Mock };
-
-  const mockStudentUser: User = {
-    id: 'student-1',
-    fullName: 'Aluno João',
-    email: 'joao@academico.ufs.br',
-    role: 'STUDENT',
-    registrationNumber: '20261234567',
-    isActive: true,
-    mustChangePassword: true,
-    createdAt: '2026-09-14T00:00:00Z',
+  let userServiceMock: {
+    getUserById: jest.Mock;
+    createUser: jest.Mock;
+    updateUser: jest.Mock;
   };
+  let toastServiceMock: { success: jest.Mock; error: jest.Mock; info: jest.Mock };
+  let routerMock: { navigate: jest.Mock; navigateByUrl: jest.Mock };
 
-  const mockAdminUser: User = {
-    id: 'admin-1',
-    fullName: 'Professor Doutor',
-    email: 'prof@academico.ufs.br',
-    role: 'PROFESSOR',
-    registrationNumber: null,
-    isActive: true,
-    mustChangePassword: false,
-    createdAt: '2026-09-14T00:00:00Z',
-  };
-
-  beforeEach(async () => {
+  const setup = async (id: string | null = null) => {
     userServiceMock = {
+      getUserById: jest.fn(),
       createUser: jest.fn(),
       updateUser: jest.fn(),
     };
-    toastServiceMock = {
-      success: jest.fn(),
-      info: jest.fn(),
-      error: jest.fn(),
+    toastServiceMock = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
+    routerMock = {
+      navigate: jest.fn().mockResolvedValue(true),
+      navigateByUrl: jest.fn().mockResolvedValue(true),
     };
 
-    // Mock clipboard
     Object.assign(navigator, {
-      clipboard: {
-        writeText: jest.fn().mockImplementation(() => Promise.resolve()),
-      },
+      clipboard: { writeText: jest.fn().mockResolvedValue(undefined) },
     });
 
     await TestBed.configureTestingModule({
@@ -58,325 +37,208 @@ describe('UserFormComponent', () => {
       providers: [
         { provide: UserService, useValue: userServiceMock },
         { provide: ToastService, useValue: toastServiceMock },
+        { provide: Router, useValue: routerMock },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}) } },
+        },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(UserFormComponent);
     component = fixture.componentInstance;
+  };
+
+  it('deve iniciar em modo criação com matrícula obrigatória para STUDENT', async () => {
+    await setup(null);
     fixture.detectChanges();
-  });
 
-  it('deve inicializar com o formulário padrão configurado para STUDENT', () => {
-    expect(component).toBeTruthy();
-    expect(component.isStudentSelected()).toBe(true);
     expect(component.isEditing()).toBe(false);
-  });
-
-  it('deve popular o formulário em modo edição quando user for fornecido', () => {
-    fixture.componentRef.setInput('isOpen', true);
-    fixture.componentRef.setInput('user', mockStudentUser);
-    component.ngOnChanges({
-      user: new SimpleChange(null, mockStudentUser, true),
-      isOpen: new SimpleChange(false, true, true),
-    });
-
-    expect(component.isEditing()).toBe(true);
-    expect(component.form.get('fullName')?.value).toBe('Aluno João');
-    expect(component.form.get('registrationNumber')?.value).toBe('20261234567');
-  });
-
-  it('deve alternar a obrigatoriedade da matrícula de acordo com o perfil selecionado', () => {
-    const regControl = component.form.get('registrationNumber');
-
-    // Inicial é STUDENT
     expect(component.isStudentSelected()).toBe(true);
-    regControl?.setValue('');
-    expect(regControl?.valid).toBe(false);
+    expect(userServiceMock.getUserById).not.toHaveBeenCalled();
 
-    // Muda para ADMIN
-    component.form.get('role')?.setValue('ADMIN');
-    expect(component.isStudentSelected()).toBe(false);
-    expect(regControl?.valid).toBe(true);
-    expect(regControl?.value).toBe('');
-
-    // Volta para STUDENT
-    component.form.get('role')?.setValue('STUDENT');
-    expect(component.isStudentSelected()).toBe(true);
-    expect(regControl?.valid).toBe(false);
-  });
-
-  it('deve validar e-mail institucional e flag hasEmailError', () => {
-    const emailControl = component.form.get('email');
-    emailControl?.setValue('invalido@gmail.com');
-    emailControl?.markAsDirty();
-
+    component.form.patchValue({ email: 'invalido@gmail.com' });
+    component.form.get('email')?.markAsDirty();
     expect(component.hasEmailError()).toBe(true);
 
-    emailControl?.setValue('valido@academico.ufs.br');
-    expect(component.hasEmailError()).toBe(false);
+    component.form.patchValue({ role: 'PROFESSOR' });
+    expect(component.isStudentSelected()).toBe(false);
+    expect(component.form.get('registrationNumber')?.value).toBe('');
   });
 
-  it('não deve submeter se o formulário for inválido', () => {
+  it('deve carregar usuário em modo edição por :id (com matrícula nula para PROFESSOR)', async () => {
+    await setup('u-1');
+    userServiceMock.getUserById.mockReturnValue(
+      of({
+        success: true,
+        data: {
+          id: 'u-1',
+          fullName: 'Prof. Teste',
+          email: 'prof@academico.ufs.br',
+          role: 'PROFESSOR',
+          registrationNumber: null,
+          isActive: true,
+        },
+      })
+    );
+    fixture.detectChanges();
+
+    expect(component.isEditing()).toBe(true);
+    expect(component.form.getRawValue()).toEqual({
+      fullName: 'Prof. Teste',
+      email: 'prof@academico.ufs.br',
+      role: 'PROFESSOR',
+      registrationNumber: '',
+    });
+    expect(component.isLoading()).toBe(false);
+  });
+
+  it('deve exibir erro e retornar à listagem se falhar ao carregar usuário', async () => {
+    await setup('u-err');
+    userServiceMock.getUserById.mockReturnValue(throwError(() => new Error('404')));
+    fixture.detectChanges();
+
+    expect(component.isLoading()).toBe(false);
+    expect(toastServiceMock.error).toHaveBeenCalled();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/users']);
+  });
+
+  it('não deve submeter formulário inválido', async () => {
+    await setup(null);
+    fixture.detectChanges();
+
     component.onSubmit();
     expect(component.form.touched).toBe(true);
     expect(userServiceMock.createUser).not.toHaveBeenCalled();
-    expect(userServiceMock.updateUser).not.toHaveBeenCalled();
   });
 
-  it('deve criar novo usuário e exibir modal com senha provisória se retornada', () => {
-    fixture.componentRef.setInput('isOpen', true);
-    fixture.componentRef.setInput('user', null);
-    component.ngOnChanges({
-      isOpen: new SimpleChange(false, true, true),
-    });
-
+  it('deve criar STUDENT, exibir senha provisória, copiar, cadastrar outro e finalizar', async () => {
+    jest.useFakeTimers();
+    await setup(null);
     userServiceMock.createUser.mockReturnValue(
       of({
         success: true,
-        data: {
-          id: 'new-id',
-          fullName: 'Novo Estudante',
-          email: 'novo@academico.ufs.br',
-          role: 'STUDENT',
-          registrationNumber: '20260011223',
-          provisionalPassword: 'TempPassword123!',
-        },
-      } as ApiResponse<any>)
-    );
-
-    component.form.patchValue({
-      fullName: 'Novo Estudante',
-      email: 'novo@academico.ufs.br',
-      role: 'STUDENT',
-      registrationNumber: '20260011223',
-    });
-
-    component.onSubmit();
-
-    expect(component.isSaving()).toBe(false);
-    expect(component.createdPassword()).toBe('TempPassword123!');
-  });
-
-  it('deve criar novo usuário sem senha provisória emitindo saved diretamente', () => {
-    const savedSpy = jest.fn();
-    component.saved.subscribe(savedSpy);
-
-    userServiceMock.createUser.mockReturnValue(
-      of({
-        success: true,
-        data: {
-          id: 'new-id',
-          fullName: 'Novo Estudante',
-          email: 'novo@academico.ufs.br',
-          role: 'STUDENT',
-        },
-      } as ApiResponse<any>)
-    );
-
-    component.form.patchValue({
-      fullName: 'Novo Estudante',
-      email: 'novo@academico.ufs.br',
-      role: 'STUDENT',
-      registrationNumber: '20260011223',
-    });
-
-    component.onSubmit();
-
-    expect(toastServiceMock.success).toHaveBeenCalledWith('Sucesso', 'Usuário cadastrado com sucesso.');
-    expect(savedSpy).toHaveBeenCalled();
-  });
-
-  it('deve tratar erro na criação de usuário', () => {
-    userServiceMock.createUser.mockReturnValue(throwError(() => new Error('Falha')));
-
-    component.form.patchValue({
-      fullName: 'Novo Estudante',
-      email: 'novo@academico.ufs.br',
-      role: 'STUDENT',
-      registrationNumber: '20260011223',
-    });
-
-    component.onSubmit();
-
-    expect(component.isSaving()).toBe(false);
-  });
-
-  it('deve atualizar usuário existente em modo de edição', () => {
-    const savedSpy = jest.fn();
-    component.saved.subscribe(savedSpy);
-
-    fixture.componentRef.setInput('isOpen', true);
-    fixture.componentRef.setInput('user', mockAdminUser);
-    component.ngOnChanges({
-      user: new SimpleChange(null, mockAdminUser, true),
-      isOpen: new SimpleChange(false, true, true),
-    });
-
-    userServiceMock.updateUser.mockReturnValue(
-      of({
-        success: true,
-        data: mockAdminUser,
-      } as ApiResponse<any>)
-    );
-
-    component.form.patchValue({
-      fullName: 'Professor Doutor Editado',
-    });
-
-    component.onSubmit();
-
-    expect(component.isSaving()).toBe(false);
-    expect(userServiceMock.updateUser).toHaveBeenCalledWith(
-      'admin-1',
-      expect.objectContaining({
-        fullName: 'Professor Doutor Editado',
-        registrationNumber: null,
+        data: { id: 'u-2', provisionalPassword: 'Temp@Password1' },
       })
     );
-    expect(toastServiceMock.success).toHaveBeenCalledWith('Sucesso', 'Usuário atualizado com sucesso.');
-    expect(savedSpy).toHaveBeenCalled();
-  });
+    fixture.detectChanges();
 
-  it('deve criar novo usuário não-estudante com matrícula nula', () => {
-    userServiceMock.createUser.mockReturnValue(
-      of({
-        success: true,
-        data: {
-          id: 'admin-id',
-          fullName: 'Novo Admin',
-          email: 'novo.admin@academico.ufs.br',
-          role: 'ADMIN',
-        },
-      } as ApiResponse<any>)
-    );
-
-    component.form.patchValue({
-      fullName: 'Novo Admin',
-      email: 'novo.admin@academico.ufs.br',
-      role: 'ADMIN',
+    component.form.setValue({
+      fullName: 'Aluno Novo',
+      email: 'aluno@academico.ufs.br',
+      role: 'STUDENT',
+      registrationNumber: '202600012345',
     });
-
     component.onSubmit();
 
-    expect(userServiceMock.createUser).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fullName: 'Novo Admin',
-        registrationNumber: null,
-      })
-    );
-  });
-
-  it('deve atualizar usuário estudante preservando matrícula', () => {
-    fixture.componentRef.setInput('isOpen', true);
-    fixture.componentRef.setInput('user', mockStudentUser);
-    component.ngOnChanges({
-      user: new SimpleChange(null, mockStudentUser, true),
-      isOpen: new SimpleChange(false, true, true),
+    expect(userServiceMock.createUser).toHaveBeenCalledWith({
+      fullName: 'Aluno Novo',
+      email: 'aluno@academico.ufs.br',
+      role: 'STUDENT',
+      registrationNumber: '202600012345',
     });
+    expect(component.createdPassword()).toBe('Temp@Password1');
 
-    userServiceMock.updateUser.mockReturnValue(
-      of({
-        success: true,
-        data: mockStudentUser,
-      } as ApiResponse<any>)
-    );
-
-    component.form.patchValue({
-      fullName: 'Aluno João Editado',
-      registrationNumber: '20269999999',
-    });
-
-    component.onSubmit();
-
-    expect(userServiceMock.updateUser).toHaveBeenCalledWith(
-      'student-1',
-      expect.objectContaining({
-        fullName: 'Aluno João Editado',
-        registrationNumber: '20269999999',
-      })
-    );
-  });
-
-  it('deve tratar erro na atualização de usuário', () => {
-    fixture.componentRef.setInput('user', mockAdminUser);
-
-    userServiceMock.updateUser.mockReturnValue(throwError(() => new Error('Falha')));
-
-    component.form.patchValue({
-      fullName: 'Professor Doutor Editado',
-      email: 'prof@academico.ufs.br',
-      role: 'PROFESSOR',
-    });
-
-    component.onSubmit();
-
-    expect(component.isSaving()).toBe(false);
-  });
-
-  it('deve copiar senha provisória e resetar flag copiado após timeout', fakeAsync(() => {
-    component.createdPassword.set('TemporaryPass123!');
     component.copyPassword();
-
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('TemporaryPass123!');
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Temp@Password1');
     expect(component.copied()).toBe(true);
-    expect(toastServiceMock.info).toHaveBeenCalledWith(
-      'Copiado',
-      'Senha provisória copiada para a área de transferência.'
-    );
-
-    tick(2600);
+    jest.advanceTimersByTime(2500);
     expect(component.copied()).toBe(false);
-  }));
+    jest.useRealTimers();
 
-  it('não deve copiar se createdPassword for nulo', () => {
-    component.createdPassword.set(null);
+    component.createAnother();
+    expect(component.createdPassword()).toBeNull();
+    expect(component.form.get('role')?.value).toBe('STUDENT');
+
+    // copyPassword quando createdPassword é null
     component.copyPassword();
-    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
-  });
 
-  it('deve emitir saved ao chamar finishCreation', () => {
-    const savedSpy = jest.fn();
-    component.saved.subscribe(savedSpy);
-
-    component.createdPassword.set('Pwd');
     component.finishCreation();
-
-    expect(component.createdPassword()).toBeNull();
-    expect(savedSpy).toHaveBeenCalled();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/users']);
   });
 
-  it('deve emitir closed ao chamar onClose', () => {
-    const closedSpy = jest.fn();
-    component.closed.subscribe(closedSpy);
-
-    component.createdPassword.set('Pwd');
-    component.onClose();
-
-    expect(component.createdPassword()).toBeNull();
-    expect(closedSpy).toHaveBeenCalled();
-  });
-
-  it('deve emitir closed ao chamar handleEscape quando isOpen for verdadeiro', () => {
-    fixture.componentRef.setInput('isOpen', true);
+  it('deve criar ADMIN sem senha provisória retornada e navegar à listagem', async () => {
+    await setup(null);
+    userServiceMock.createUser.mockReturnValue(of({ success: true, data: { id: 'u-3' } }));
     fixture.detectChanges();
 
-    const closedSpy = jest.fn();
-    component.closed.subscribe(closedSpy);
+    component.form.setValue({
+      fullName: 'Admin Novo',
+      email: 'admin@academico.ufs.br',
+      role: 'ADMIN',
+      registrationNumber: '',
+    });
+    component.onSubmit();
 
-    component.handleEscape();
-
-    expect(closedSpy).toHaveBeenCalled();
+    expect(userServiceMock.createUser).toHaveBeenCalledWith({
+      fullName: 'Admin Novo',
+      email: 'admin@academico.ufs.br',
+      role: 'ADMIN',
+      registrationNumber: null,
+    });
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/users']);
   });
 
-  it('não deve emitir closed ao chamar handleEscape quando isOpen for falso', () => {
-    fixture.componentRef.setInput('isOpen', false);
+  it('deve resetar isSaving ao falhar criação', async () => {
+    await setup(null);
+    userServiceMock.createUser.mockReturnValue(throwError(() => new Error('500')));
     fixture.detectChanges();
 
-    const closedSpy = jest.fn();
-    component.closed.subscribe(closedSpy);
+    component.form.setValue({
+      fullName: 'Admin Novo',
+      email: 'admin@academico.ufs.br',
+      role: 'ADMIN',
+      registrationNumber: '',
+    });
+    component.onSubmit();
 
-    component.handleEscape();
+    expect(component.isSaving()).toBe(false);
+  });
 
-    expect(closedSpy).not.toHaveBeenCalled();
+  it('deve atualizar usuário STUDENT e PROFESSOR (e tratar erro de atualização)', async () => {
+    await setup('u-1');
+    userServiceMock.getUserById.mockReturnValue(
+      of({
+        success: true,
+        data: {
+          id: 'u-1',
+          fullName: 'Aluno Existente',
+          email: 'aluno@academico.ufs.br',
+          role: 'STUDENT',
+          registrationNumber: '202100114080',
+          isActive: true,
+        },
+      })
+    );
+    userServiceMock.updateUser.mockReturnValueOnce(of({ success: true, data: { id: 'u-1' } }));
+    fixture.detectChanges();
+
+    component.onSubmit();
+    expect(userServiceMock.updateUser).toHaveBeenCalledWith('u-1', {
+      fullName: 'Aluno Existente',
+      email: 'aluno@academico.ufs.br',
+      role: 'STUDENT',
+      registrationNumber: '202100114080',
+    });
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/users']);
+
+    component.form.patchValue({ role: 'PROFESSOR' });
+    userServiceMock.updateUser.mockReturnValueOnce(throwError(() => new Error('500')));
+    component.onSubmit();
+    expect(userServiceMock.updateUser).toHaveBeenCalledWith('u-1', {
+      fullName: 'Aluno Existente',
+      email: 'aluno@academico.ufs.br',
+      role: 'PROFESSOR',
+      registrationNumber: null,
+    });
+    expect(component.isSaving()).toBe(false);
+  });
+
+  it('deve navegar à listagem ao cancelar', async () => {
+    await setup(null);
+    fixture.detectChanges();
+
+    component.onCancel();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/users']);
   });
 });

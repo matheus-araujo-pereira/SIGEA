@@ -1,53 +1,52 @@
 /**
  * @file module-form.component.ts
- * @description Modal para cadastro e edição cadastral de Módulos do IHI Global Trigger Tool (IHI-GTT).
+ * @description Página dedicada para cadastro e edição de Módulos do IHI Global Trigger Tool (IHI-GTT).
  * @module ModuleFormComponent
  */
 
-import { Component, HostListener, OnChanges, SimpleChanges, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GttModuleService } from '../../services/gtt-module.service';
 import { ToastService } from '../../../../common/services/toast.service';
-import { GttModule } from '../../models/gtt-module.model';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { FormActionsFooterComponent } from '../../../../common/components/form-actions-footer/form-actions-footer.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
- * Modal reativo para criação e edição de Módulos GTT com validações estritas.
+ * Página dedicada reativa para criação e edição de Módulos GTT com suporte a recarregamento direto por URL.
  */
 @Component({
-  selector: 'app-module-form-modal',
+  selector: 'app-module-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    PageHeaderComponent,
+    FormActionsFooterComponent,
+    SkeletonLoaderComponent,
+  ],
   templateUrl: './module-form.component.html',
 })
-export class ModuleFormComponent implements OnChanges {
-  /**
-   * Listener global de teclado para fechar o diálogo via tecla Escape.
-   */
-  @HostListener('document:keydown.escape')
-  handleEscape(): void {
-    if (this.isOpen()) {
-      this.onClose();
-    }
-  }
-
+export class ModuleFormComponent implements OnInit {
   /** Fábrica de formulários reativos */
   private readonly fb = inject(FormBuilder);
+  /** Rota ativa para leitura do parâmetro `:id` */
+  private readonly route = inject(ActivatedRoute);
+  /** Roteador para retorno à listagem */
+  private readonly router = inject(Router);
   /** Serviço de comunicação com API de módulos GTT */
   private readonly moduleService = inject(GttModuleService);
   /** Serviço de notificações visuais */
   private readonly toastService = inject(ToastService);
 
-  /** Sinal de entrada indicando se o modal está aberto */
-  readonly isOpen = input<boolean>(false);
-  /** Módulo em edição (null se for criação) */
-  readonly module = input<GttModule | null>(null);
-
-  /** Evento emitido após salvamento bem-sucedido */
-  readonly saved = output<void>();
-  /** Evento emitido ao fechar/cancelar o formulário */
-  readonly closed = output<void>();
-
+  /** Identificador do módulo em edição (`null` quando em modo criação) */
+  readonly moduleId = signal<string | null>(null);
+  /** Indica se a página está em modo de edição */
+  readonly isEditing = computed<boolean>(() => this.moduleId() !== null);
+  /** Indicador de carregamento inicial do registro em edição */
+  readonly isLoading = signal<boolean>(false);
   /** Indicador de operação de salvamento em andamento */
   readonly isSaving = signal<boolean>(false);
 
@@ -59,45 +58,45 @@ export class ModuleFormComponent implements OnChanges {
   });
 
   /**
-   * Trata alterações nas propriedades de entrada do componente, populando ou resetando o formulário.
-   *
-   * @param changes Objeto de mudanças detectadas pelo Angular
+   * Inicializa a página detectando o parâmetro `:id` da rota e carregando o módulo quando em edição.
    */
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['module'] || changes['isOpen']) {
-      if (this.isOpen()) {
-        const current = this.module();
-        if (current) {
-          this.form.patchValue({
-            code: current.code,
-            name: current.name,
-            description: current.description || '',
-          });
-        } else {
-          this.form.reset({
-            code: '',
-            name: '',
-            description: '',
-          });
-        }
-      }
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.moduleId.set(id);
+      this.loadModule(id);
     }
   }
 
   /**
-   * Verifica se o modal está em modo de edição de registro existente.
+   * Carrega os dados de um módulo existente via API pelo identificador da rota.
    *
-   * @returns true se há módulo selecionado
+   * @param id UUID do módulo GTT
    */
-  isEditing(): boolean {
-    return !!this.module();
+  loadModule(id: string): void {
+    this.isLoading.set(true);
+    this.moduleService.getModuleById(id).subscribe({
+      next: (res) => {
+        this.form.patchValue({
+          code: res.data.code,
+          name: res.data.name,
+          description: res.data.description || '',
+        });
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.toastService.error('Erro', 'Não foi possível carregar os dados do módulo GTT.');
+        void this.router.navigate(['/admin/gtt/modules']);
+      },
+    });
   }
 
   /**
-   * Notifica fechamento do modal.
+   * Cancela a edição/criação e retorna à listagem administrativa de módulos.
    */
-  onClose(): void {
-    this.closed.emit();
+  onCancel(): void {
+    void this.router.navigate(['/admin/gtt/modules']);
   }
 
   /**
@@ -111,9 +110,9 @@ export class ModuleFormComponent implements OnChanges {
 
     this.isSaving.set(true);
     const raw = this.form.getRawValue();
+    const id = this.moduleId();
 
-    if (this.isEditing()) {
-      const id = this.module()!.id;
+    if (id) {
       this.moduleService
         .updateModule(id, {
           code: raw.code!,
@@ -124,7 +123,7 @@ export class ModuleFormComponent implements OnChanges {
           next: () => {
             this.isSaving.set(false);
             this.toastService.success('Sucesso', 'Módulo GTT atualizado com sucesso.');
-            this.saved.emit();
+            void this.router.navigate(['/admin/gtt/modules']);
           },
           error: () => this.isSaving.set(false),
         });
@@ -139,7 +138,7 @@ export class ModuleFormComponent implements OnChanges {
           next: () => {
             this.isSaving.set(false);
             this.toastService.success('Sucesso', 'Módulo GTT cadastrado com sucesso.');
-            this.saved.emit();
+            void this.router.navigate(['/admin/gtt/modules']);
           },
           error: () => this.isSaving.set(false),
         });

@@ -7,14 +7,16 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { GttModuleService } from '../../services/gtt-module.service';
 import { ToastService } from '../../../../common/services/toast.service';
 import { GttModule } from '../../models/gtt-module.model';
 import { PageResponse } from '../../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../../common/components/data-table/data-table.component';
 import { ConfirmDialogComponent } from '../../../../common/components/confirm-dialog/confirm-dialog.component';
-import { ModuleFormComponent } from '../module-form/module-form.component';
 import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { EmptyStateComponent } from '../../../../common/components/empty-state/empty-state.component';
 
 /**
  * Tela administrativa de gestão e listagem paginada (10 itens/página) de Módulos GTT.
@@ -27,12 +29,15 @@ import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-
     FormsModule,
     DataTablePaginationComponent,
     ConfirmDialogComponent,
-    ModuleFormComponent,
     SkeletonLoaderComponent,
+    PageHeaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './module-list.component.html',
 })
 export class ModuleListComponent implements OnInit {
+  /** Roteador para navegação às páginas dedicadas de cadastro e edição */
+  private readonly router = inject(Router);
   /** Serviço de gestão de módulos GTT */
   private readonly moduleService = inject(GttModuleService);
   /** Serviço de notificações Toast */
@@ -45,15 +50,11 @@ export class ModuleListComponent implements OnInit {
   /** Indicador de carregamento em andamento */
   readonly isLoading = signal<boolean>(false);
 
-  /** Controle de visibilidade do modal de cadastro/edição */
-  readonly isFormModalOpen = signal<boolean>(false);
   /** Controle de visibilidade do diálogo de confirmação de status */
   readonly isStatusDialogOpen = signal<boolean>(false);
   /** Controle de visibilidade do diálogo de confirmação de exclusão */
   readonly isDeleteDialogOpen = signal<boolean>(false);
 
-  /** Módulo selecionado para edição (null se for criação) */
-  readonly selectedModule = signal<GttModule | null>(null);
   /** Módulo alvo para alteração de status ou exclusão */
   readonly targetModule = signal<GttModule | null>(null);
 
@@ -123,29 +124,19 @@ export class ModuleListComponent implements OnInit {
   }
 
   /**
-   * Abre o modal de formulário no modo de criação.
+   * Navega para a página dedicada de criação de novo módulo GTT.
    */
-  openCreateModal(): void {
-    this.selectedModule.set(null);
-    this.isFormModalOpen.set(true);
+  navigateToCreate(): void {
+    void this.router.navigate(['/admin/gtt/modules/new']);
   }
 
   /**
-   * Abre o modal de formulário preenchido para edição de um módulo.
+   * Navega para a página dedicada de edição de um módulo GTT.
    *
    * @param module Instância do módulo a editar
    */
-  openEditModal(module: GttModule): void {
-    this.selectedModule.set(module);
-    this.isFormModalOpen.set(true);
-  }
-
-  /**
-   * Trata o evento de salvamento com sucesso fechando o modal e recarregando a listagem.
-   */
-  onModuleSaved(): void {
-    this.isFormModalOpen.set(false);
-    this.loadModules();
+  navigateToEdit(module: GttModule): void {
+    void this.router.navigate(['/admin/gtt/modules', module.id, 'edit']);
   }
 
   /**

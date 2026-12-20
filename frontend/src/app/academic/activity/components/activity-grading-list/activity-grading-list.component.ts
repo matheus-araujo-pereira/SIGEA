@@ -5,6 +5,8 @@ import { ActivityService } from '../../services/activity.service';
 import { ActivityDetailDTO, SubmissionResponseDTO } from '../../models/activity.model';
 import { ToastService } from '../../../../common/services/toast.service';
 import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { EmptyStateComponent } from '../../../../common/components/empty-state/empty-state.component';
 
 /**
  * Componente para listagem de submissões de discentes para correção pedagógica pelo docente.
@@ -12,7 +14,7 @@ import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-
 @Component({
   selector: 'app-activity-grading-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, SkeletonLoaderComponent],
+  imports: [CommonModule, RouterLink, SkeletonLoaderComponent, PageHeaderComponent, EmptyStateComponent],
   templateUrl: './activity-grading-list.component.html',
 })
 export class ActivityGradingListComponent implements OnInit {

@@ -1,84 +1,89 @@
-<div class="space-y-6">
-  <!-- Cabeçalho da Página -->
-  <div>
-    <h2 class="text-2xl font-black text-slate-900 tracking-tight">Meu Perfil</h2>
-    <p class="text-xs text-slate-500 mt-1">Gerencie suas informações cadastrais e credenciais de acesso</p>
-  </div>
+<div class="sigea-page">
+  <app-page-header
+    eyebrow="Conta Institucional"
+    title="Meu Perfil"
+    subtitle="Gerencie suas informações cadastrais e credenciais de acesso"
+  />
 
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     <!-- Card de Informações Cadastrais -->
-    <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-6">
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-        <h3 class="text-base font-bold text-slate-800">Dados do Usuário</h3>
-        <span class="px-2.5 py-1 text-xs font-semibold rounded-md uppercase" [ngClass]="getRoleBadgeClasses()">
+    <section class="lg:col-span-7 sigea-card space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Dados do Usuário</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Informações vinculadas ao seu cadastro institucional UFS</p>
+        </div>
+        <span
+          class="px-2.5 py-1 text-xs font-semibold rounded-full uppercase whitespace-nowrap shrink-0"
+          [ngClass]="getRoleBadgeClasses()"
+        >
           {{ user()?.role }}
         </span>
       </div>
 
       <form [formGroup]="profileForm" (ngSubmit)="onUpdateProfile()" class="space-y-4">
         <div>
-          <label for="fullName" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+          <label for="fullName" class="sigea-label">
             Nome Completo
           </label>
           <input
             id="fullName"
             type="text"
             formControlName="fullName"
-            class="mt-1.5 block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+            class="sigea-input"
           />
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              E-mail Institucional
-            </label>
-            <input
-              type="text"
-              [value]="user()?.email"
-              disabled
-              class="mt-1.5 block w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 text-slate-500 rounded-lg text-sm cursor-not-allowed font-mono text-xs"
-            />
-          </div>
-
-          <!-- Matrícula se Aluno -->
-          @if (user()?.role === 'STUDENT') {
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Matrícula Institucional
-              </label>
-              <input
-                type="text"
-                [value]="user()?.registrationNumber || '-'"
-                disabled
-                class="mt-1.5 block w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 text-slate-500 rounded-lg text-sm cursor-not-allowed font-mono text-xs"
-              />
-            </div>
-          }
+        <div>
+          <label for="profileEmail" class="sigea-label">
+            E-mail Institucional
+          </label>
+          <input
+            id="profileEmail"
+            type="text"
+            [value]="user()?.email"
+            disabled
+            class="sigea-input font-mono text-xs cursor-not-allowed"
+          />
         </div>
 
-        <div class="pt-2 flex justify-end">
+        @if (user()?.role === 'STUDENT') {
+          <div>
+            <label for="profileRegistration" class="sigea-label">
+              Matrícula Institucional
+            </label>
+            <input
+              id="profileRegistration"
+              type="text"
+              [value]="user()?.registrationNumber || '-'"
+              disabled
+              class="sigea-input font-mono text-xs cursor-not-allowed"
+            />
+          </div>
+        }
+
+        <div class="pt-2 flex flex-col sm:flex-row sm:justify-end">
           <button
             type="submit"
             [disabled]="profileForm.invalid || isUpdatingProfile()"
-            class="inline-flex items-center justify-center px-4 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-sm rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-clinical-500"
+            class="sigea-btn-primary w-full sm:w-auto"
           >
             {{ isUpdatingProfile() ? 'Salvando...' : 'Salvar Alterações' }}
           </button>
         </div>
       </form>
-    </div>
+    </section>
 
     <!-- Card de Alteração Voluntária de Senha -->
-    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-      <div class="pb-3 border-b border-slate-100">
-        <h3 class="text-base font-bold text-slate-800">Alterar Senha</h3>
+    <section class="lg:col-span-5 sigea-card space-y-5">
+      <div class="pb-4 border-b border-slate-100">
+        <h2 class="text-base font-bold text-slate-900">Alterar Senha</h2>
         <p class="text-xs text-slate-500 mt-0.5">Atualize sua senha de acesso a qualquer instante</p>
       </div>
 
       <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" class="space-y-4">
         <div>
-          <label for="currentPwd" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+          <label for="currentPwd" class="sigea-label">
             Senha Atual
           </label>
           <input
@@ -86,12 +91,12 @@
             type="password"
             formControlName="currentPassword"
             placeholder="••••••••"
-            class="mt-1.5 block w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+            class="sigea-input"
           />
         </div>
 
         <div>
-          <label for="newPwd" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+          <label for="newPwd" class="sigea-label">
             Nova Senha
           </label>
           <input
@@ -99,12 +104,12 @@
             type="password"
             formControlName="newPassword"
             placeholder="••••••••"
-            class="mt-1.5 block w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+            class="sigea-input"
           />
         </div>
 
         <div>
-          <label for="confirmPwd" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+          <label for="confirmPwd" class="sigea-label">
             Confirmar Senha
           </label>
           <input
@@ -112,24 +117,24 @@
             type="password"
             formControlName="confirmPassword"
             placeholder="••••••••"
-            class="mt-1.5 block w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+            class="sigea-input"
           />
 
           @if (passwordMismatch()) {
-            <p class="mt-1 text-xs text-rose-600 font-medium">As senhas não coincidem.</p>
+            <p class="mt-1.5 text-xs text-rose-600 font-medium">As senhas não coincidem.</p>
           }
         </div>
 
-        <div class="pt-2">
+        <div class="pt-2 flex flex-col sm:flex-row sm:justify-end">
           <button
             type="submit"
             [disabled]="passwordForm.invalid || passwordMismatch() || isChangingPassword()"
-            class="w-full inline-flex items-center justify-center px-4 py-2.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-sm rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-slate-400"
+            class="sigea-btn-secondary w-full sm:w-auto"
           >
             {{ isChangingPassword() ? 'Alterando Senha...' : 'Atualizar Senha' }}
           </button>
         </div>
       </form>
-    </div>
+    </section>
   </div>
 </div>

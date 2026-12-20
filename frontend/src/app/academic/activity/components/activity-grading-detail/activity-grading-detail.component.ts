@@ -12,6 +12,7 @@ import { GradingQualityToolsViewComponent } from './grading-quality-tools-view/g
 import { GradingFeedbackFormComponent } from './grading-feedback-form/grading-feedback-form.component';
 import { GradingConcordanceCardComponent } from './grading-concordance-card/grading-concordance-card.component';
 import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
 
 /**
  * Componente orquestrador para correção pedagógica e avaliação da submissão do estudante pelo docente.
@@ -23,6 +24,7 @@ import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    PageHeaderComponent,
     GradingStudentCardComponent,
     GradingTriggersListComponent,
     GradingQualityToolsViewComponent,

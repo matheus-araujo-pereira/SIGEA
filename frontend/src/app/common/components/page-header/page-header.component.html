@@ -1,0 +1,71 @@
+<header class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between min-w-0">
+  <div class="min-w-0 flex-1">
+    @if (eyebrow() || eyebrowMeta()) {
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1.5">
+        @if (eyebrow()) {
+          <span class="text-xs font-semibold uppercase tracking-wider text-clinical-700">
+            {{ eyebrow() }}
+          </span>
+        }
+        @if (eyebrow() && eyebrowMeta()) {
+          <span class="text-slate-300" aria-hidden="true">•</span>
+        }
+        @if (eyebrowMeta()) {
+          <span class="text-xs font-medium text-slate-500">
+            {{ eyebrowMeta() }}
+          </span>
+        }
+      </div>
+    }
+
+    <div class="flex flex-wrap items-center gap-3">
+      @if (showBack()) {
+        <button
+          type="button"
+          (click)="onBackClick()"
+          class="sigea-btn-secondary shrink-0"
+        >
+          <svg
+            class="w-4 h-4 shrink-0"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 19l-7-7 7-7"
+            />
+          </svg>
+          <span>{{ backLabel() }}</span>
+        </button>
+      }
+
+      <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 break-words">
+          {{ title() }}
+        </h1>
+        @if (badgeText()) {
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap"
+            [ngClass]="badgeClasses()"
+          >
+            {{ badgeText() }}
+          </span>
+        }
+      </div>
+    </div>
+
+    @if (subtitle()) {
+      <p class="mt-1.5 text-sm text-slate-600 leading-relaxed">
+        {{ subtitle() }}
+      </p>
+    }
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+    <ng-content select="[headerActions]"></ng-content>
+  </div>
+</header>

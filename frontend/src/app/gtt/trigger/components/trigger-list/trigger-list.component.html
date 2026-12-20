@@ -1,227 +1,251 @@
-<div class="space-y-6">
-  <!-- Cabeçalho -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div>
-      <h2 class="text-2xl font-black text-slate-900 tracking-tight">Gatilhos Clínicos do IHI-GTT</h2>
-      <p class="text-xs text-slate-500 mt-1">
-        Gestão dos 53 gatilhos oficiais e diretrizes de rastreamento para auditoria clínica
-      </p>
-    </div>
+<div class="sigea-page">
+  <app-page-header
+    eyebrow="Gestão Administrativa GTT"
+    title="Gatilhos Clínicos (IHI-GTT)"
+    subtitle="Gerencie os 53 gatilhos clínicos padronizados e suas orientações assistenciais"
+  >
     <button
+      headerActions
       type="button"
-      (click)="openCreateModal()"
-      class="inline-flex items-center justify-center px-4 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-sm rounded-lg transition-colors gap-2 shadow-sm"
+      (click)="navigateToCreate()"
+      class="sigea-btn-primary w-full sm:w-auto"
     >
-      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
       </svg>
       <span>Novo Gatilho</span>
     </button>
-  </div>
+  </app-page-header>
 
   <!-- Barra de Filtros -->
-  <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center gap-4">
-    <!-- Campo Busca -->
+  <div class="sigea-filter-bar">
     <div class="relative flex-1 w-full">
       <input
         type="text"
         [(ngModel)]="searchQuery"
         (ngModelChange)="onSearchChange()"
-        placeholder="Buscar por código (ex: C1, M4), nome ou diretriz..."
-        class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+        placeholder="Buscar por código (C1, M4), nome ou descrição..."
+        class="sigea-input pl-9"
       />
-      <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
     </div>
 
-    <!-- Filtro por Módulo -->
-    <div class="w-full md:w-56">
+    <div class="w-full sm:w-52">
       <select
         [(ngModel)]="selectedModuleId"
         (ngModelChange)="onFilterChange()"
-        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+        class="sigea-input"
+        aria-label="Filtrar por módulo"
       >
         <option value="">Todos os Módulos</option>
         @for (mod of availableModules(); track mod.id) {
-          <option [value]="mod.id">
-            Módulo {{ mod.code }} - {{ mod.name }}
-          </option>
+          <option [value]="mod.id">{{ mod.code }} — {{ mod.name }}</option>
         }
       </select>
     </div>
 
-    <!-- Filtro Status -->
-    <div class="w-full md:w-40">
+    <div class="w-full sm:w-44">
       <select
         [(ngModel)]="selectedStatus"
         (ngModelChange)="onFilterChange()"
-        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+        class="sigea-input"
+        aria-label="Filtrar por status"
       >
         <option [ngValue]="null">Todos os Status</option>
-        <option [ngValue]="true">Apenas Ativos</option>
-        <option [ngValue]="false">Apenas Inativos</option>
+        <option [ngValue]="true">Somente Ativos</option>
+        <option [ngValue]="false">Somente Inativos</option>
       </select>
     </div>
   </div>
 
-  <!-- Tabela Padronizada -->
+  <!-- Carregamento / Vazio / Listagens -->
   @if (isLoading()) {
     <app-skeleton-loader
       variant="table"
-      [rows]="8"
+      [rows]="5"
       [columns]="5"
       ariaLabel="Carregando gatilhos clínicos..."
     />
+  } @else if (triggers().length === 0) {
+    <app-empty-state
+      title="Nenhum gatilho clínico encontrado"
+      description="Não há gatilhos clínicos correspondentes aos critérios selecionados."
+      actionLabel="Novo Gatilho"
+      (actionClick)="navigateToCreate()"
+    />
   } @else {
-  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-        <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
-          <tr>
-            <th scope="col" class="px-6 py-3.5 w-24">Código</th>
-            <th scope="col" class="px-6 py-3.5 w-32">Módulo</th>
-            <th scope="col" class="px-6 py-3.5">Nome do Gatilho</th>
-            <th scope="col" class="px-6 py-3.5">Diretriz de Investigação Clínica</th>
-            <th scope="col" class="px-6 py-3.5">Status</th>
-            <th scope="col" class="px-6 py-3.5 text-right">Ações</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-          @if (triggers().length === 0) {
+    <!-- Tabela Desktop -->
+    <div class="sigea-table-wrapper">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+          <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
             <tr>
-              <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-                Nenhum gatilho clínico encontrado para os filtros selecionados.
-              </td>
+              <th class="px-5 py-3.5">Código</th>
+              <th class="px-5 py-3.5">Gatilho Clínico</th>
+              <th class="px-5 py-3.5">Módulo</th>
+              <th class="px-5 py-3.5">Status</th>
+              <th class="px-5 py-3.5 text-right">Ações</th>
             </tr>
-          } @else {
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
             @for (trig of triggers(); track trig.id) {
               <tr class="hover:bg-slate-50/70 transition-colors">
-                <!-- Código -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-black bg-blue-50 text-blue-800 border border-blue-200">
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <span class="inline-flex items-center justify-center min-w-[40px] px-2.5 py-1 rounded-lg bg-clinical-50 text-clinical-700 border border-clinical-200 font-bold uppercase whitespace-nowrap shrink-0">
                     {{ trig.code }}
                   </span>
                 </td>
-
-                <!-- Módulo -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span class="text-xs font-semibold text-slate-600">
-                    {{ trig.moduleCode }} - {{ trig.moduleName }}
+                <td class="px-5 py-3.5">
+                  <div class="font-semibold text-slate-900 text-sm">{{ trig.name }}</div>
+                  <div class="text-xs text-slate-500 line-clamp-1 mt-0.5">{{ trig.description }}</div>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 whitespace-nowrap shrink-0">
+                    {{ trig.moduleName }}
                   </span>
                 </td>
-
-                <!-- Nome -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="font-bold text-slate-900 text-sm max-w-xs truncate" [title]="trig.name">
-                    {{ trig.name }}
-                  </div>
-                </td>
-
-                <!-- Descrição/Diretriz -->
-                <td class="px-6 py-4 max-w-md truncate text-slate-500 text-xs" [title]="trig.description">
-                  {{ trig.description }}
-                </td>
-
-                <!-- Status -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span [ngClass]="trig.isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium px-2 py-0.5 rounded text-xs' : 'bg-rose-50 text-rose-700 border border-rose-200 font-medium px-2 py-0.5 rounded text-xs'">
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0"
+                    [ngClass]="
+                      trig.isActive
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                    "
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full" [ngClass]="trig.isActive ? 'bg-emerald-500' : 'bg-slate-400'"></span>
                     {{ trig.isActive ? 'Ativo' : 'Inativo' }}
                   </span>
                 </td>
-
-                <!-- Ações -->
-                <td class="px-6 py-4 whitespace-nowrap text-right space-x-1">
-                  <!-- Editar -->
-                  <button
-                    type="button"
-                    (click)="openEditModal(trig)"
-                    class="p-1.5 text-slate-500 hover:text-clinical-600 hover:bg-slate-100 rounded-lg transition-colors"
-                    title="Editar gatilho"
-                    aria-label="Editar"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                  </button>
-
-                  <!-- Toggle Status -->
-                  <button
-                    type="button"
-                    (click)="openStatusDialog(trig)"
-                    class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-slate-100 rounded-lg transition-colors"
-                    [title]="trig.isActive ? 'Inativar gatilho' : 'Ativar gatilho'"
-                    aria-label="Alterar status"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                    </svg>
-                  </button>
-
-                  <!-- Excluir -->
-                  <button
-                    type="button"
-                    (click)="openDeleteDialog(trig)"
-                    class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors"
-                    title="Excluir gatilho"
-                    aria-label="Excluir"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
+                <td class="px-5 py-3.5 whitespace-nowrap text-right">
+                  <div class="inline-flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      (click)="navigateToEdit(trig)"
+                      class="sigea-btn-secondary !h-8 !px-3 !text-xs"
+                      title="Editar gatilho"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      (click)="openStatusDialog(trig)"
+                      class="sigea-btn-secondary !h-8 !px-3 !text-xs"
+                      [title]="trig.isActive ? 'Inativar gatilho' : 'Ativar gatilho'"
+                    >
+                      {{ trig.isActive ? 'Inativar' : 'Ativar' }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="openDeleteDialog(trig)"
+                      class="sigea-btn-danger !h-8 !px-3 !text-xs"
+                      title="Excluir gatilho"
+                    >
+                      Excluir
+                    </button>
+                  </div>
                 </td>
               </tr>
             }
-          }
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Paginador Padronizado -->
+    <!-- Lista em Cards Mobile (100% de paridade de ações) -->
+    <div class="sigea-mobile-list">
+      @for (trig of triggers(); track trig.id) {
+        <article class="sigea-card !p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="inline-flex items-center justify-center min-w-[40px] px-2.5 py-1 rounded-lg bg-clinical-50 text-clinical-700 border border-clinical-200 font-bold text-xs uppercase whitespace-nowrap shrink-0">
+                {{ trig.code }}
+              </span>
+              <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 truncate">
+                {{ trig.moduleName }}
+              </span>
+            </div>
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0"
+              [ngClass]="
+                trig.isActive
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              "
+            >
+              <span class="w-1.5 h-1.5 rounded-full" [ngClass]="trig.isActive ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+              {{ trig.isActive ? 'Ativo' : 'Inativo' }}
+            </span>
+          </div>
+
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">{{ trig.name }}</h2>
+            <p class="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">{{ trig.description }}</p>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              (click)="navigateToEdit(trig)"
+              class="sigea-btn-secondary !h-9 !px-2 !text-xs w-full"
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              (click)="openStatusDialog(trig)"
+              class="sigea-btn-secondary !h-9 !px-2 !text-xs w-full"
+            >
+              {{ trig.isActive ? 'Inativar' : 'Ativar' }}
+            </button>
+            <button
+              type="button"
+              (click)="openDeleteDialog(trig)"
+              class="sigea-btn-danger !h-9 !px-2 !text-xs w-full"
+            >
+              Excluir
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+
     <app-data-table-pagination
       [pageData]="pageData()"
       [loading]="isLoading()"
       (pageChange)="onPageChange($event)"
     />
-  </div>
   }
+
+  <!-- Diálogo de Confirmação de Status -->
+  <app-confirm-dialog
+    [isOpen]="isStatusDialogOpen()"
+    [title]="targetTrigger()?.isActive ? 'Inativar Gatilho GTT' : 'Ativar Gatilho GTT'"
+    [message]="
+      targetTrigger()?.isActive
+        ? 'Deseja inativar o gatilho ' + (targetTrigger()?.code || '') + '? Ele deixará de aparecer no guia ativo.'
+        : 'Deseja reativar o gatilho ' + (targetTrigger()?.code || '') + '?'
+    "
+    [confirmText]="targetTrigger()?.isActive ? 'Sim, Inativar' : 'Sim, Ativar'"
+    [isDestructive]="!!targetTrigger()?.isActive"
+    (confirmed)="onConfirmStatusChange()"
+    (cancelled)="isStatusDialogOpen.set(false)"
+  />
+
+  <!-- Diálogo de Confirmação de Exclusão -->
+  <app-confirm-dialog
+    [isOpen]="isDeleteDialogOpen()"
+    title="Excluir Gatilho GTT"
+    [message]="
+      'Tem certeza que deseja excluir permanentemente o gatilho ' +
+      (targetTrigger()?.code || '') +
+      '? Esta ação não poderá ser desfeita.'
+    "
+    confirmText="Sim, Excluir"
+    [isDestructive]="true"
+    (confirmed)="onConfirmDelete()"
+    (cancelled)="isDeleteDialogOpen.set(false)"
+  />
 </div>
-
-<!-- Modal de Cadastro / Edição -->
-<app-trigger-form-modal
-  [isOpen]="isFormModalOpen()"
-  [trigger]="selectedTrigger()"
-  [modules]="availableModules()"
-  (saved)="onTriggerSaved()"
-  (closed)="isFormModalOpen.set(false)"
-/>
-
-<!-- Diálogo de Status -->
-<app-confirm-dialog
-  [isOpen]="isStatusDialogOpen()"
-  [title]="targetTrigger()?.isActive ? 'Inativar Gatilho' : 'Ativar Gatilho'"
-  [message]="
-    targetTrigger()?.isActive
-      ? 'Tem certeza de que deseja inativar o gatilho ' + targetTrigger()?.code + ' - ' + targetTrigger()?.name + '?'
-      : 'Deseja reativar o gatilho ' + targetTrigger()?.code + ' - ' + targetTrigger()?.name + '?'
-  "
-  [confirmText]="targetTrigger()?.isActive ? 'Inativar' : 'Ativar'"
-  [isDestructive]="!!targetTrigger()?.isActive"
-  (confirmed)="onConfirmStatusChange()"
-  (cancelled)="isStatusDialogOpen.set(false)"
-/>
-
-<!-- Diálogo de Exclusão -->
-<app-confirm-dialog
-  [isOpen]="isDeleteDialogOpen()"
-  title="Excluir Gatilho GTT"
-  [message]="
-    'Atenção: Tem certeza de que deseja excluir permanentemente o gatilho ' +
-    targetTrigger()?.code + ' - ' + targetTrigger()?.name + '? Esta ação é irreversível.'
-  "
-  confirmText="Excluir Permanentemente"
-  [isDestructive]="true"
-  (confirmed)="onConfirmDelete()"
-  (cancelled)="isDeleteDialogOpen.set(false)"
-/>

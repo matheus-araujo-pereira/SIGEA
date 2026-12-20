@@ -3,9 +3,12 @@
         <button
           type="button"
           (click)="goBack.emit()"
-          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors shadow-xs shrink-0"
+          class="sigea-btn-secondary !h-9 !px-3 !text-xs shrink-0"
         >
-          Voltar
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>Voltar</span>
         </button>
         <div class="min-w-0 flex-1 space-y-1">
           <div class="flex flex-wrap items-center gap-2">

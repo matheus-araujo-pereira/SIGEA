@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AcademicClassDetailDTO } from '../../../models/academic-class.model';
+import { PageHeaderComponent } from '../../../../../common/components/page-header/page-header.component';
 
 /**
  * Componente atômico para exibição do cabeçalho da turma, dados do docente,
@@ -9,7 +10,7 @@ import { AcademicClassDetailDTO } from '../../../models/academic-class.model';
 @Component({
   selector: 'app-class-header-info',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PageHeaderComponent],
   templateUrl: './class-header-info.component.html',
 })
 export class ClassHeaderInfoComponent {

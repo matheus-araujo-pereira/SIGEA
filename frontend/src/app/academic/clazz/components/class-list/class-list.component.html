@@ -1,293 +1,275 @@
-<div class="space-y-6">
-  <!-- Cabeçalho -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div>
-      <h2 class="text-2xl font-black text-slate-900 tracking-tight">
-        {{ isMyClassesView ? 'Minhas Turmas' : 'Gestão de Turmas Acadêmicas' }}
-      </h2>
-      <p class="text-xs text-slate-500 mt-1">
-        {{ isMyClassesView
-            ? 'Turmas nas quais você está vinculado como docente titular ou estudante matriculado'
-            : 'Controle de turmas, docentes responsáveis e períodos letivos da UFS'
-        }}
-      </p>
+<div class="sigea-page">
+  <app-page-header
+    eyebrow="Gestão Acadêmica"
+    [title]="isMyClassesView ? 'Minhas Turmas' : 'Turmas Acadêmicas'"
+    [subtitle]="
+      isMyClassesView
+        ? 'Acesse suas turmas vinculadas, prontuários clínicos simulados e avaliações IHI-GTT'
+        : 'Gerencie turmas, docentes titulares, matrículas e encerramento de períodos letivos'
+    "
+  >
+    <div headerActions class="w-full sm:w-auto">
+      @if (isAdmin) {
+        <button
+          type="button"
+          (click)="navigateToCreate()"
+          class="sigea-btn-primary w-full sm:w-auto"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Nova Turma</span>
+        </button>
+      }
     </div>
+  </app-page-header>
 
-    @if (isAdmin) {
-      <button
-        type="button"
-        (click)="openCreateModal()"
-        class="inline-flex items-center justify-center px-4 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-sm rounded-lg transition-colors gap-2 shadow-sm"
-      >
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+  <!-- Barra de Filtros (Admin visão geral) -->
+  @if (!isMyClassesView) {
+    <div class="sigea-filter-bar">
+      <div class="relative flex-1 w-full">
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearchChange()"
+          placeholder="Buscar por disciplina, código da turma ou período..."
+          class="sigea-input pl-9"
+        />
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <span>Nova Turma</span>
-      </button>
-    }
-  </div>
+      </div>
 
-  <!-- Filtros de Pesquisa -->
-  <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center gap-4">
-    <!-- Campo Busca -->
-    <div class="relative flex-1 w-full">
-      <input
-        type="text"
-        [(ngModel)]="searchQuery"
-        (ngModelChange)="onSearchChange()"
-        placeholder="Buscar por disciplina, código de turma ou período letivo..."
-        class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
-      />
-      <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-      </svg>
+      <div class="w-full sm:w-48">
+        <select
+          [(ngModel)]="selectedStatus"
+          (ngModelChange)="onFilterChange()"
+          class="sigea-input"
+          aria-label="Filtrar por status da turma"
+        >
+          <option [ngValue]="null">Todos os Status</option>
+          <option [ngValue]="false">Somente Ativas</option>
+          <option [ngValue]="true">Somente Encerradas</option>
+        </select>
+      </div>
     </div>
+  }
 
-    <!-- Filtro Status -->
-    <div class="w-full md:w-48">
-      <select
-        [(ngModel)]="selectedStatus"
-        (ngModelChange)="onFilterChange()"
-        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
-      >
-        <option [ngValue]="null">Todos os Status</option>
-        <option [ngValue]="false">Apenas Ativas</option>
-        <option [ngValue]="true">Apenas Encerradas</option>
-      </select>
-    </div>
-  </div>
-
-  <!-- Tabela Padronizada com 10 Registros por Página -->
+  <!-- Carregamento / Vazio / Listagens -->
   @if (isLoading()) {
     <app-skeleton-loader
       variant="table"
-      [rows]="6"
+      [rows]="5"
       [columns]="5"
       ariaLabel="Carregando turmas acadêmicas..."
     />
+  } @else if (classes().length === 0) {
+    <app-empty-state
+      title="Nenhuma turma encontrada"
+      [description]="
+        isMyClassesView
+          ? 'Você ainda não possui turmas vinculadas no período atual.'
+          : 'Não há turmas acadêmicas correspondentes aos filtros informados.'
+      "
+      [actionLabel]="isAdmin ? 'Nova Turma' : null"
+      (actionClick)="navigateToCreate()"
+    />
   } @else {
-  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-    <!-- Versão Mobile (Cards empilhados sem rolagem horizontal) -->
-    <div class="md:hidden divide-y divide-slate-100">
-      @for (clazz of classes(); track clazz.id) {
-        <div class="p-4 flex flex-col gap-3">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <span class="font-bold text-slate-900 block text-sm leading-snug break-words">{{ clazz.formattedName }}</span>
-              <span class="text-[11px] text-slate-500 block mt-0.5">{{ clazz.subjectName }} • Turma {{ clazz.classCode }}</span>
-            </div>
-            @if (!clazz.isClosed) {
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
-                Ativa
-              </span>
-            } @else {
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0">
-                Encerrada
-              </span>
+    <!-- Tabela Desktop -->
+    <div class="sigea-table-wrapper">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+          <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+            <tr>
+              <th class="px-5 py-3.5">Turma</th>
+              <th class="px-5 py-3.5">Docente Titular</th>
+              <th class="px-5 py-3.5">Estudantes</th>
+              <th class="px-5 py-3.5">Status</th>
+              <th class="px-5 py-3.5 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            @for (clazz of classes(); track clazz.id) {
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="px-5 py-3.5">
+                  <div class="font-semibold text-slate-900 text-sm">{{ clazz.formattedName }}</div>
+                  <div class="text-xs text-slate-500 mt-0.5">
+                    {{ clazz.subjectName }} • {{ clazz.classCode }} • {{ clazz.academicPeriod }}
+                  </div>
+                </td>
+                <td class="px-5 py-3.5">
+                  <div class="font-medium text-slate-800">{{ clazz.professorName }}</div>
+                  <div class="text-[11px] text-slate-500 font-mono">{{ clazz.professorEmail }}</div>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 whitespace-nowrap shrink-0">
+                    {{ clazz.studentCount }} discente(s)
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0"
+                    [ngClass]="
+                      !clazz.isClosed
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                    "
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full" [ngClass]="!clazz.isClosed ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+                    {{ clazz.isClosed ? 'Encerrada' : 'Ativa' }}
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap text-right">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      (click)="viewClassDetail(clazz.id)"
+                      class="sigea-btn-primary !h-8 !px-2.5 !text-xs"
+                      title="Ver Turma e Atividades"
+                    >
+                      Acessar
+                    </button>
+                    @if (isAdmin || isProfessor) {
+                      <button
+                        type="button"
+                        (click)="viewDashboard(clazz.id)"
+                        class="sigea-btn-secondary !h-8 !px-2.5 !text-xs"
+                        title="Indicadores GTT e Pedagógicos"
+                      >
+                        Dashboard
+                      </button>
+                    }
+                    @if (isAdmin) {
+                      <button
+                        type="button"
+                        (click)="navigateToEdit(clazz.id)"
+                        class="sigea-btn-secondary !h-8 !px-2.5 !text-xs"
+                        title="Editar Turma"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        (click)="confirmToggleStatus(clazz)"
+                        class="sigea-btn-secondary !h-8 !px-2.5 !text-xs"
+                        [title]="clazz.isClosed ? 'Reabrir Turma' : 'Encerrar Turma'"
+                      >
+                        {{ clazz.isClosed ? 'Reabrir' : 'Encerrar' }}
+                      </button>
+                      <button
+                        type="button"
+                        (click)="confirmDelete(clazz)"
+                        class="sigea-btn-danger !h-8 !px-2.5 !text-xs"
+                        title="Excluir Turma"
+                      >
+                        Excluir
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
             }
-          </div>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
-          <div class="text-xs text-slate-600">
-            <span class="font-semibold text-slate-800">{{ clazz.professorName }}</span>
-            <span class="block text-[11px] text-slate-400 font-mono truncate">{{ clazz.professorEmail }}</span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2 text-[11px]">
-            <span class="px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700">Período {{ clazz.academicPeriod }}</span>
-            <span class="px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700">{{ clazz.studentCount }} aluno(s)</span>
-            <span class="px-2 py-0.5 rounded-full font-bold bg-clinical-50 text-clinical-800">{{ clazz.activityCount }} atividade(s)</span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              type="button"
-              (click)="viewClassDetail(clazz.id)"
-              class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-clinical-600 hover:bg-clinical-700 rounded-xl transition-colors"
+    <!-- Lista em Cards Mobile (100% de paridade por perfil) -->
+    <div class="sigea-mobile-list">
+      @for (clazz of classes(); track clazz.id) {
+        <article class="sigea-card !p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-clinical-50 text-clinical-700 border border-clinical-200 whitespace-nowrap shrink-0">
+              {{ clazz.academicPeriod }}
+            </span>
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0"
+              [ngClass]="
+                !clazz.isClosed
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              "
             >
-              <span>Acessar Turma</span>
-              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-            @if (isAdmin || isProfessor) {
+              <span class="w-1.5 h-1.5 rounded-full" [ngClass]="!clazz.isClosed ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+              {{ clazz.isClosed ? 'Encerrada' : 'Ativa' }}
+            </span>
+          </div>
+
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold text-slate-900 break-words">{{ clazz.formattedName }}</h2>
+            <p class="text-xs text-slate-600 mt-1">
+              Docente: <span class="font-semibold text-slate-800">{{ clazz.professorName }}</span>
+            </p>
+            <p class="text-xs text-slate-500 mt-0.5">
+              {{ clazz.studentCount }} discente(s) matriculado(s)
+            </p>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex flex-col gap-2">
+            <div class="grid gap-2" [ngClass]="isAdmin || isProfessor ? 'grid-cols-2' : 'grid-cols-1'">
               <button
                 type="button"
-                (click)="viewDashboard(clazz.id)"
-                class="px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors"
-                title="Indicadores GTT e Pedagógicos"
+                (click)="viewClassDetail(clazz.id)"
+                class="sigea-btn-primary !h-9 !px-3 !text-xs w-full"
               >
-                Indicadores
+                Ver Turma
               </button>
+              @if (isAdmin || isProfessor) {
+                <button
+                  type="button"
+                  (click)="viewDashboard(clazz.id)"
+                  class="sigea-btn-secondary !h-9 !px-3 !text-xs w-full"
+                >
+                  Dashboard GTT
+                </button>
+              }
+            </div>
+
+            @if (isAdmin) {
+              <div class="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  (click)="navigateToEdit(clazz.id)"
+                  class="sigea-btn-secondary !h-9 !px-2 !text-xs w-full"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  (click)="confirmToggleStatus(clazz)"
+                  class="sigea-btn-secondary !h-9 !px-2 !text-xs w-full"
+                >
+                  {{ clazz.isClosed ? 'Reabrir' : 'Encerrar' }}
+                </button>
+                <button
+                  type="button"
+                  (click)="confirmDelete(clazz)"
+                  class="sigea-btn-danger !h-9 !px-2 !text-xs w-full"
+                >
+                  Excluir
+                </button>
+              </div>
             }
           </div>
-        </div>
-      } @empty {
-        <div class="px-4 py-10 text-center text-xs text-slate-400">
-          Nenhuma turma acadêmica encontrada com os filtros selecionados.
-        </div>
+        </article>
       }
     </div>
 
-    <!-- Versão Desktop (Tabela completa) -->
-    <div class="hidden md:block overflow-x-auto">
-      <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-        <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
-          <tr>
-            <th scope="col" class="px-6 py-3.5">Denominação da Turma</th>
-            <th scope="col" class="px-6 py-3.5">Docente Responsável</th>
-            <th scope="col" class="px-6 py-3.5 text-center">Período</th>
-            <th scope="col" class="px-6 py-3.5 text-center">Alunos</th>
-            <th scope="col" class="px-6 py-3.5 text-center">Atividades</th>
-            <th scope="col" class="px-6 py-3.5 text-center">Status</th>
-            <th scope="col" class="px-6 py-3.5 text-right">Ações</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100 font-medium">
-          @for (clazz of classes(); track clazz.id) {
-            <tr class="hover:bg-slate-50/60 transition-colors">
-              <td class="px-6 py-4">
-                <span class="font-bold text-slate-900 block text-sm">{{ clazz.formattedName }}</span>
-                <span class="text-[11px] text-slate-500">{{ clazz.subjectName }} • Turma {{ clazz.classCode }}</span>
-              </td>
-              <td class="px-6 py-4">
-                <p class="font-bold text-slate-900">{{ clazz.professorName }}</p>
-                <p class="text-[11px] text-slate-400 font-mono">{{ clazz.professorEmail }}</p>
-              </td>
-              <td class="px-6 py-4 text-center font-bold text-slate-700">
-                {{ clazz.academicPeriod }}
-              </td>
-              <td class="px-6 py-4 text-center">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
-                  {{ clazz.studentCount }}
-                </span>
-              </td>
-              <td class="px-6 py-4 text-center">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-clinical-50 text-clinical-800">
-                  {{ clazz.activityCount }}
-                </span>
-              </td>
-              <td class="px-6 py-4 text-center">
-                @if (!clazz.isClosed) {
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Ativa
-                  </span>
-                } @else {
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                    Encerrada
-                  </span>
-                }
-              </td>
-              <td class="px-6 py-4 text-right space-x-1 whitespace-nowrap">
-                <!-- Ver Detalhes / Turma -->
-                <button
-                  type="button"
-                  (click)="viewClassDetail(clazz.id)"
-                  class="px-2.5 py-1.5 text-xs font-bold text-clinical-600 hover:bg-clinical-50 rounded-lg transition-colors inline-flex items-center gap-1"
-                  title="Ver Turma e Atividades"
-                >
-                  <span>Acessar</span>
-                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                  </svg>
-                </button>
-
-                <!-- Painel Analítico da Turma (Admin ou Professor) -->
-                @if (isAdmin || isProfessor) {
-                  <button
-                    type="button"
-                    (click)="viewDashboard(clazz.id)"
-                    class="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors inline-flex"
-                    title="Indicadores GTT e Pedagógicos"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                    </svg>
-                  </button>
-                }
-
-                <!-- Ações de Admin -->
-                @if (isAdmin) {
-                  <!-- Editar -->
-                  <button
-                    type="button"
-                    (click)="openEditModal(clazz.id)"
-                    class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors inline-flex"
-                    title="Editar Turma"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                    </svg>
-                  </button>
-
-                  <!-- Encerrar ou Reabrir -->
-                  <button
-                    type="button"
-                    (click)="confirmToggleStatus(clazz)"
-                    class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors inline-flex"
-                    [title]="clazz.isClosed ? 'Reabrir Turma' : 'Encerrar Turma'"
-                  >
-                    @if (!clazz.isClosed) {
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
-                    } @else {
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-                      </svg>
-                    }
-                  </button>
-
-                  <!-- Excluir -->
-                  <button
-                    type="button"
-                    (click)="confirmDelete(clazz)"
-                    class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors inline-flex"
-                    title="Excluir Turma"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
-                }
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="7" class="px-6 py-12 text-center text-slate-400">
-                Nenhuma turma acadêmica encontrada com os filtros selecionados.
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Paginação Padronizada (10 Itens) -->
     <app-data-table-pagination
       [pageData]="pageData()"
+      [loading]="isLoading()"
       (pageChange)="onPageChange($event)"
     />
-  </div>
   }
 
-  <!-- Modal de Formulário (Criar / Editar - Apenas Admin) -->
-  @if (isAdmin) {
-    <app-class-form
-      [isOpen]="isFormModalOpen()"
-      [classId]="selectedClassId()"
-      (close)="closeFormModal()"
-      (saved)="onClassSaved()"
-    />
-  }
-
-  <!-- Modal de Confirmação para Ações Destrutivas ou Reversíveis -->
+  <!-- Modal de Confirmação para Encerramento / Exclusão -->
   <app-confirm-dialog
     [isOpen]="isConfirmDialogOpen()"
     [title]="confirmDialogTitle()"
     [message]="confirmDialogMessage()"
     [confirmText]="confirmDialogActionText()"
     [isDestructive]="confirmDialogIsDestructive()"
-    (confirm)="executeConfirmedAction()"
-    (cancel)="closeConfirmDialog()"
+    (confirmed)="executeConfirmedAction()"
+    (cancelled)="closeConfirmDialog()"
   />
 </div>

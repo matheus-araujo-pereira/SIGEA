@@ -1,124 +1,102 @@
-    <div class="space-y-6">
-      <!-- Barra Superior / Botão Voltar -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="flex flex-col gap-6">
+  <app-page-header
+    eyebrow="Turma Acadêmica"
+    [eyebrowMeta]="classData().academicPeriod"
+    [title]="classData().formattedName"
+    [subtitle]="
+      'Disciplina: ' + classData().subjectName + ' • Turma: ' + classData().classCode + ' • Período: ' + classData().academicPeriod
+    "
+    [badgeText]="classData().isClosed ? 'Encerrada' : 'Ativa'"
+    [badgeVariant]="classData().isClosed ? 'neutral' : 'success'"
+    [showBack]="true"
+    backLabel="Voltar"
+    (backClick)="goBack.emit()"
+  >
+    <div headerActions class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+      @if (isAdmin() || isProfessor()) {
         <button
           type="button"
-          (click)="goBack.emit()"
-          class="inline-flex items-center justify-center self-start sm:self-auto px-3.5 py-2 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-xs rounded-lg transition-colors shadow-sm gap-2"
+          (click)="downloadBulletin.emit()"
+          class="sigea-btn-secondary !h-9 !px-3 !text-xs w-full sm:w-auto"
+          title="Baixar Boletim Epidemiológico em PDF"
         >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          <svg class="w-4 h-4 text-clinical-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          <span>Voltar para Turmas</span>
+          <span>Boletim (PDF)</span>
         </button>
 
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          @if (isAdmin() || isProfessor()) {
-            <button
-              type="button"
-              (click)="downloadBulletin.emit()"
-              class="inline-flex items-center justify-center px-3.5 py-2 bg-white hover:bg-clinical-50 active:bg-clinical-100 text-clinical-700 border border-clinical-200 font-medium text-xs rounded-lg transition-colors shadow-sm gap-2"
-              title="Baixar Boletim Epidemiológico em PDF"
-            >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <span>Boletim (PDF)</span>
-            </button>
+        <button
+          type="button"
+          (click)="downloadResearch.emit()"
+          class="sigea-btn-secondary !h-9 !px-3 !text-xs w-full sm:w-auto"
+          title="Exportar Base de Dados de Pesquisa (CSV)"
+        >
+          <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Dados (CSV)</span>
+        </button>
 
-            <button
-              type="button"
-              (click)="downloadResearch.emit()"
-              class="inline-flex items-center justify-center px-3.5 py-2 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-200 font-medium text-xs rounded-lg transition-colors shadow-sm gap-2"
-              title="Exportar Base de Dados de Pesquisa (CSV)"
-            >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              <span>Dados (CSV)</span>
-            </button>
+        <button
+          type="button"
+          (click)="viewDashboard.emit()"
+          class="sigea-btn-secondary !h-9 !px-3 !text-xs w-full sm:w-auto !border-emerald-200 !text-emerald-700 hover:!bg-emerald-50"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span>Painel Analítico GTT</span>
+        </button>
+      }
 
-            <button
-              type="button"
-              (click)="viewDashboard.emit()"
-              class="inline-flex items-center justify-center px-3.5 py-2 bg-white hover:bg-emerald-50 active:bg-emerald-100 text-emerald-700 border border-emerald-200 font-medium text-xs rounded-lg transition-colors shadow-sm gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-              </svg>
-              <span>Painel Analítico GTT</span>
-            </button>
-          }
+      @if ((isAdmin() || isProfessor()) && !classData().isClosed) {
+        <button
+          type="button"
+          (click)="createNewActivity.emit()"
+          class="sigea-btn-primary !h-9 !px-3.5 !text-xs w-full sm:w-auto"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Nova Atividade</span>
+        </button>
+      }
+    </div>
+  </app-page-header>
 
-          @if ((isAdmin() || isProfessor()) && !classData().isClosed) {
-            <button
-              type="button"
-              (click)="createNewActivity.emit()"
-              class="inline-flex items-center justify-center px-4 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-sm rounded-lg transition-colors shadow-sm gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-              </svg>
-              <span>Nova Atividade</span>
-            </button>
-          }
+  <!-- Card Resumo do Docente e Métricas -->
+  <section class="sigea-card flex flex-col gap-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-3 min-w-0 flex-1">
+        <div class="w-10 h-10 rounded-xl bg-clinical-100 text-clinical-700 flex items-center justify-center font-black text-sm shrink-0">
+          Doc
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Docente Responsável</p>
+          <p class="text-sm font-bold text-slate-900 truncate">{{ classData().professorName }}</p>
+          <p class="text-xs text-slate-500 font-mono truncate">{{ classData().professorEmail }}</p>
         </div>
       </div>
 
-      <!-- Card Principal da Turma -->
-      <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-              <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight break-words">{{ classData().formattedName }}</h1>
-              @if (!classData().isClosed) {
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Ativa
-                </span>
-              } @else {
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                  Encerrada
-                </span>
-              }
-            </div>
-            <p class="text-xs text-slate-500 mt-1">
-              Disciplina: <strong class="text-slate-800">{{ classData().subjectName }}</strong> •
-              Turma: <strong class="text-slate-800">{{ classData().classCode }}</strong> •
-              Período: <strong class="text-slate-800">{{ classData().academicPeriod }}</strong>
-            </p>
-          </div>
-
-          <!-- Card Resumo do Professor -->
-          <div class="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-clinical-100 text-clinical-700 flex items-center justify-center font-black text-sm shrink-0">
-              Doc
-            </div>
-            <div class="min-w-0">
-              <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Docente Responsável</p>
-              <p class="text-xs font-bold text-slate-900 truncate">{{ classData().professorName }}</p>
-              <p class="text-[11px] text-slate-500 font-mono truncate">{{ classData().professorEmail }}</p>
-            </div>
-          </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-[1.4]">
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100">
+          <span class="text-slate-500 font-medium block text-[11px]">Estudantes</span>
+          <span class="text-xl font-black text-slate-900">{{ classData().studentCount }}</span>
         </div>
-
-        <!-- Métricas Resumo -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-100 text-xs">
-          <div class="p-3 bg-slate-50/60 rounded-2xl">
-            <span class="text-slate-400 font-medium block text-[11px]">Estudantes</span>
-            <span class="text-xl font-black text-slate-900">{{ classData().studentCount }}</span>
-          </div>
-          <div class="p-3 bg-slate-50/60 rounded-2xl">
-            <span class="text-slate-400 font-medium block text-[11px]">Atividades Avaliativas</span>
-            <span class="text-xl font-black text-slate-900">{{ activitiesCount() }}</span>
-          </div>
-          <div class="p-3 bg-slate-50/60 rounded-2xl">
-            <span class="text-slate-400 font-medium block text-[11px]">Período Letivo</span>
-            <span class="text-xl font-black text-clinical-700">{{ classData().academicPeriod }}</span>
-          </div>
-          <div class="p-3 bg-slate-50/60 rounded-2xl">
-            <span class="text-slate-400 font-medium block text-[11px]">Instituição</span>
-            <span class="text-xl font-black text-slate-900">UFS</span>
-          </div>
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100">
+          <span class="text-slate-500 font-medium block text-[11px]">Atividades</span>
+          <span class="text-xl font-black text-slate-900">{{ activitiesCount() }}</span>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100">
+          <span class="text-slate-500 font-medium block text-[11px]">Período</span>
+          <span class="text-xl font-black text-clinical-700">{{ classData().academicPeriod }}</span>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100">
+          <span class="text-slate-500 font-medium block text-[11px]">Instituição</span>
+          <span class="text-xl font-black text-slate-900">UFS</span>
         </div>
       </div>
     </div>
+  </section>
+</div>

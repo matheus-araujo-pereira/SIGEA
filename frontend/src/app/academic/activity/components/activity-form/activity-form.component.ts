@@ -21,6 +21,8 @@ import { PrescriptionsEditorComponent } from './prescriptions-editor/prescriptio
 import { LabExamsEditorComponent } from './lab-exams-editor/lab-exams-editor.component';
 import { ProceduresEditorComponent } from './procedures-editor/procedures-editor.component';
 import { ExpectedTriggersEditorComponent } from './expected-triggers-editor/expected-triggers-editor.component';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { FormActionsFooterComponent } from '../../../../common/components/form-actions-footer/form-actions-footer.component';
 
 /**
  * Componente orquestrador para criação e edição de Atividades Avaliativas com Prontuário Simulado estruturado.
@@ -32,6 +34,8 @@ import { ExpectedTriggersEditorComponent } from './expected-triggers-editor/expe
     CommonModule,
     ReactiveFormsModule,
     RouterModule,
+    PageHeaderComponent,
+    FormActionsFooterComponent,
     TemplateSelectorComponent,
     ActivityInfoFormComponent,
     PatientDemographicsFormComponent,

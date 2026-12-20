@@ -1,0 +1,28 @@
+<div class="sigea-card !p-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+  @if (showCancel()) {
+    <button
+      type="button"
+      class="sigea-btn-secondary w-full sm:w-auto"
+      [disabled]="submitting()"
+      (click)="onCancel()"
+    >
+      {{ cancelLabel() }}
+    </button>
+  }
+
+  <button
+    type="submit"
+    class="sigea-btn-primary w-full sm:w-auto"
+    [disabled]="submitDisabled() || submitting()"
+  >
+    @if (submitting()) {
+      <span
+        class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"
+        aria-hidden="true"
+      ></span>
+      <span>{{ submittingLabel() }}</span>
+    } @else {
+      <span>{{ submitLabel() }}</span>
+    }
+  </button>
+</div>
