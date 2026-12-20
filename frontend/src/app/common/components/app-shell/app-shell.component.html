@@ -193,8 +193,10 @@
                 <span class="text-xs">Minhas Atividades</span>
               }
             </a>
+          }
 
-            <!-- Avaliação SUS de Usabilidade (Discente) -->
+          <!-- Avaliação SUS de Usabilidade (Discente e Docente) -->
+          @if (authService.isStudent() || authService.isProfessor()) {
             <a
               routerLink="/sus/evaluation"
               routerLinkActive="bg-clinical-800 text-white font-semibold shadow-inner"
@@ -211,8 +213,8 @@
             </a>
           }
 
-          <!-- Pesquisa de Usabilidade SUS (Admin e Professor) -->
-          @if (authService.isAdmin() || authService.isProfessor()) {
+          <!-- Pesquisa de Usabilidade SUS Global (Exclusivo Admin) -->
+          @if (authService.isAdmin()) {
             <a
               routerLink="/admin/sus"
               routerLinkActive="bg-clinical-800 text-white font-semibold shadow-inner"

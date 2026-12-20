@@ -57,18 +57,18 @@
                 : 'bg-white border-amber-300/80 hover:border-clinical-500'
             "
           >
-            <div class="space-y-2">
-              <div class="flex items-start justify-between gap-2">
+            <div class="space-y-2 min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 @if (isActivityExpired(act)) {
-                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wider">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wider whitespace-nowrap shrink-0">
                     Prazo Expirado
                   </span>
                 } @else {
-                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider whitespace-nowrap shrink-0">
                     Prazo Aberto
                   </span>
                 }
-                <span class="text-[11px] font-semibold text-slate-400">
+                <span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">
                   Limite: <strong [class.text-rose-700]="isActivityExpired(act)" [class.text-slate-700]="!isActivityExpired(act)">{{ act.deadline | date:'dd/MM/yyyy HH:mm' }}</strong>
                 </span>
               </div>
@@ -194,19 +194,19 @@
                 </td>
                 <td class="px-6 py-4 text-center">
                   @if (sub.isGraded) {
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                       Corrigida
                     </span>
                   } @else if (isDraftExpired(sub)) {
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
                       Expirado
                     </span>
                   } @else if (sub.isDraft) {
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-clinical-50 text-clinical-700 border border-clinical-200">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-clinical-50 text-clinical-700 border border-clinical-200 whitespace-nowrap">
                       Rascunho (Em Andamento)
                     </span>
                   } @else {
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
                       Aguardando Docente
                     </span>
                   }

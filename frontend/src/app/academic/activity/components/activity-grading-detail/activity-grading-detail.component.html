@@ -1,4 +1,4 @@
-<div class="space-y-6 max-w-7xl mx-auto">
+<div class="w-full flex flex-col gap-6 pt-1 pb-8">
   <!-- Topo & Navegação -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div class="flex items-center gap-3 min-w-0">
@@ -38,25 +38,26 @@
     />
   } @else {
     @if (submission(); as sub) {
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <!-- Coluna Principal (2/3): Resolução do Estudante -->
-        <div class="lg:col-span-2 space-y-6">
+        <div class="lg:col-span-2 flex flex-col gap-6 min-w-0">
           <!-- Dados do Estudante & Submissão -->
-          <app-grading-student-card [submission]="sub" />
+          <app-grading-student-card class="block" [submission]="sub" />
 
           <!-- Análise de Concordância com o Padrão-Ouro (quando configurado na atividade) -->
           @if (sub.diagnosticConcordance; as concordance) {
-            <app-grading-concordance-card [concordance]="concordance" />
+            <app-grading-concordance-card class="block" [concordance]="concordance" />
           }
 
           <!-- 1. Gatilhos Clínicos e Dano Identificados -->
-          <app-grading-triggers-list [triggers]="sub.identifiedTriggers" />
+          <app-grading-triggers-list class="block" [triggers]="sub.identifiedTriggers" />
 
           <!-- 2. Ferramentas da Qualidade Submetidas (Sob demanda ao entrar na viewport) -->
           @defer (on viewport) {
-            <app-grading-quality-tools-view [qualityTools]="sub.qualityTools" />
+            <app-grading-quality-tools-view class="block" [qualityTools]="sub.qualityTools" />
           } @placeholder {
             <app-skeleton-loader
+              class="block"
               variant="section"
               ariaLabel="Carregando ferramentas da qualidade..."
             />
@@ -64,8 +65,9 @@
         </div>
 
         <!-- Coluna Lateral (1/3): Painel de Atribuição de Nota & Parecer Pedagógico -->
-        <div class="lg:col-span-1">
+        <div class="lg:col-span-1 lg:sticky lg:top-6 self-start">
           <app-grading-feedback-form
+            class="block"
             [gradeForm]="gradeForm"
             [isSubmitting]="isSubmitting()"
             [isGraded]="!!sub.isGraded"

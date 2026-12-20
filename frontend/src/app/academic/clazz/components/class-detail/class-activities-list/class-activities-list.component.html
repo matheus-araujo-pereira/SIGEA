@@ -7,38 +7,38 @@
       <div class="space-y-3">
         @for (act of activities(); track act.id) {
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:border-clinical-200 transition-all">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="space-y-1">
-                <div class="flex items-center gap-2">
-                  <h4 class="text-sm font-bold text-slate-900">{{ act.title }}</h4>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="text-sm font-bold text-slate-900 break-words">{{ act.title }}</h4>
                   @if (isActivityExpired(act)) {
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap shrink-0">
                       Prazo Expirado
                     </span>
                   } @else {
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
                       Prazo Aberto
                     </span>
                   }
                 </div>
                 <p class="text-xs text-slate-500 line-clamp-2">{{ act.description }}</p>
-                <div class="flex items-center gap-4 text-[11px] text-slate-400 pt-1">
-                  <span>Prazo: <strong class="text-slate-700">{{ act.deadline | date:'dd/MM/yyyy HH:mm' }}</strong></span>
-                  <span>•</span>
-                  <span>{{ act.submissionCount }} submissão(ões)</span>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 pt-0.5">
+                  <span class="whitespace-nowrap">Prazo: <strong class="text-slate-700">{{ act.deadline | date:'dd/MM/yyyy HH:mm' }}</strong></span>
+                  <span aria-hidden="true">•</span>
+                  <span class="whitespace-nowrap">{{ act.submissionCount }} submissão(ões)</span>
                 </div>
               </div>
 
               <!-- Botões de Ação da Atividade -->
-              <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+              <div class="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
                 @if (isStudent()) {
                   @if (isActivityExpired(act)) {
                     <button
                       type="button"
                       disabled
-                      class="inline-flex items-center justify-center px-3 py-2 bg-slate-100 text-slate-400 border border-slate-200 font-medium text-xs rounded-lg cursor-not-allowed gap-1.5"
+                      class="inline-flex items-center justify-center px-3 py-2 bg-slate-100 text-slate-400 border border-slate-200 font-medium text-xs rounded-lg cursor-not-allowed gap-1.5 whitespace-nowrap"
                     >
-                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                       </svg>
                       <span>Prazo Encerrado</span>
@@ -47,10 +47,10 @@
                     <button
                       type="button"
                       (click)="resolveActivity.emit(act.id)"
-                      class="inline-flex items-center justify-center px-3 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-xs rounded-lg transition-colors gap-1.5 shadow-sm"
+                      class="inline-flex items-center justify-center px-3 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-xs rounded-lg transition-colors gap-1.5 shadow-sm whitespace-nowrap"
                     >
                       <span>Acessar Prontuário</span>
-                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                       </svg>
                     </button>
@@ -62,10 +62,10 @@
                   <button
                     type="button"
                     (click)="viewSubmissions.emit(act.id)"
-                    class="inline-flex items-center justify-center px-3 py-2 bg-white hover:bg-clinical-50 active:bg-clinical-100 text-clinical-700 border border-clinical-200 font-medium text-xs rounded-lg transition-colors shadow-sm gap-1.5"
+                    class="inline-flex items-center justify-center px-3 py-2 bg-white hover:bg-clinical-50 active:bg-clinical-100 text-clinical-700 border border-clinical-200 font-medium text-xs rounded-lg transition-colors shadow-sm gap-1.5 whitespace-nowrap"
                     title="Corrigir e avaliar submissões dos alunos"
                   >
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                     </svg>
                     <span>Correções ({{ act.submissionCount }})</span>

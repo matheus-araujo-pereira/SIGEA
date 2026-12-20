@@ -184,7 +184,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./academic/sus/components/sus-dashboard/sus-dashboard.component').then((m) => m.SusDashboardComponent),
         canActivate: [roleGuard],
-        data: { roles: ['ADMIN', 'PROFESSOR'] },
+        data: { roles: ['ADMIN'] },
       },
     ],
   },

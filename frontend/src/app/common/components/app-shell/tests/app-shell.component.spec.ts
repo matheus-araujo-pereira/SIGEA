@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { AppShellComponent } from '../app-shell.component';
+import { routes } from '../../../../app.routes';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { User } from '../../../../user/models/user.model';
 
@@ -178,5 +179,37 @@ describe('AppShellComponent', () => {
     eventsSubject.next(new NavigationEnd(1, '/gtt/modules', '/gtt/modules'));
 
     expect(component.isMobileMenuOpen()).toBe(false);
+  });
+
+  it('deve restringir menu Pesquisa SUS (/admin/sus) exclusivamente a ADMIN e exibir Avaliação SUS (/sus/evaluation) para PROFESSOR e STUDENT', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // ADMIN vê Pesquisa SUS (/admin/sus) e não vê Avaliação SUS
+    expect(compiled.querySelector('a[href="/admin/sus"]')).toBeTruthy();
+    expect(compiled.querySelector('a[href="/sus/evaluation"]')).toBeNull();
+
+    // PROFESSOR não vê Pesquisa SUS (/admin/sus) e vê Avaliação SUS (/sus/evaluation)
+    authServiceMock.isAdmin.mockReturnValue(false);
+    authServiceMock.isProfessor.mockReturnValue(true);
+    authServiceMock.isStudent.mockReturnValue(false);
+    authServiceMock.currentUser.mockReturnValue({ ...mockAdmin, role: 'PROFESSOR' });
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('a[href="/admin/sus"]')).toBeNull();
+    expect(compiled.querySelector('a[href="/sus/evaluation"]')).toBeTruthy();
+
+    // STUDENT não vê Pesquisa SUS (/admin/sus) e vê Avaliação SUS (/sus/evaluation)
+    authServiceMock.isProfessor.mockReturnValue(false);
+    authServiceMock.isStudent.mockReturnValue(true);
+    authServiceMock.currentUser.mockReturnValue({ ...mockAdmin, role: 'STUDENT' });
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('a[href="/admin/sus"]')).toBeNull();
+    expect(compiled.querySelector('a[href="/sus/evaluation"]')).toBeTruthy();
+
+    // Rota /admin/sus aceita exclusivamente ADMIN no roleGuard
+    const shellRoute = routes.find((r) => r.path === '');
+    const adminSusRoute = shellRoute?.children?.find((c) => c.path === 'admin/sus');
+    expect(adminSusRoute?.data?.['roles']).toEqual(['ADMIN']);
   });
 });
