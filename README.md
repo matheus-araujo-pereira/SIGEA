@@ -28,11 +28,11 @@ O **SIGEA** (*Sistema Inteligente de Gestão de Eventos Adversos*) é uma plataf
 | :--- | :--- |
 | **Protocolo IHI-GTT** | **6 módulos** (`C`, `M`, `S`, `I`, `P`, `E`) e **53 gatilhos clínicos** (`C1–C15`, `M1–M13`, `S1–S11`, `I1–I4`, `P1–P8`, `E1–E2`) fiéis ao manual oficial do IHI. |
 | **Gravidade NCC MERP** | Classificação padronizada **A–I** (A–D sem dano físico; **E–I com dano físico / Evento Adverso**). |
-| **Fluxo Acadêmico & Prontuários** | Turmas UFS, atividades com prontuários **100% simulados em `JSONB`**, auto-save de rascunho (`is_draft`), revisão primária discente e correção docente com nota (`0–10`). |
-| **Ferramentas da Qualidade** | **Ishikawa (6M)**, **5W2H**, **Matriz GUT**, **Ciclo PDCA**, **SWOT** e **Brainstorming** integrados à resolução e correção. |
-| ** Epidemiologia & Usabilidade** | Cálculo automático das 3 taxas IHI (EAs/1.000 pacientes-dia, EAs/100 admissões, % de admissões com dano), exportação PDF/CSV e avaliação **SUS** (Brooke, 1996; escore `0–100`). |
-| **Governança & Segurança** | Autenticação JWT stateless (HMAC-SHA256) + BCrypt, RBAC (`ADMIN`, `PROFESSOR`, `STUDENT`), domínio exclusivo `@academico.ufs.br` e troca de senha obrigatória no 1º login. |
-| **Ergonomia Clínica** | **Desktop-first clínico** (1280×720 a Ultrawide 21:9, tabelas de 10 itens/página) com suporte responsivo adaptativo para notebooks (escala 125%/150%), tablets e mobile (*drawer off-canvas* `< 1024px`). |
+| **Fluxo Acadêmico & Prontuários** | Turmas UFS, atividades com prontuários **100% simulados em `JSONB`**, auto-save de rascunho (`is_draft`) com bloqueio otimista (`@Version` / HTTP `409`), revisão primária discente, **Gabarito Padrão-Ouro IHI-GTT (`expected_triggers`)** e correção docente com nota (`0–10`) e concordância diagnóstica. |
+| **Ferramentas da Qualidade** | **Ishikawa (6M)**, **5W2H**, **Matriz GUT**, **Ciclo PDCA**, **SWOT** e **Brainstorming** integrados à resolução, correção e PDF individual. |
+| **Epidemiologia & Usabilidade** | Cálculo automático das 3 taxas IHI (EAs/1.000 pacientes-dia, EAs/100 admissões, % de admissões com dano), **concordância diagnóstica** (VP, FP, FN, Precisão, Sensibilidade, F1-Score e NCC MERP) no CSV de pesquisa e Boletim PDF, e avaliação **SUS** (Brooke, 1996; escore `0–100`). |
+| **Governança, Segurança & Observabilidade** | Autenticação JWT stateless (passagem única + cache Caffeine) + BCrypt, RBAC (`ADMIN`, `PROFESSOR`, `STUDENT`), domínios parametrizados (`ALLOWED_EMAIL_DOMAINS`, padrão `@academico.ufs.br`), troca obrigatória de senha no 1º login, **Correlation ID (`X-Request-Id`)**, **Rate Limiting (HTTP `429`)** e `/actuator/health`. |
+| **Ergonomia Clínica** | **Desktop-first clínico** (1280×720 a Ultrawide 21:9, tabelas de 10 itens/página) em **TailwindCSS 3.4 puro** (zero Angular Material/CDK/Animations), suporte responsivo para notebooks (125%/150%), tablets e mobile (*drawer off-canvas* `< 1024px`), **Skeleton Loaders** e **`@defer (on viewport)`** nos dashboards. |
 
 ---
 
@@ -54,8 +54,10 @@ Toda a documentação técnica, guias operacionais e artefatos acadêmicos estã
 | Guia / Artefato | Caminho | Conteúdo Principal |
 | :--- | :--- | :--- |
 | **Arquitetura Sistêmica** | [`docs/guias/arquitetura.md`](docs/guias/arquitetura.md) | Topologia, camadas Spring Boot/Angular, modelo ER de 10 tabelas, regras RBAC e ergonomia clínica |
-| **Desenvolvimento Local** | [`docs/guias/desenvolvimento.md`](docs/guias/desenvolvimento.md) | Setup com Podman/Docker, variáveis de ambiente, Flyway (`V1–V5`), credenciais iniciais e boas práticas |
-| **Homologação & Deploy** | [`docs/guias/homologacao.md`](docs/guias/homologacao.md) | Deploy em nuvem (Vercel + Render + PostgreSQL Serverless) e roteiro clínico de testes por perfil |
+| **Desenvolvimento Local** | [`docs/guias/desenvolvimento.md`](docs/guias/desenvolvimento.md) | Setup com Podman/Docker, variáveis de ambiente, Flyway (`V1–V7`), credenciais iniciais e pirâmide de testes |
+| **Homologação & Deploy** | [`docs/guias/homologacao.md`](docs/guias/homologacao.md) | Deploy em nuvem (Vercel + Render com camadas extraídas + PostgreSQL Serverless) e roteiro clínico por perfil |
+| **Registro de Evolução (M6)** | [`docs/relatorios/registro-evolucao-m6.md`](docs/relatorios/registro-evolucao-m6.md) | Evidências quantitativas pós-M2 (cold start, bundle, bugs capturados e pirâmide de testes) para o Relatório Final |
+| **Testes de Carga (k6)** | [`infra/load-tests/README.md`](infra/load-tests/README.md) | Simulação de aula prática (30 discentes + docente) com Grafana k6 e extração de métricas |
 | **Coleção de API (Bruno)** | [`docs/api/bruno/`](docs/api/bruno/) | Requisições REST completas para ambientes Local e Homologação |
 | **Manual Oficial IHI-GTT** | [`docs/referencias/metodologia_global_trigger_tool.pdf`](docs/referencias/metodologia_global_trigger_tool.pdf) | Referência normativa IHI Global Trigger Tool (2ª Edição) |
 | **Tema do TCC** | [`docs/referencias/tema_trabalho_conclusao_de_curso.pdf`](docs/referencias/tema_trabalho_conclusao_de_curso.pdf) | Proposta institucional original do tema interdisciplinar |
@@ -68,11 +70,11 @@ Toda a documentação técnica, guias operacionais e artefatos acadêmicos estã
 
 | Camada | Tecnologias Homologadas |
 | :--- | :--- |
-| **Backend (`backend/`)** | Java 21 LTS, Spring Boot 3.3.6, Spring Security 6 (JWT stateless + BCrypt), Spring Data JPA / Hibernate 6, Bean Validation (RFC 7807 `ProblemDetail`), MapStruct, Lombok, OpenPDF, SpringDoc OpenAPI 3 |
-| **Banco & Migrações** | PostgreSQL 16 LTS (`UUID`, `JSONB`, índices `GIN jsonb_path_ops`, triggers PL/pgSQL), **Flyway (`V1` a `V5`)** como fonte única de verdade |
-| **Frontend (`frontend/`)** | Angular 18+ (Standalone Components, Signals, Reactive Forms, Guards/Interceptors), **TailwindCSS 3.4 puro + HTML5/SVG acessível**, Compodoc |
-| **Qualidade & CI/CD** | JUnit 5 + Mockito + MockMvc + **JaCoCo (100%)**, Jest + `jest-preset-angular` (**100%**), GitHub Actions ([`quality-gate.yml`](.github/workflows/quality-gate.yml)) |
-| **Infraestrutura (`infra/`)** | Podman / Docker Compose local, Render Web Service (Docker), Vercel SPA (reverse proxy `/api/*` anti-CORS), PostgreSQL 16 Serverless (Neon / Supabase) |
+| **Backend (`backend/`)** | Java 21 LTS, Spring Boot 3.3.6, Spring Security 6 (JWT stateless + BCrypt), **Caffeine Cache**, Spring Data JPA / Hibernate 6 (`@Version`), Bean Validation (RFC 7807 `ProblemDetail`), **MapStruct** em todo `academic/`, arquitetura SRP em relatórios/SUS, OpenPDF, Spring Boot Actuator, SpringDoc OpenAPI 3 |
+| **Banco & Migrações** | PostgreSQL 16 LTS (`UUID`, `JSONB`, índices `GIN jsonb_path_ops`, triggers PL/pgSQL), **Flyway (`V1` a `V7`)** como fonte única de verdade |
+| **Frontend (`frontend/`)** | Angular 18+ (Standalone Components, Signals, Reactive Forms, `@defer (on viewport)`, Skeleton Loaders), **100% TailwindCSS 3.4 puro + HTML5/SVG acessível** (sem Angular Material/CDK/Animations, `-56,3%` em `styles.css`), Compodoc |
+| **Pirâmide de Testes & CI/CD** | Unitários **100%** (JUnit 5 + **JaCoCo 100%** · Jest **100%**), Integração **PostgreSQL 16 via Testcontainers**, E2E **Playwright** (Desktop + Mobile), Carga **k6** ([`infra/load-tests/`](infra/load-tests/)), GitHub Actions ([`quality-gate.yml`](.github/workflows/quality-gate.yml)) |
+| **Infraestrutura (`infra/`)** | Podman / Docker Compose local, Render Web Service (**Docker multi-stage com camadas extraídas**, cold start `~183,6s → ~81,8s`), Vercel SPA (reverse proxy `/api/*` anti-CORS), PostgreSQL 16 Serverless (Supabase / Neon) |
 
 ---
 
@@ -81,7 +83,7 @@ Toda a documentação técnica, guias operacionais e artefatos acadêmicos estã
 Pré-requisitos: **Java 21 LTS** (`.sdkmanrc` incluso), **Node.js 20+ / npm 10+** e **Podman** (ou Docker) com Compose V2. O passo a passo detalhado está em [`docs/guias/desenvolvimento.md`](docs/guias/desenvolvimento.md).
 
 ```bash
-# 1. Variáveis de ambiente e banco PostgreSQL 16 (sobe vazio; o Flyway aplica V1..V5 no start da API)
+# 1. Variáveis de ambiente e banco PostgreSQL 16 (sobe vazio; o Flyway aplica V1..V7 no start da API)
 cp -n infra/docker/.env.example infra/docker/.env
 podman compose -f infra/docker/docker-compose.yml up -d
 
@@ -103,7 +105,7 @@ cd frontend && npm ci && npm start
 | Serviço | Endereço / Artefato | Observação |
 | :--- | :--- | :--- |
 | **Frontend SPA (Vercel)** | [https://sigea.vercel.app](https://sigea.vercel.app) | Proxy reverso `/api/*` configurado em [`frontend/vercel.json`](frontend/vercel.json) |
-| **Backend API (Render)** | [https://sigea-backend-vzq0.onrender.com](https://sigea-backend-vzq0.onrender.com) | IaC em [`infra/deploy/render.yaml`](infra/deploy/render.yaml) (cold start ~30s no plano Free) |
+| **Backend API (Render)** | [https://sigea-backend-vzq0.onrender.com](https://sigea-backend-vzq0.onrender.com) | IaC em [`infra/deploy/render.yaml`](infra/deploy/render.yaml) (cold start reduzido de ~183,6s para ~81,8s no plano Free) |
 | **Swagger UI (Produção)** | [https://sigea-backend-vzq0.onrender.com/swagger-ui/index.html](https://sigea-backend-vzq0.onrender.com/swagger-ui/index.html) | Especificação interativa OpenAPI 3 |
 
 ---
@@ -113,11 +115,11 @@ cd frontend && npm ci && npm start
 Nenhum código é integrado sem **100% de cobertura automatizada**, zero falhas e zero testes ignorados:
 
 ```bash
-# Backend: compilação, testes JUnit 5 e verificação estrita JaCoCo 100%
-cd backend && ./mvnw clean verify
+# Backend: testes unitários + JaCoCo 100%, Javadoc (0 warnings) e integração PostgreSQL 16 (Testcontainers)
+cd backend && ./mvnw clean verify && ./mvnw javadoc:javadoc && ./mvnw verify -Pintegration-tests -B
 
-# Frontend: suíte Jest 100%, build de produção Angular e geração Compodoc
-cd frontend && npm test -- --coverage && npm run build && npm run docs:build
+# Frontend: suíte Jest 100%, build de produção Angular, Compodoc e E2E Playwright (Desktop + Mobile)
+cd frontend && npm test -- --coverage && npm run build && npm run docs:build && npm run test:e2e
 
 # Projeto Departamental (LaTeX abnTeX2 DCOMP/UFS — somente leitura)
 cd projeto_departamental && make clean && make
@@ -130,19 +132,21 @@ cd projeto_departamental && make clean && make
 ```text
 SIGEA/
 ├── backend/                          # API RESTful Spring Boot 3.3.6 (Java 21 LTS)
-│   ├── Dockerfile                    # Multi-stage build containerizado utilizado pelo Render
-│   └── src/main/resources/db/migration/ # Migrations Flyway V1–V5 (fonte única do banco)
+│   ├── Dockerfile                    # Multi-stage build com camadas extraídas + flags JVM (Render)
+│   └── src/main/resources/db/migration/ # Migrations Flyway V1–V7 (fonte única do banco)
 ├── frontend/                         # SPA Angular 18+ (Signals + TailwindCSS puro)
+│   ├── e2e/                          # Suíte E2E Playwright (Desktop 1280×720 + Mobile 375×812)
 │   ├── proxy.conf.json               # Proxy local /api/* -> localhost:8080
 │   └── vercel.json                   # Reverse proxy de produção + fallback SPA
-├── infra/                            # Infraestrutura local e de nuvem
+├── infra/                            # Infraestrutura local, carga e nuvem
 │   ├── docker/                       # docker-compose.yml (PostgreSQL 16) e .env.example
-│   └── deploy/render.yaml            # Manifesto IaC do Render Web Service
+│   ├── deploy/render.yaml            # Manifesto IaC do Render Web Service
+│   └── load-tests/                   # Roteiro de carga k6 (30 discentes + docente) e README
 ├── docs/                             # Documentação técnica e acadêmica
 │   ├── guias/                        # arquitetura.md, desenvolvimento.md, homologacao.md
-│   ├── api/bruno/                    # Coleção Bruno API Client
+│   ├── api/bruno/                    # Coleção Bruno API Client (Local + Homologação)
 │   ├── referencias/                  # PDFs normativos (IHI-GTT e Tema TCC)
-│   └── relatorios/relatorio-parcial/ # Relatório Técnico Parcial (6 meses — MD + LaTeX/PDF)
+│   └── relatorios/                   # Relatório Parcial M2 e registro-evolucao-m6.md
 ├── projeto_departamental/            # Projeto Departamental aprovado (LaTeX abnTeX2)
 ├── .agents/                          # Regras, skills, agentes e plugin do Antigravity IDE
 ├── .github/workflows/quality-gate.yml # Pipeline CI/CD (JaCoCo 100% + Jest 100% + Compodoc)
