@@ -18,7 +18,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,8 +51,26 @@ public class GttTriggerService {
     @Transactional(readOnly = true)
     public PageResponse<GttTriggerResponseDTO> listTriggers(UUID moduleId, String search, Boolean isActive, Pageable pageable) {
         String query = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
-        Page<GttTrigger> page = triggerRepository.findWithFilters(moduleId, query, isActive, pageable);
+        Page<GttTrigger> page = findTriggersPage(moduleId, query, isActive, pageable);
         return PageResponse.from(page.map(triggerMapper::toResponseDTO));
+    }
+
+    private Page<GttTrigger> findTriggersPage(UUID moduleId, String query, Boolean isActive, Pageable pageable) {
+        Sort sort = pageable.getSort();
+        if (sort.isUnsorted()) {
+            return triggerRepository.findWithFiltersOrderByCodeNaturalAsc(
+                    moduleId, query, isActive, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
+        }
+
+        List<Sort.Order> orders = sort.toList();
+        if (orders.size() == 1 && "code".equals(orders.get(0).getProperty())) {
+            Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+            return orders.get(0).isDescending()
+                    ? triggerRepository.findWithFiltersOrderByCodeNaturalDesc(moduleId, query, isActive, unsorted)
+                    : triggerRepository.findWithFiltersOrderByCodeNaturalAsc(moduleId, query, isActive, unsorted);
+        }
+
+        return triggerRepository.findWithFilters(moduleId, query, isActive, pageable);
     }
 
     /**

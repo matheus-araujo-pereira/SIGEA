@@ -23,6 +23,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -90,12 +91,12 @@ class GttTriggerServiceTest {
     }
 
     @Test
-    @DisplayName("Deve listar gatilhos com filtros e busca textual")
+    @DisplayName("Deve listar gatilhos com filtros, busca textual e ordenação natural padrão")
     void shouldListTriggersWithFilters() {
         Pageable pageable = PageRequest.of(0, 10);
         Page<GttTrigger> page = new PageImpl<>(List.of(sampleTrigger), pageable, 1);
 
-        when(triggerRepository.findWithFilters(eq(moduleId), eq("transfusão"), eq(true), eq(pageable)))
+        when(triggerRepository.findWithFiltersOrderByCodeNaturalAsc(eq(moduleId), eq("transfusão"), eq(true), eq(pageable)))
                 .thenReturn(page);
         when(triggerMapper.toResponseDTO(sampleTrigger)).thenReturn(sampleResponseDTO);
 
@@ -107,12 +108,13 @@ class GttTriggerServiceTest {
     }
 
     @Test
-    @DisplayName("Deve listar gatilhos com busca nula ou vazia")
+    @DisplayName("Deve listar gatilhos com busca nula ou vazia usando ordenação natural padrão")
     void shouldListTriggersWithNullOrEmptySearch() {
         Pageable pageable = PageRequest.of(0, 10);
         Page<GttTrigger> page = new PageImpl<>(List.of(sampleTrigger), pageable, 1);
 
-        when(triggerRepository.findWithFilters(eq(null), eq(null), eq(null), eq(pageable))).thenReturn(page);
+        when(triggerRepository.findWithFiltersOrderByCodeNaturalAsc(eq(null), eq(null), eq(null), eq(pageable)))
+                .thenReturn(page);
         when(triggerMapper.toResponseDTO(sampleTrigger)).thenReturn(sampleResponseDTO);
 
         PageResponse<GttTriggerResponseDTO> result1 = triggerService.listTriggers(null, null, null, pageable);
@@ -120,6 +122,34 @@ class GttTriggerServiceTest {
 
         PageResponse<GttTriggerResponseDTO> result2 = triggerService.listTriggers(null, "   ", null, pageable);
         assertThat(result2.getContent()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Deve aplicar ordenação natural por código (ASC e DESC) e preservar ordenações por outros campos")
+    void shouldApplyNaturalOrderForCodeAndPreserveOtherSorts() {
+        Pageable unsorted = PageRequest.of(0, 10);
+        Page<GttTrigger> page = new PageImpl<>(List.of(sampleTrigger), unsorted, 1);
+        when(triggerMapper.toResponseDTO(sampleTrigger)).thenReturn(sampleResponseDTO);
+
+        Pageable codeAsc = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "code"));
+        when(triggerRepository.findWithFiltersOrderByCodeNaturalAsc(null, null, null, unsorted)).thenReturn(page);
+        assertThat(triggerService.listTriggers(null, null, null, codeAsc).getContent()).hasSize(1);
+        verify(triggerRepository).findWithFiltersOrderByCodeNaturalAsc(null, null, null, unsorted);
+
+        Pageable codeDesc = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "code"));
+        when(triggerRepository.findWithFiltersOrderByCodeNaturalDesc(null, null, null, unsorted)).thenReturn(page);
+        assertThat(triggerService.listTriggers(null, null, null, codeDesc).getContent()).hasSize(1);
+        verify(triggerRepository).findWithFiltersOrderByCodeNaturalDesc(null, null, null, unsorted);
+
+        Pageable byName = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "name"));
+        when(triggerRepository.findWithFilters(null, null, null, byName)).thenReturn(page);
+        assertThat(triggerService.listTriggers(null, null, null, byName).getContent()).hasSize(1);
+        verify(triggerRepository).findWithFilters(null, null, null, byName);
+
+        Pageable multiSort = PageRequest.of(0, 10, Sort.by("code", "name"));
+        when(triggerRepository.findWithFilters(null, null, null, multiSort)).thenReturn(page);
+        assertThat(triggerService.listTriggers(null, null, null, multiSort).getContent()).hasSize(1);
+        verify(triggerRepository).findWithFilters(null, null, null, multiSort);
     }
 
     @Test

@@ -71,7 +71,7 @@ public class GttModuleController {
     public ResponseEntity<ApiResponse<PageResponse<GttModuleResponseDTO>>> listModules(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Boolean isActive,
-            @PageableDefault(size = 10, sort = "code", direction = Sort.Direction.ASC) Pageable pageable) {
+            @PageableDefault(size = 10, sort = {"name", "code"}, direction = Sort.Direction.ASC) Pageable pageable) {
 
         PageResponse<GttModuleResponseDTO> response = moduleService.listModules(search, isActive, pageable);
         return ResponseEntity.ok(ApiResponse.ok(response, "Módulos listados com sucesso."));
