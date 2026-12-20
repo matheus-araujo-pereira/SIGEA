@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { UserService } from '../../services/user.service';
 import { ToastService } from '../../../common/services/toast.service';
 import { AuthService } from '../../../auth/services/auth.service';
@@ -8,15 +9,16 @@ import { User, UserRole } from '../../models/user.model';
 import { PageResponse } from '../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../common/components/data-table/data-table.component';
 import { ConfirmDialogComponent } from '../../../common/components/confirm-dialog/confirm-dialog.component';
-import { UserFormComponent } from '../user-form/user-form.component';
 import { SkeletonLoaderComponent } from '../../../common/components/skeleton-loader/skeleton-loader.component';
+import { PageHeaderComponent } from '../../../common/components/page-header/page-header.component';
+import { EmptyStateComponent } from '../../../common/components/empty-state/empty-state.component';
 
 /**
  * Componente de tela única para gestão administrativa de usuários do SIGEA.
  *
  * Exibe listagem paginada (exatamente 10 registros por página), filtros acumulativos
- * por busca textual, perfil RBAC e status ativo/inativo, além de ações de ativação,
- * redefinição de senha e exclusão.
+ * por busca textual, perfil RBAC e status ativo/inativo, além de ações de edição,
+ * ativação, redefinição de senha e exclusão com 100% de paridade Desktop/Mobile.
  */
 @Component({
   selector: 'app-user-list',
@@ -26,12 +28,15 @@ import { SkeletonLoaderComponent } from '../../../common/components/skeleton-loa
     FormsModule,
     DataTablePaginationComponent,
     ConfirmDialogComponent,
-    UserFormComponent,
     SkeletonLoaderComponent,
+    PageHeaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './user-list.component.html',
 })
 export class UserListComponent implements OnInit {
+  /** Roteador Angular para navegação às páginas dedicadas de cadastro e edição */
+  private readonly router = inject(Router);
   /** Serviço de gestão de usuários */
   private readonly userService = inject(UserService);
   /** Serviço de autenticação e RBAC */
@@ -46,8 +51,6 @@ export class UserListComponent implements OnInit {
   /** Signal reativo indicando estado de carregamento assíncrono. */
   readonly isLoading = signal<boolean>(false);
 
-  /** Controle de visibilidade do modal de formulário de usuário. */
-  readonly isFormModalOpen = signal<boolean>(false);
   /** Controle de visibilidade do modal de alteração de status ativo/inativo. */
   readonly isStatusDialogOpen = signal<boolean>(false);
   /** Controle de visibilidade do modal de confirmação de exclusão. */
@@ -55,8 +58,6 @@ export class UserListComponent implements OnInit {
   /** Controle de visibilidade do modal de redefinição de senha. */
   readonly isResetPasswordDialogOpen = signal<boolean>(false);
 
-  /** Usuário selecionado para edição (null se novo cadastro). */
-  readonly selectedUser = signal<User | null>(null);
   /** Usuário alvo de ações contextuais (status, reset de senha, exclusão). */
   readonly targetUser = signal<User | null>(null);
 
@@ -140,34 +141,22 @@ export class UserListComponent implements OnInit {
   }
 
   /**
-   * Abre o modal para cadastro de novo usuário.
+   * Navega para a página dedicada de cadastro de novo usuário.
    *
    * @returns void
    */
-  openCreateModal(): void {
-    this.selectedUser.set(null);
-    this.isFormModalOpen.set(true);
+  navigateToCreate(): void {
+    void this.router.navigate(['/users/new']);
   }
 
   /**
-   * Abre o modal para edição cadastral do usuário selecionado.
+   * Navega para a página dedicada de edição cadastral do usuário selecionado.
    *
    * @param user Usuário a editar.
    * @returns void
    */
-  openEditModal(user: User): void {
-    this.selectedUser.set(user);
-    this.isFormModalOpen.set(true);
-  }
-
-  /**
-   * Callback invocado após persistência bem-sucedida de usuário no modal.
-   *
-   * @returns void
-   */
-  onUserSaved(): void {
-    this.isFormModalOpen.set(false);
-    this.loadUsers();
+  navigateToEdit(user: User): void {
+    void this.router.navigate(['/users', user.id, 'edit']);
   }
 
   /**
@@ -284,11 +273,11 @@ export class UserListComponent implements OnInit {
   getRoleBadgeClasses(role: UserRole): string {
     switch (role) {
       case 'ADMIN':
-        return 'bg-purple-100 text-purple-800 border border-purple-300 font-semibold px-2.5 py-0.5 rounded-full text-xs';
+        return 'bg-purple-100 text-purple-800 border border-purple-300 font-semibold px-2.5 py-0.5 rounded-full text-xs whitespace-nowrap shrink-0';
       case 'PROFESSOR':
-        return 'bg-blue-100 text-blue-800 border border-blue-300 font-semibold px-2.5 py-0.5 rounded-full text-xs';
+        return 'bg-blue-100 text-blue-800 border border-blue-300 font-semibold px-2.5 py-0.5 rounded-full text-xs whitespace-nowrap shrink-0';
       case 'STUDENT':
-        return 'bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold px-2.5 py-0.5 rounded-full text-xs';
+        return 'bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold px-2.5 py-0.5 rounded-full text-xs whitespace-nowrap shrink-0';
     }
   }
 }

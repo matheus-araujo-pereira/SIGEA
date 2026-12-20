@@ -1,156 +1,143 @@
-@if (isOpen()) {
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="user-modal-title"
-    (click)="onClose()"
-  >
-    <div
-      class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200"
-      (click)="$event.stopPropagation()"
-    >
-      <!-- Cabeçalho -->
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+<div class="sigea-page">
+  <app-page-header
+    eyebrow="Governança de Usuários"
+    [title]="isEditing() ? 'Editar Usuário' : 'Novo Usuário'"
+    [subtitle]="
+      isEditing()
+        ? 'Atualize os dados cadastrais, perfil de acesso (RBAC) e matrícula institucional.'
+        : 'Cadastre um novo integrante com e-mail institucional @academico.ufs.br e senha provisória automática.'
+    "
+    [showBack]="true"
+    backRoute="/users"
+  />
+
+  @if (isLoading()) {
+    <app-skeleton-loader variant="detail" ariaLabel="Carregando dados do usuário..." />
+  } @else if (createdPassword()) {
+    <!-- Card de Confirmação com Senha Provisória -->
+    <section class="sigea-card max-w-2xl space-y-5">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
         <div>
-          <h3 id="user-modal-title" class="text-lg font-bold text-slate-900">
-            {{ isEditing() ? 'Editar Usuário' : 'Novo Usuário Institucional' }}
-          </h3>
-          <p class="text-xs text-slate-500 mt-0.5">
-            {{ isEditing() ? 'Atualize as informações cadastrais' : 'Preencha os dados do usuário para geração de credenciais' }}
+          <h2 class="text-base font-bold text-slate-900">Usuário cadastrado com sucesso</h2>
+          <p class="text-sm text-slate-600 mt-0.5 leading-relaxed">
+            Copie e entregue a senha provisória abaixo ao usuário. A troca será obrigatória no primeiro acesso.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span class="sigea-label !mb-1">Senha Provisória Gerada</span>
+          <p class="text-lg font-mono font-bold text-clinical-700 break-all">
+            {{ createdPassword() }}
           </p>
         </div>
         <button
           type="button"
-          (click)="onClose()"
-          class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100"
-          aria-label="Fechar"
+          (click)="copyPassword()"
+          class="sigea-btn-secondary w-full sm:w-auto shrink-0"
         >
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          {{ copied() ? 'Copiada!' : 'Copiar Senha' }}
         </button>
       </div>
 
-      <!-- Formulário -->
-      @if (!createdPassword()) {
-        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-5 space-y-4">
-          <!-- Nome Completo -->
-          <div>
-            <label for="fullName" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Nome Completo
-            </label>
-            <input
-              id="fullName"
-              type="text"
-              formControlName="fullName"
-              placeholder="Ex: Matheus Araujo Pereira"
-              class="mt-1 block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
-            />
-          </div>
+      <div class="pt-2 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <button
+          type="button"
+          (click)="createAnother()"
+          class="sigea-btn-secondary w-full sm:w-auto"
+        >
+          Cadastrar Outro Usuário
+        </button>
+        <button
+          type="button"
+          (click)="finishCreation()"
+          class="sigea-btn-primary w-full sm:w-auto"
+        >
+          Voltar para Gestão de Usuários
+        </button>
+      </div>
+    </section>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-6">
+      <div class="sigea-card flex flex-col gap-4">
+        <div>
+          <label for="userFullName" class="sigea-label">
+            Nome Completo <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="userFullName"
+            type="text"
+            formControlName="fullName"
+            placeholder="Ex: Maria Clara dos Santos"
+            class="sigea-input"
+          />
+          @if (form.get('fullName')?.invalid && form.get('fullName')?.touched) {
+            <p class="mt-1 text-xs text-rose-600">Informe o nome completo (mínimo 3 caracteres).</p>
+          }
+        </div>
 
-          <!-- E-mail Institucional -->
+        <div>
+          <label for="userEmail" class="sigea-label">
+            E-mail Institucional <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="userEmail"
+            type="email"
+            formControlName="email"
+            placeholder="usuario@academico.ufs.br"
+            class="sigea-input"
+          />
+          @if (hasEmailError()) {
+            <p class="mt-1 text-xs text-rose-600">
+              Apenas e-mails institucionais &#64;academico.ufs.br são aceitos.
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="userRole" class="sigea-label">
+            Perfil de Acesso (RBAC) <span class="text-rose-500">*</span>
+          </label>
+          <select id="userRole" formControlName="role" class="sigea-input">
+            <option value="STUDENT">Estudante (STUDENT)</option>
+            <option value="PROFESSOR">Docente (PROFESSOR)</option>
+            <option value="ADMIN">Administrador (ADMIN)</option>
+          </select>
+        </div>
+
+        @if (isStudentSelected()) {
           <div>
-            <label for="email" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              E-mail Institucional (&#64;academico.ufs.br)
+            <label for="userRegistration" class="sigea-label">
+              Matrícula Institucional <span class="text-rose-500">*</span>
             </label>
             <input
-              id="email"
-              type="email"
-              formControlName="email"
-              placeholder="usuario@academico.ufs.br"
-              class="mt-1 block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+              id="userRegistration"
+              type="text"
+              formControlName="registrationNumber"
+              placeholder="Ex: 202100114080"
+              class="sigea-input font-mono"
             />
-            @if (hasEmailError()) {
-              <p class="mt-1 text-xs text-rose-600 font-medium">
-                O e-mail deve pertencer obrigatoriamente ao domínio &#64;academico.ufs.br
+            @if (form.get('registrationNumber')?.invalid && form.get('registrationNumber')?.touched) {
+              <p class="mt-1 text-xs text-rose-600">
+                A matrícula é obrigatória para o perfil STUDENT.
               </p>
             }
           </div>
+        }
+      </div>
 
-          <!-- Perfil de Acesso -->
-          <div>
-            <label for="role" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Perfil de Acesso
-            </label>
-            <select
-              id="role"
-              formControlName="role"
-              class="mt-1 block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
-            >
-              <option value="ADMIN">ADMINISTRADOR</option>
-              <option value="PROFESSOR">PROFESSOR</option>
-              <option value="STUDENT">ESTUDANTE</option>
-            </select>
-          </div>
-
-          <!-- Campo Matrícula (Exclusivo e Obrigatório para STUDENT) -->
-          @if (isStudentSelected()) {
-            <div class="p-3.5 bg-blue-50/60 rounded-xl border border-blue-200/80 space-y-1 animate-in fade-in duration-200">
-              <label for="regNum" class="block text-xs font-bold text-blue-900 uppercase tracking-wider">
-                Matrícula Institucional <span class="text-rose-600">*</span>
-              </label>
-              <input
-                id="regNum"
-                type="text"
-                formControlName="registrationNumber"
-                placeholder="Ex: 20260001234"
-                class="mt-1 block w-full px-3.5 py-2 bg-white border border-blue-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-clinical-500"
-              />
-              <p class="text-[11px] text-blue-700 font-medium">
-                Obrigatório exclusivamente para estudantes da disciplina/curso.
-              </p>
-            </div>
-          }
-
-          <!-- Ações -->
-          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-            <button type="button" (click)="onClose()" class="inline-flex items-center justify-center px-4 py-2 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-sm rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-400">
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              [disabled]="form.invalid || isSaving()"
-              class="inline-flex items-center justify-center px-4 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-sm rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-clinical-500"
-            >
-              {{ isSaving() ? 'Salvando...' : (isEditing() ? 'Atualizar Usuário' : 'Cadastrar Usuário') }}
-            </button>
-          </div>
-        </form>
-      } @else {
-        <!-- Modal de Exibição de Senha Provisória Gerada -->
-        <div class="mt-5 space-y-4 text-center">
-          <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h4 class="text-base font-bold text-slate-800">Usuário Criado com Sucesso!</h4>
-          <p class="text-xs text-slate-600">
-            Uma senha provisória aleatória foi gerada pelo sistema. Copie e envie ao usuário.
-          </p>
-
-          <!-- Caixa de Senha Provisória com Botão Copiar -->
-          <div class="p-4 bg-slate-100 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
-            <span class="font-mono text-base font-bold text-slate-800 tracking-wider">
-              {{ createdPassword() }}
-            </span>
-            <button
-              type="button"
-              (click)="copyPassword()"
-              class="inline-flex items-center justify-center py-1.5 px-3 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-xs rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
-            >
-              {{ copied() ? 'Copiado!' : 'Copiar Senha' }}
-            </button>
-          </div>
-
-          <div class="pt-3">
-            <button type="button" (click)="finishCreation()" class="w-full inline-flex items-center justify-center px-4 py-2.5 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-sm rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-clinical-500">
-              Concluir e Fechar
-            </button>
-          </div>
-        </div>
-      }
-    </div>
-  </div>
-}
+      <app-form-actions-footer
+        [submitLabel]="isEditing() ? 'Salvar Alterações' : 'Cadastrar Usuário'"
+        [submitting]="isSaving()"
+        [submitDisabled]="form.invalid"
+        (cancelled)="onCancel()"
+      />
+    </form>
+  }
+</div>

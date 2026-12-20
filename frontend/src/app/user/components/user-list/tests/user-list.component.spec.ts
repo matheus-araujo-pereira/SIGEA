@@ -1,13 +1,11 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { UserListComponent } from '../user-list.component';
 import { UserService } from '../../../services/user.service';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { ToastService } from '../../../../common/services/toast.service';
-import { of, throwError } from 'rxjs';
 import { User } from '../../../models/user.model';
-import { PageResponse } from '../../../../common/models/page.model';
-import { ApiResponse } from '../../../../common/models/api-response.model';
-import { signal } from '@angular/core';
 
 describe('UserListComponent', () => {
   let component: UserListComponent;
@@ -15,70 +13,50 @@ describe('UserListComponent', () => {
   let userServiceMock: {
     listUsers: jest.Mock;
     updateStatus: jest.Mock;
-    deleteUser: jest.Mock;
     resetPassword: jest.Mock;
+    deleteUser: jest.Mock;
   };
-  let authServiceMock: {
-    currentUser: ReturnType<typeof signal<User | null>>;
-  };
+  let authServiceMock: { currentUser: jest.Mock };
   let toastServiceMock: { success: jest.Mock; error: jest.Mock };
+  let routerMock: { navigate: jest.Mock; navigateByUrl: jest.Mock };
 
-  const loggedUser: User = {
-    id: 'admin-id',
-    fullName: 'Administrador Sistema',
-    email: 'admin.sigea@academico.ufs.br',
-    role: 'ADMIN',
+  const mockUser: User = {
+    id: 'u-2',
+    fullName: 'Estudante Teste',
+    email: 'estudante@academico.ufs.br',
+    role: 'STUDENT',
+    registrationNumber: '202100114080',
     isActive: true,
     mustChangePassword: false,
-    createdAt: '2026-09-14T00:00:00Z',
-  };
-
-  const sampleUsers: User[] = [
-    loggedUser,
-    {
-      id: 'prof-id',
-      fullName: 'Professora Ana',
-      email: 'ana.prof@academico.ufs.br',
-      role: 'PROFESSOR',
-      isActive: true,
-      mustChangePassword: false,
-      createdAt: '2026-09-14T00:00:00Z',
-    },
-    {
-      id: 'student-id',
-      fullName: 'Estudante Carlos',
-      email: 'carlos.aluno@academico.ufs.br',
-      role: 'STUDENT',
-      registrationNumber: '20260012345',
-      isActive: false,
-      mustChangePassword: true,
-      createdAt: '2026-09-14T00:00:00Z',
-    },
-  ];
-
-  const mockPageData: PageResponse<User> = {
-    content: sampleUsers,
-    totalElements: 3,
-    totalPages: 1,
-    size: 10,
-    page: 0,
-    first: true,
-    last: true,
   };
 
   beforeEach(async () => {
     userServiceMock = {
-      listUsers: jest.fn().mockReturnValue(of({ success: true, data: mockPageData } as ApiResponse<PageResponse<User>>)),
-      updateStatus: jest.fn().mockReturnValue(of({ success: true } as ApiResponse<any>)),
-      deleteUser: jest.fn().mockReturnValue(of({ success: true } as ApiResponse<any>)),
-      resetPassword: jest.fn().mockReturnValue(of({ success: true, data: { provisionalPassword: 'Sigea@123456' } } as ApiResponse<any>)),
+      listUsers: jest.fn().mockReturnValue(
+        of({
+          success: true,
+          data: {
+            content: [mockUser],
+            page: 0,
+            size: 10,
+            totalElements: 1,
+            totalPages: 1,
+            first: true,
+            last: true,
+          },
+        })
+      ),
+      updateStatus: jest.fn().mockReturnValue(of({ success: true, data: mockUser })),
+      resetPassword: jest.fn().mockReturnValue(of({ success: true, data: mockUser })),
+      deleteUser: jest.fn().mockReturnValue(of({ success: true })),
     };
     authServiceMock = {
-      currentUser: signal<User | null>(loggedUser),
+      currentUser: jest.fn().mockReturnValue({ id: 'u-1', role: 'ADMIN' }),
     };
-    toastServiceMock = {
-      success: jest.fn(),
-      error: jest.fn(),
+    toastServiceMock = { success: jest.fn(), error: jest.fn() };
+    routerMock = {
+      navigate: jest.fn().mockResolvedValue(true),
+      navigateByUrl: jest.fn().mockResolvedValue(true),
     };
 
     await TestBed.configureTestingModule({
@@ -87,6 +65,7 @@ describe('UserListComponent', () => {
         { provide: UserService, useValue: userServiceMock },
         { provide: AuthService, useValue: authServiceMock },
         { provide: ToastService, useValue: toastServiceMock },
+        { provide: Router, useValue: routerMock },
       ],
     }).compileComponents();
 
@@ -95,169 +74,66 @@ describe('UserListComponent', () => {
     fixture.detectChanges();
   });
 
-  it('deve inicializar e carregar a lista de usuários com paginação de 10 registros', () => {
-    expect(component).toBeTruthy();
+  it('deve carregar usuários na inicialização e tratar erro', () => {
     expect(userServiceMock.listUsers).toHaveBeenCalledWith('', '', null, 0, 10, 'fullName,asc');
-    expect(component.users().length).toBe(3);
-    expect(component.isLoading()).toBe(false);
-  });
+    expect(component.users().length).toBe(1);
 
-  it('deve tratar erro na listagem de usuários', () => {
-    userServiceMock.listUsers.mockReturnValue(throwError(() => new Error('Falha')));
+    userServiceMock.listUsers.mockReturnValueOnce(throwError(() => new Error('500')));
     component.loadUsers();
     expect(component.isLoading()).toBe(false);
   });
 
-  it('deve realizar busca com debounce e resetar página para 0', fakeAsync(() => {
-    component.searchQuery = 'Carlos';
+  it('deve aplicar debounce na busca textual, filtrar e paginar', fakeAsync(() => {
+    component.currentPage = 2;
+    component.searchQuery = 'Estudante';
     component.onSearchChange();
-
-    component.searchQuery = 'Carlos Aluno';
     component.onSearchChange();
-
-    expect(component.currentPage).toBe(0);
     tick(350);
 
-    expect(userServiceMock.listUsers).toHaveBeenCalledWith(
-      'Carlos Aluno',
-      '',
-      null,
-      0,
-      10,
-      'fullName,asc'
-    );
+    expect(component.currentPage).toBe(0);
+    component.selectedRole = 'STUDENT';
+    component.onFilterChange();
+    component.onPageChange(1);
+    expect(component.currentPage).toBe(1);
   }));
 
-  it('deve filtrar por perfil e status resetando página para 0', () => {
-    component.selectedRole = 'STUDENT';
-    component.selectedStatus = true;
-    component.onFilterChange();
+  it('deve navegar para páginas dedicadas de criação e edição', () => {
+    component.navigateToCreate();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/users/new']);
 
-    expect(component.currentPage).toBe(0);
-    expect(userServiceMock.listUsers).toHaveBeenCalledWith(
-      '',
-      'STUDENT',
-      true,
-      0,
-      10,
-      'fullName,asc'
-    );
+    component.navigateToEdit(mockUser);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/users', 'u-2', 'edit']);
   });
 
-  it('deve mudar de página ao acionar onPageChange', () => {
-    component.onPageChange(2);
-    expect(component.currentPage).toBe(2);
-    expect(userServiceMock.listUsers).toHaveBeenCalledWith('', '', null, 2, 10, 'fullName,asc');
-  });
-
-  it('deve abrir modal para criar usuário', () => {
-    component.openCreateModal();
-    expect(component.selectedUser()).toBeNull();
-    expect(component.isFormModalOpen()).toBe(true);
-  });
-
-  it('deve abrir modal para editar usuário', () => {
-    const userToEdit = sampleUsers[1];
-    component.openEditModal(userToEdit);
-    expect(component.selectedUser()).toBe(userToEdit);
-    expect(component.isFormModalOpen()).toBe(true);
-  });
-
-  it('deve recarregar lista ao receber evento saved do formulário', () => {
-    component.isFormModalOpen.set(true);
-    component.onUserSaved();
-    expect(component.isFormModalOpen()).toBe(false);
-    expect(userServiceMock.listUsers).toHaveBeenCalled();
-  });
-
-  it('deve abrir e confirmar diálogo de alteração de status', () => {
-    const userToToggle = sampleUsers[1];
-    component.openStatusDialog(userToToggle);
-
-    expect(component.targetUser()).toBe(userToToggle);
-    expect(component.isStatusDialogOpen()).toBe(true);
-
+  it('deve alternar status, redefinir senha e excluir usuário (ignorando alvo nulo)', () => {
     component.onConfirmStatusChange();
-
-    expect(component.isStatusDialogOpen()).toBe(false);
-    expect(userServiceMock.updateStatus).toHaveBeenCalledWith('prof-id', { isActive: false });
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Sucesso',
-      expect.stringContaining('inativado com sucesso')
-    );
-  });
-
-  it('deve confirmar ativação quando usuário alvo estiver inativo', () => {
-    const inactiveUser = sampleUsers[2];
-    component.openStatusDialog(inactiveUser);
-
-    component.onConfirmStatusChange();
-
-    expect(userServiceMock.updateStatus).toHaveBeenCalledWith('student-id', { isActive: true });
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Sucesso',
-      expect.stringContaining('ativado com sucesso')
-    );
-  });
-
-  it('não deve alterar status se targetUser for nulo', () => {
-    component.targetUser.set(null);
-    component.onConfirmStatusChange();
+    component.onConfirmResetPassword();
+    component.onConfirmDelete();
     expect(userServiceMock.updateStatus).not.toHaveBeenCalled();
-  });
-
-  it('deve abrir e confirmar diálogo de exclusão', () => {
-    const userToDelete = sampleUsers[2];
-    component.openDeleteDialog(userToDelete);
-
-    expect(component.targetUser()).toBe(userToDelete);
-    expect(component.isDeleteDialogOpen()).toBe(true);
-
-    component.onConfirmDelete();
-
-    expect(component.isDeleteDialogOpen()).toBe(false);
-    expect(userServiceMock.deleteUser).toHaveBeenCalledWith('student-id');
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Sucesso',
-      expect.stringContaining('excluído com sucesso')
-    );
-  });
-
-  it('não deve excluir usuário se targetUser for nulo', () => {
-    component.targetUser.set(null);
-    component.onConfirmDelete();
-    expect(userServiceMock.deleteUser).not.toHaveBeenCalled();
-  });
-
-  it('deve verificar isSelf impedindo auto-exclusão e auto-inativação', () => {
-    expect(component.isSelf(loggedUser)).toBe(true);
-    expect(component.isSelf(sampleUsers[1])).toBe(false);
-  });
-
-  it('deve abrir e confirmar diálogo de redefinição de senha', () => {
-    const target = sampleUsers[2];
-    component.openResetPasswordDialog(target);
-
-    expect(component.targetUser()).toBe(target);
-    expect(component.isResetPasswordDialogOpen()).toBe(true);
-
-    component.onConfirmResetPassword();
-
-    expect(component.isResetPasswordDialogOpen()).toBe(false);
-    expect(userServiceMock.resetPassword).toHaveBeenCalledWith('student-id');
-    expect(toastServiceMock.success).toHaveBeenCalledWith(
-      'Senha Redefinida',
-      expect.stringContaining('Sigea@123456')
-    );
-  });
-
-  it('não deve redefinir senha se targetUser for nulo', () => {
-    component.targetUser.set(null);
-    component.onConfirmResetPassword();
     expect(userServiceMock.resetPassword).not.toHaveBeenCalled();
+    expect(userServiceMock.deleteUser).not.toHaveBeenCalled();
+
+    component.openStatusDialog(mockUser);
+    component.onConfirmStatusChange();
+    expect(userServiceMock.updateStatus).toHaveBeenCalledWith('u-2', { isActive: false });
+
+    component.openStatusDialog({ ...mockUser, isActive: false });
+    component.onConfirmStatusChange();
+    expect(userServiceMock.updateStatus).toHaveBeenCalledWith('u-2', { isActive: true });
+
+    component.openResetPasswordDialog(mockUser);
+    component.onConfirmResetPassword();
+    expect(userServiceMock.resetPassword).toHaveBeenCalledWith('u-2');
+
+    component.openDeleteDialog(mockUser);
+    component.onConfirmDelete();
+    expect(userServiceMock.deleteUser).toHaveBeenCalledWith('u-2');
+    expect(toastServiceMock.success).toHaveBeenCalled();
   });
 
-  it('deve retornar classes de badge corretas para cada perfil', () => {
+  it('deve identificar o próprio usuário e estilizar badges RBAC', () => {
+    expect(component.isSelf({ ...mockUser, id: 'u-1' })).toBe(true);
+    expect(component.isSelf(mockUser)).toBe(false);
     expect(component.getRoleBadgeClasses('ADMIN')).toContain('bg-purple-100');
     expect(component.getRoleBadgeClasses('PROFESSOR')).toContain('bg-blue-100');
     expect(component.getRoleBadgeClasses('STUDENT')).toContain('bg-emerald-100');

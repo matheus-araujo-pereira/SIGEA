@@ -54,6 +54,20 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: { roles: ['ADMIN'] },
       },
+      {
+        path: 'users/new',
+        loadComponent: () =>
+          import('./user/components/user-form/user-form.component').then((m) => m.UserFormComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'users/:id/edit',
+        loadComponent: () =>
+          import('./user/components/user-form/user-form.component').then((m) => m.UserFormComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+      },
       // Gestão Administrativa GTT (Admin)
       {
         path: 'admin/gtt/modules',
@@ -132,6 +146,20 @@ export const routes: Routes = [
           import('./academic/clazz/components/class-list/class-list.component').then((m) => m.ClassListComponent),
         canActivate: [roleGuard],
         data: { roles: ['ADMIN', 'PROFESSOR', 'STUDENT'] },
+      },
+      {
+        path: 'academic/classes/new',
+        loadComponent: () =>
+          import('./academic/clazz/components/class-form/class-form.component').then((m) => m.ClassFormComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'academic/classes/:id/edit',
+        loadComponent: () =>
+          import('./academic/clazz/components/class-form/class-form.component').then((m) => m.ClassFormComponent),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
       },
       {
         path: 'academic/classes/:id',

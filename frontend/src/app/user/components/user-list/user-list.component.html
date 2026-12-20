@@ -1,261 +1,279 @@
-<div class="space-y-6">
-  <!-- Cabeçalho com Título e Botão de Ação -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div>
-      <h2 class="text-2xl font-black text-slate-900 tracking-tight">Gestão de Usuários</h2>
-      <p class="text-xs text-slate-500 mt-1">
-        Controle de perfis, cadastros institucionais e permissões de acesso ao SIGEA
-      </p>
-    </div>
+<div class="sigea-page">
+  <app-page-header
+    eyebrow="Administração do Sistema"
+    title="Gestão de Usuários"
+    subtitle="Gerencie contas institucionais (@academico.ufs.br), perfis RBAC e credenciais de acesso"
+  >
     <button
+      headerActions
       type="button"
-      (click)="openCreateModal()"
-      class="inline-flex items-center justify-center px-4 py-2 bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-medium text-sm rounded-lg transition-colors gap-2 shadow-sm"
+      (click)="navigateToCreate()"
+      class="sigea-btn-primary w-full sm:w-auto"
     >
-      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
       </svg>
       <span>Novo Usuário</span>
     </button>
-  </div>
+  </app-page-header>
 
-  <!-- Barra de Filtros de Pesquisa -->
-  <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center gap-4">
-    <!-- Campo Busca -->
+  <!-- Barra de Filtros -->
+  <div class="sigea-filter-bar">
     <div class="relative flex-1 w-full">
       <input
         type="text"
         [(ngModel)]="searchQuery"
         (ngModelChange)="onSearchChange()"
-        placeholder="Buscar por nome, e-mail institucional ou matrícula..."
-        class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+        placeholder="Buscar por nome, e-mail ou matrícula..."
+        class="sigea-input pl-9"
       />
-      <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
     </div>
 
-    <!-- Filtro Perfil -->
-    <div class="w-full md:w-48">
+    <div class="w-full sm:w-44">
       <select
         [(ngModel)]="selectedRole"
         (ngModelChange)="onFilterChange()"
-        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+        class="sigea-input"
+        aria-label="Filtrar por perfil"
       >
         <option value="">Todos os Perfis</option>
-        <option value="ADMIN">ADMINISTRADOR</option>
+        <option value="ADMIN">ADMIN</option>
         <option value="PROFESSOR">PROFESSOR</option>
-        <option value="STUDENT">ESTUDANTE</option>
+        <option value="STUDENT">STUDENT</option>
       </select>
     </div>
 
-    <!-- Filtro Status -->
-    <div class="w-full md:w-40">
+    <div class="w-full sm:w-44">
       <select
         [(ngModel)]="selectedStatus"
         (ngModelChange)="onFilterChange()"
-        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-clinical-500"
+        class="sigea-input"
+        aria-label="Filtrar por status"
       >
         <option [ngValue]="null">Todos os Status</option>
-        <option [ngValue]="true">Apenas Ativos</option>
-        <option [ngValue]="false">Apenas Inativos</option>
+        <option [ngValue]="true">Somente Ativos</option>
+        <option [ngValue]="false">Somente Inativos</option>
       </select>
     </div>
   </div>
 
-  <!-- Tabela de Dados Padronizada com 10 Registros -->
+  <!-- Carregamento / Vazio / Listagens -->
   @if (isLoading()) {
     <app-skeleton-loader
       variant="table"
-      [rows]="6"
+      [rows]="5"
       [columns]="5"
       ariaLabel="Carregando usuários..."
     />
+  } @else if (users().length === 0) {
+    <app-empty-state
+      title="Nenhum usuário encontrado"
+      description="Não há contas institucionais correspondentes aos filtros informados."
+      actionLabel="Novo Usuário"
+      (actionClick)="navigateToCreate()"
+    />
   } @else {
-  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-        <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
-          <tr>
-            <th scope="col" class="px-6 py-3.5">Nome Completo</th>
-            <th scope="col" class="px-6 py-3.5">E-mail Institucional</th>
-            <th scope="col" class="px-6 py-3.5">Perfil</th>
-            <th scope="col" class="px-6 py-3.5">Matrícula</th>
-            <th scope="col" class="px-6 py-3.5">Status</th>
-            <th scope="col" class="px-6 py-3.5 text-right">Ações</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-          @if (users().length === 0) {
+    <!-- Tabela Desktop -->
+    <div class="sigea-table-wrapper">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+          <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
             <tr>
-              <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-                Nenhum usuário encontrado para os filtros selecionados.
-              </td>
+              <th class="px-5 py-3.5">Usuário</th>
+              <th class="px-5 py-3.5">Perfil</th>
+              <th class="px-5 py-3.5">Matrícula</th>
+              <th class="px-5 py-3.5">Status</th>
+              <th class="px-5 py-3.5 text-right">Ações</th>
             </tr>
-          } @else {
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
             @for (user of users(); track user.id) {
               <tr class="hover:bg-slate-50/70 transition-colors">
-                <!-- Nome -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="font-bold text-slate-900 text-sm">{{ user.fullName }}</div>
+                <td class="px-5 py-3.5">
+                  <div class="font-semibold text-slate-900 text-sm">{{ user.fullName }}</div>
+                  <div class="text-xs text-slate-500 font-mono mt-0.5">{{ user.email }}</div>
                 </td>
-
-                <!-- E-mail -->
-                <td class="px-6 py-4 whitespace-nowrap font-mono text-xs text-slate-600">
-                  {{ user.email }}
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <span [ngClass]="getRoleBadgeClasses(user.role)">{{ user.role }}</span>
                 </td>
-
-                <!-- Perfil -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span [ngClass]="getRoleBadgeClasses(user.role)">
-                    {{ user.role }}
-                  </span>
+                <td class="px-5 py-3.5 whitespace-nowrap font-mono text-slate-700">
+                  {{ user.role === 'STUDENT' ? (user.registrationNumber || '—') : '—' }}
                 </td>
-
-                <!-- Matrícula -->
-                <td class="px-6 py-4 whitespace-nowrap font-mono text-xs text-slate-600">
-                  {{ user.registrationNumber || '-' }}
-                </td>
-
-                <!-- Status -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span [ngClass]="user.isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium px-2 py-0.5 rounded text-xs' : 'bg-rose-50 text-rose-700 border border-rose-200 font-medium px-2 py-0.5 rounded text-xs'">
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0"
+                    [ngClass]="
+                      user.isActive
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                    "
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full" [ngClass]="user.isActive ? 'bg-emerald-500' : 'bg-slate-400'"></span>
                     {{ user.isActive ? 'Ativo' : 'Inativo' }}
                   </span>
                 </td>
-
-                <!-- Ações -->
-                <td class="px-6 py-4 whitespace-nowrap text-right space-x-1">
-                  <!-- Editar -->
-                  <button
-                    type="button"
-                    (click)="openEditModal(user)"
-                    class="p-1.5 text-slate-500 hover:text-clinical-600 hover:bg-slate-100 rounded-lg transition-colors"
-                    title="Editar usuário"
-                    aria-label="Editar"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                  </button>
-
-                  <!-- Redefinir Senha -->
-                  <button
-                    type="button"
-                    (click)="openResetPasswordDialog(user)"
-                    class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors"
-                    title="Redefinir senha para Sigea@123456"
-                    aria-label="Redefinir senha"
-                  >
-                    <!-- Ícone de chave -->
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-                    </svg>
-                  </button>
-
-                  <!-- Toggle Ativar/Inativar -->
-                  <button
-                    type="button"
-                    (click)="openStatusDialog(user)"
-                    [disabled]="isSelf(user)"
-                    class="p-1.5 rounded-lg transition-colors disabled:opacity-20 disabled:cursor-not-allowed"
-                    [ngClass]="user.isActive
-                      ? 'text-slate-500 hover:text-amber-600 hover:bg-slate-100'
-                      : 'text-slate-500 hover:text-emerald-600 hover:bg-slate-100'"
-                    [title]="user.isActive ? 'Inativar usuário' : 'Ativar usuário'"
-                    aria-label="Alterar status"
-                  >
-                    <!-- Ícone BAN (inativar) quando ativo -->
-                    @if (user.isActive) {
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                      </svg>
-                    } @else {
-                      <!-- Ícone CHECK-CIRCLE (ativar) quando inativo -->
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    }
-                  </button>
-
-                  <!-- Excluir -->
-                  <button
-                    type="button"
-                    (click)="openDeleteDialog(user)"
-                    [disabled]="isSelf(user)"
-                    class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-20 disabled:cursor-not-allowed"
-                    title="Excluir usuário"
-                    aria-label="Excluir"
-                  >
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
+                <td class="px-5 py-3.5 whitespace-nowrap text-right">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      (click)="navigateToEdit(user)"
+                      class="sigea-btn-secondary !h-8 !px-2.5 !text-xs"
+                      title="Editar usuário"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      (click)="openResetPasswordDialog(user)"
+                      class="sigea-btn-secondary !h-8 !px-2.5 !text-xs"
+                      title="Redefinir senha para Sigea@123456"
+                    >
+                      Redefinir Senha
+                    </button>
+                    <button
+                      type="button"
+                      (click)="openStatusDialog(user)"
+                      [disabled]="isSelf(user)"
+                      class="sigea-btn-secondary !h-8 !px-2.5 !text-xs"
+                      [title]="user.isActive ? 'Inativar usuário' : 'Ativar usuário'"
+                    >
+                      {{ user.isActive ? 'Inativar' : 'Ativar' }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="openDeleteDialog(user)"
+                      [disabled]="isSelf(user)"
+                      class="sigea-btn-danger !h-8 !px-2.5 !text-xs"
+                      title="Excluir usuário"
+                    >
+                      Excluir
+                    </button>
+                  </div>
                 </td>
               </tr>
             }
-          }
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Paginador Padronizado -->
+    <!-- Lista em Cards Mobile (100% de paridade das 4 ações) -->
+    <div class="sigea-mobile-list">
+      @for (user of users(); track user.id) {
+        <article class="sigea-card !p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <span [ngClass]="getRoleBadgeClasses(user.role)">{{ user.role }}</span>
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0"
+              [ngClass]="
+                user.isActive
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              "
+            >
+              <span class="w-1.5 h-1.5 rounded-full" [ngClass]="user.isActive ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+              {{ user.isActive ? 'Ativo' : 'Inativo' }}
+            </span>
+          </div>
+
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold text-slate-900 break-words">{{ user.fullName }}</h2>
+            <p class="text-xs text-slate-500 font-mono truncate mt-0.5">{{ user.email }}</p>
+            @if (user.role === 'STUDENT' && user.registrationNumber) {
+              <p class="text-xs text-clinical-700 font-mono font-semibold mt-1">
+                Matrícula: {{ user.registrationNumber }}
+              </p>
+            }
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              (click)="navigateToEdit(user)"
+              class="sigea-btn-secondary !h-9 !px-2 !text-xs w-full"
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              (click)="openResetPasswordDialog(user)"
+              class="sigea-btn-secondary !h-9 !px-2 !text-xs w-full"
+            >
+              Redefinir Senha
+            </button>
+            <button
+              type="button"
+              (click)="openStatusDialog(user)"
+              [disabled]="isSelf(user)"
+              class="sigea-btn-secondary !h-9 !px-2 !text-xs w-full"
+            >
+              {{ user.isActive ? 'Inativar' : 'Ativar' }}
+            </button>
+            <button
+              type="button"
+              (click)="openDeleteDialog(user)"
+              [disabled]="isSelf(user)"
+              class="sigea-btn-danger !h-9 !px-2 !text-xs w-full"
+            >
+              Excluir
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+
     <app-data-table-pagination
       [pageData]="pageData()"
       [loading]="isLoading()"
       (pageChange)="onPageChange($event)"
     />
-  </div>
   }
+
+  <!-- Diálogo de Redefinição de Senha -->
+  <app-confirm-dialog
+    [isOpen]="isResetPasswordDialogOpen()"
+    title="Redefinir Senha"
+    [message]="
+      'Deseja redefinir a senha de ' +
+      (targetUser()?.fullName || '') +
+      ' para o padrão Sigea@123456? O usuário deverá alterá-la no próximo login.'
+    "
+    confirmText="Sim, Redefinir"
+    [isDestructive]="false"
+    (confirmed)="onConfirmResetPassword()"
+    (cancelled)="isResetPasswordDialogOpen.set(false)"
+  />
+
+  <!-- Diálogo de Alteração de Status -->
+  <app-confirm-dialog
+    [isOpen]="isStatusDialogOpen()"
+    [title]="targetUser()?.isActive ? 'Inativar Usuário' : 'Ativar Usuário'"
+    [message]="
+      targetUser()?.isActive
+        ? 'Deseja inativar a conta de ' + (targetUser()?.fullName || '') + '? O acesso ao sistema será bloqueado.'
+        : 'Deseja reativar a conta de ' + (targetUser()?.fullName || '') + '?'
+    "
+    [confirmText]="targetUser()?.isActive ? 'Sim, Inativar' : 'Sim, Ativar'"
+    [isDestructive]="!!targetUser()?.isActive"
+    (confirmed)="onConfirmStatusChange()"
+    (cancelled)="isStatusDialogOpen.set(false)"
+  />
+
+  <!-- Diálogo de Exclusão -->
+  <app-confirm-dialog
+    [isOpen]="isDeleteDialogOpen()"
+    title="Excluir Usuário"
+    [message]="
+      'Tem certeza que deseja excluir permanentemente o usuário ' +
+      (targetUser()?.fullName || '') +
+      '? Esta ação não poderá ser desfeita.'
+    "
+    confirmText="Sim, Excluir"
+    [isDestructive]="true"
+    (confirmed)="onConfirmDelete()"
+    (cancelled)="isDeleteDialogOpen.set(false)"
+  />
 </div>
-
-<!-- Modal de Criação / Edição -->
-<app-user-form-modal
-  [isOpen]="isFormModalOpen()"
-  [user]="selectedUser()"
-  (saved)="onUserSaved()"
-  (closed)="isFormModalOpen.set(false)"
-/>
-
-<!-- Diálogo de Confirmação de Redefinição de Senha -->
-<app-confirm-dialog
-  [isOpen]="isResetPasswordDialogOpen()"
-  title="Redefinir Senha"
-  [message]="'Tem certeza de que deseja redefinir a senha de ' + targetUser()?.fullName + ' para a senha padrão Sigea@123456? O usuário será obrigado a trocar a senha no próximo acesso.'"
-  confirmText="Redefinir Senha"
-  [isDestructive]="false"
-  (confirmed)="onConfirmResetPassword()"
-  (cancelled)="isResetPasswordDialogOpen.set(false)"
-/>
-
-<!-- Diálogo de Confirmação de Status (Ativar / Inativar) -->
-<app-confirm-dialog
-  [isOpen]="isStatusDialogOpen()"
-  [title]="targetUser()?.isActive ? 'Inativar Usuário' : 'Ativar Usuário'"
-  [message]="
-    targetUser()?.isActive
-      ? 'Tem certeza de que deseja inativar o usuário ' + targetUser()?.fullName + '? Ele não conseguirá mais acessar a plataforma.'
-      : 'Deseja reativar o acesso de ' + targetUser()?.fullName + '?'
-  "
-  [confirmText]="targetUser()?.isActive ? 'Inativar' : 'Ativar'"
-  [isDestructive]="!!targetUser()?.isActive"
-  (confirmed)="onConfirmStatusChange()"
-  (cancelled)="isStatusDialogOpen.set(false)"
-/>
-
-<!-- Diálogo de Confirmação de Exclusão -->
-<app-confirm-dialog
-  [isOpen]="isDeleteDialogOpen()"
-  title="Excluir Usuário"
-  [message]="
-    'Atenção: Tem certeza de que deseja excluir permanentemente o usuário ' +
-    targetUser()?.fullName +
-    ' (' +
-    targetUser()?.email +
-    ')? Esta ação é irreversível.'
-  "
-  confirmText="Excluir Permanentemente"
-  [isDestructive]="true"
-  (confirmed)="onConfirmDelete()"
-  (cancelled)="isDeleteDialogOpen.set(false)"
-/>

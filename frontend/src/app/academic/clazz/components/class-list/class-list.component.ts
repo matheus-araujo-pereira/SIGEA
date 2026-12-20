@@ -15,11 +15,12 @@ import { AcademicClassResponseDTO } from '../../models/academic-class.model';
 import { PageResponse } from '../../../../common/models/page.model';
 import { DataTablePaginationComponent } from '../../../../common/components/data-table/data-table.component';
 import { ConfirmDialogComponent } from '../../../../common/components/confirm-dialog/confirm-dialog.component';
-import { ClassFormComponent } from '../class-form/class-form.component';
 import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { EmptyStateComponent } from '../../../../common/components/empty-state/empty-state.component';
 
 /**
- * Componente da tela de listagem de turmas com paginação, filtros de período e busca textual.
+ * Componente da tela de listagem de turmas com paginação, filtros e 100% de paridade Desktop/Mobile.
  */
 @Component({
   selector: 'app-class-list',
@@ -30,8 +31,9 @@ import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-
     RouterModule,
     DataTablePaginationComponent,
     ConfirmDialogComponent,
-    ClassFormComponent,
     SkeletonLoaderComponent,
+    PageHeaderComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './class-list.component.html',
 })
@@ -59,11 +61,6 @@ export class ClassListComponent implements OnInit {
   readonly totalPages = signal(0);
   /** Tamanho fixo da página */
   readonly pageSize = 10;
-
-  /** Indicador de modal de formulário aberto */
-  readonly isFormModalOpen = signal(false);
-  /** ID da turma selecionada para edição (null se for criação) */
-  readonly selectedClassId = signal<string | null>(null);
 
   /** Controle de visibilidade do diálogo de confirmação */
   readonly isConfirmDialogOpen = signal(false);
@@ -183,7 +180,7 @@ export class ClassListComponent implements OnInit {
    * @param id UUID da turma
    */
   viewClassDetail(id: string): void {
-    this.router.navigate(['/academic/classes', id]);
+    void this.router.navigate(['/academic/classes', id]);
   }
 
   /**
@@ -192,41 +189,23 @@ export class ClassListComponent implements OnInit {
    * @param id UUID da turma
    */
   viewDashboard(id: string): void {
-    this.router.navigate(['/academic/classes', id, 'dashboard']);
+    void this.router.navigate(['/academic/classes', id, 'dashboard']);
   }
 
   /**
-   * Abre o modal no modo de criação de turma.
+   * Navega para a página dedicada de criação de nova turma.
    */
-  openCreateModal(): void {
-    this.selectedClassId.set(null);
-    this.isFormModalOpen.set(true);
+  navigateToCreate(): void {
+    void this.router.navigate(['/academic/classes/new']);
   }
 
   /**
-   * Abre o modal no modo de edição da turma.
+   * Navega para a página dedicada de edição da turma.
    *
    * @param id UUID da turma
    */
-  openEditModal(id: string): void {
-    this.selectedClassId.set(id);
-    this.isFormModalOpen.set(true);
-  }
-
-  /**
-   * Fecha o modal de formulário e limpa seleção.
-   */
-  closeFormModal(): void {
-    this.isFormModalOpen.set(false);
-    this.selectedClassId.set(null);
-  }
-
-  /**
-   * Callback executado após salvar uma turma.
-   */
-  onClassSaved(): void {
-    this.closeFormModal();
-    this.loadClasses();
+  navigateToEdit(id: string): void {
+    void this.router.navigate(['/academic/classes', id, 'edit']);
   }
 
   /**

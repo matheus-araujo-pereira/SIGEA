@@ -1,49 +1,44 @@
 /**
  * @file class-form.component.ts
- * @description Modal e formulário reativo para cadastro e edição de Turmas Acadêmicas (Padrão UFS: "Nome da Matéria - Turma - Período").
+ * @description Página dedicada para cadastro e edição de Turmas Acadêmicas (Padrão UFS: "Nome da Matéria - Turma - Período").
  * @module ClassFormComponent
  */
 
-import { Component, EventEmitter, HostListener, Input, OnChanges, OnInit, Output, SimpleChanges, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AcademicClassService } from '../../services/academic-class.service';
 import { UserService } from '../../../../user/services/user.service';
 import { ToastService } from '../../../../common/services/toast.service';
 import { User } from '../../../../user/models/user.model';
-import { AcademicClassDetailDTO } from '../../models/academic-class.model';
+import { PageHeaderComponent } from '../../../../common/components/page-header/page-header.component';
+import { FormActionsFooterComponent } from '../../../../common/components/form-actions-footer/form-actions-footer.component';
+import { SkeletonLoaderComponent } from '../../../../common/components/skeleton-loader/skeleton-loader.component';
 
 /**
- * Modal e formulário para cadastro e edição de Turmas Acadêmicas.
+ * Página dedicada para cadastro, edição e matrícula de estudantes em Turmas Acadêmicas.
  */
 @Component({
   selector: 'app-class-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    PageHeaderComponent,
+    FormActionsFooterComponent,
+    SkeletonLoaderComponent,
+  ],
   templateUrl: './class-form.component.html',
 })
-export class ClassFormComponent implements OnInit, OnChanges {
-  /**
-   * Listener global de teclado para fechar o diálogo de turma via tecla Escape.
-   */
-  @HostListener('document:keydown.escape')
-  handleEscape(): void {
-    if (this.isOpen) {
-      this.onCancel();
-    }
-  }
-
-  /** ID da turma para edição (null se cadastro) */
-  @Input() classId: string | null = null;
-  /** Visibilidade do modal */
-  @Input() isOpen = false;
-  /** Evento emitido ao cancelar/fechar */
-  @Output() close = new EventEmitter<void>();
-  /** Evento emitido após salvar com sucesso */
-  @Output() saved = new EventEmitter<void>();
-
+export class ClassFormComponent implements OnInit {
   /** Fábrica de formulários reativos */
   private readonly fb = inject(FormBuilder);
+  /** Rota ativa para leitura do parâmetro `:id` */
+  private readonly route = inject(ActivatedRoute);
+  /** Roteador Angular */
+  private readonly router = inject(Router);
   /** Serviço de turmas */
   private readonly classService = inject(AcademicClassService);
   /** Serviço de usuários */
@@ -51,14 +46,33 @@ export class ClassFormComponent implements OnInit, OnChanges {
   /** Serviço de notificações Toast */
   private readonly toast = inject(ToastService);
 
+  /** ID da turma em edição (`null` para cadastro) */
+  readonly classId = signal<string | null>(null);
+  /** Identifica se o formulário está no modo de edição */
+  readonly isEditMode = computed<boolean>(() => this.classId() !== null);
   /** Docentes ativos para seleção */
   readonly professors = signal<User[]>([]);
   /** Estudantes ativos disponíveis para matrícula */
   readonly students = signal<User[]>([]);
+  /** Termo de busca local na lista de estudantes */
+  readonly studentSearch = signal<string>('');
+  /** Lista de estudantes filtrada localmente por nome, e-mail ou matrícula */
+  readonly filteredStudents = computed<User[]>(() => {
+    const q = this.studentSearch().toLowerCase().trim();
+    if (!q) return this.students();
+    return this.students().filter(
+      (s) =>
+        s.fullName.toLowerCase().includes(q) ||
+        s.email.toLowerCase().includes(q) ||
+        (s.registrationNumber || '').toLowerCase().includes(q)
+    );
+  });
   /** IDs dos estudantes selecionados na turma */
   readonly selectedStudentIds = signal<string[]>([]);
+  /** Indicador de carregamento inicial em modo edição */
+  readonly isLoading = signal<boolean>(false);
   /** Indicador de salvamento em andamento */
-  readonly isSaving = signal(false);
+  readonly isSaving = signal<boolean>(false);
 
   /** Formulário reativo de dados da turma */
   form: FormGroup = this.fb.group({
@@ -68,31 +82,15 @@ export class ClassFormComponent implements OnInit, OnChanges {
     professorId: ['', [Validators.required]],
   });
 
-  /** Identifica se o formulário está no modo de edição */
-  get isEditMode(): boolean {
-    return !!this.classId;
-  }
-
   /**
-   * Ciclo de inicialização.
+   * Inicializa a página carregando docentes/estudantes e, se houver `:id`, os detalhes da turma.
    */
   ngOnInit(): void {
-    // Carregamento postergado para quando o modal for aberto
-  }
-
-  /**
-   * Monitora abertura do modal e ID da turma para popular dados.
-   *
-   * @param changes Mudanças de input
-   */
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['isOpen'] && this.isOpen) {
-      this.loadUsers();
-      if (this.classId) {
-        this.loadClassDetail(this.classId);
-      } else {
-        this.resetForm();
-      }
+    this.loadUsers();
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.classId.set(id);
+      this.loadClassDetail(id);
     }
   }
 
@@ -109,11 +107,12 @@ export class ClassFormComponent implements OnInit, OnChanges {
   }
 
   /**
-   * Carrega os dados da turma para edição.
+   * Carrega os dados da turma para edição e pré-seleciona docente e estudantes matriculados.
    *
    * @param id UUID da turma
    */
   loadClassDetail(id: string): void {
+    this.isLoading.set(true);
     this.classService.getClassById(id).subscribe({
       next: (res) => {
         const c = res.data;
@@ -124,25 +123,14 @@ export class ClassFormComponent implements OnInit, OnChanges {
           professorId: c.professorId,
         });
         this.selectedStudentIds.set(c.students.map((s) => s.id));
+        this.isLoading.set(false);
       },
       error: () => {
-        this.toast.error('Erro ao carregar detalhes da turma.');
-        this.onCancel();
+        this.isLoading.set(false);
+        this.toast.error('Erro', 'Não foi possível carregar os detalhes da turma.');
+        void this.router.navigate(['/academic/classes']);
       },
     });
-  }
-
-  /**
-   * Restaura o formulário ao estado inicial.
-   */
-  resetForm(): void {
-    this.form.reset({
-      subjectName: '',
-      classCode: '',
-      academicPeriod: '',
-      professorId: '',
-    });
-    this.selectedStudentIds.set([]);
   }
 
   /**
@@ -192,10 +180,11 @@ export class ClassFormComponent implements OnInit, OnChanges {
 
     this.isSaving.set(true);
     const val = this.form.value;
+    const id = this.classId();
 
-    if (this.isEditMode && this.classId) {
+    if (id) {
       this.classService
-        .updateClass(this.classId, {
+        .updateClass(id, {
           subjectName: val.subjectName,
           classCode: val.classCode,
           academicPeriod: val.academicPeriod,
@@ -205,12 +194,12 @@ export class ClassFormComponent implements OnInit, OnChanges {
         .subscribe({
           next: () => {
             this.isSaving.set(false);
-            this.toast.success('Turma acadêmica atualizada com sucesso!');
-            this.saved.emit();
+            this.toast.success('Sucesso', 'Turma acadêmica atualizada com sucesso!');
+            void this.router.navigate(['/academic/classes']);
           },
           error: (err) => {
             this.isSaving.set(false);
-            this.toast.error(err?.error?.message || 'Erro ao atualizar turma.');
+            this.toast.error('Erro', err?.error?.message || 'Erro ao atualizar turma.');
           },
         });
     } else {
@@ -225,22 +214,21 @@ export class ClassFormComponent implements OnInit, OnChanges {
         .subscribe({
           next: () => {
             this.isSaving.set(false);
-            this.toast.success('Turma acadêmica criada com sucesso!');
-            this.saved.emit();
+            this.toast.success('Sucesso', 'Turma acadêmica criada com sucesso!');
+            void this.router.navigate(['/academic/classes']);
           },
           error: (err) => {
             this.isSaving.set(false);
-            this.toast.error(err?.error?.message || 'Erro ao criar turma.');
+            this.toast.error('Erro', err?.error?.message || 'Erro ao criar turma.');
           },
         });
     }
   }
 
   /**
-   * Fecha o formulário e cancela operação.
+   * Cancela a operação e retorna à listagem de turmas.
    */
   onCancel(): void {
-    this.resetForm();
-    this.close.emit();
+    void this.router.navigate(['/academic/classes']);
   }
 }
